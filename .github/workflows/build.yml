@@ -20,20 +20,21 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Select Xcode and free disk space
+      - name: Select Xcode
         run: |
           df -h /
+          ls -d /Applications/Xcode*.app
           WANT=$(python3 -c "import json;print(json.load(open('versions.json'))['xcode'])")
           echo "versions.json wants Xcode: $WANT"
           APP=$(ls -d /Applications/Xcode_${WANT}*.app 2>/dev/null | grep -vi beta | sort -V | tail -n1 || true)
           if [ -z "$APP" ]; then
-            APP=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n1)
+            echo "::warning::Xcode $WANT not found, using fallback"
+            APP=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -n1 || true)
           fi
+          if [ -z "$APP" ]; then APP=/Applications/Xcode.app; fi
+          APP=$(realpath "$APP")
           echo "Using $APP"
           sudo xcode-select -s "$APP/Contents/Developer"
-          for x in /Applications/Xcode_*.app; do
-            if [ "$x" != "$APP" ]; then sudo rm -rf "$x"; fi
-          done
           xcodebuild -version
           df -h /
 
