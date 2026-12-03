@@ -1,0 +1,112 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+
+env:
+  # api_id / api_hash: сервер OwpenGram их не проверяет, подойдут любые
+  API_ID: "12345"
+  API_HASH: "0123456789abcdef0123456789abcdef"
+  BUNDLE_ID: "org.owpg7f3a9c21.Telegram"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Select Xcode and free disk space
+        run: |
+          df -h /
+          WANT=$(python3 -c "import json;print(json.load(open('versions.json'))['xcode'])")
+          echo "versions.json wants Xcode: $WANT"
+          APP=$(ls -d /Applications/Xcode_${WANT}*.app 2>/dev/null | grep -vi beta | sort -V | tail -n1 || true)
+          if [ -z "$APP" ]; then
+            APP=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n1)
+          fi
+          echo "Using $APP"
+          sudo xcode-select -s "$APP/Contents/Developer"
+          for x in /Applications/Xcode_*.app; do
+            if [ "$x" != "$APP" ]; then sudo rm -rf "$x"; fi
+          done
+          xcodebuild -version
+          df -h /
+
+      - name: Install Bazel
+        run: |
+          BAZEL=$(python3 -c "import json;print(json.load(open('versions.json'))['bazel'])")
+          echo "versions.json wants Bazel: $BAZEL"
+          brew install bazelisk
+          echo "USE_BAZEL_VERSION=$BAZEL" >> $GITHUB_ENV
+          export USE_BAZEL_VERSION=$BAZEL
+          bazel --version
+
+      - name: Write build configuration
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          c = json.load(open('build-system/template_minimal_development_configuration.json'))
+          c['bundle_id'] = os.environ['BUNDLE_ID']
+          c['api_id'] = os.environ['API_ID']
+          c['api_hash'] = os.environ['API_HASH']
+          c['team_id'] = '0000000000'
+          json.dump(c, open('build-system/my-configuration.json', 'w'), indent=2)
+          print(json.dumps(c, indent=2))
+          EOF
+
+      - name: Allow local network access in Info.plist
+        run: |
+          python3 - <<'EOF'
+          import plistlib, glob
+          patched = 0
+          for p in glob.glob('Telegram/**/Info.plist', recursive=True):
+              try:
+                  with open(p, 'rb') as f:
+                      d = plistlib.load(f)
+              except Exception:
+                  continue
+              # main app plist: has camera usage text
+              if 'NSCameraUsageDescription' in d:
+                  if 'NSLocalNetworkUsageDescription' not in d:
+                      d['NSLocalNetworkUsageDescription'] = 'Connect to your private server in the local network.'
+                      with open(p, 'wb') as f:
+                          plistlib.dump(d, f)
+                      print('patched', p)
+                  else:
+                      print('already present in', p)
+                  patched += 1
+          print('main plists found:', patched)
+          EOF
+
+      - name: Build
+        run: |
+          python3 build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --cacheDir="$HOME/telegram-bazel-cache" \
+            build \
+            --configurationPath=build-system/my-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --buildNumber=100001 \
+            --configuration=release_arm64 \
+            --disableProvisioningProfiles
+
+      - name: Collect IPA
+        run: |
+          mkdir -p out
+          find -L bazel-bin -name '*.ipa' -exec cp {} out/ \; 2>/dev/null || true
+          if [ -z "$(ls out)" ]; then
+            find -L "$HOME/telegram-bazel-cache" -name '*.ipa' -exec cp {} out/ \; 2>/dev/null || true
+          fi
+          ls -la out
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-unsigned-ipa
+          path: out/*.ipa
+          if-no-files-found: error
