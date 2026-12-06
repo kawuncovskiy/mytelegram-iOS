@@ -93,6 +93,91 @@ jobs:
           xcrun metal --version
           xcrun -f metallib
 
+      - name: Import fake codesigning certificates & refresh provisioning profiles
+        run: |
+          set -euo pipefail
+
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          IDENTITIES="$(security find-identity -p codesigning)"
+          echo "$IDENTITIES"
+          case "$IDENTITIES" in
+            *C67CF9S4VU*) ;;
+            *) echo "Error: fake codesigning identity C67CF9S4VU not found in keychain" >&2; exit 1 ;;
+          esac
+
+          python3 - <<'PY'
+          import datetime
+          import glob
+          import hashlib
+          import os
+          import plistlib
+          import shutil
+          import subprocess
+          import tempfile
+
+          src_root = "build-system/fake-codesigning"
+          dst_root = "build-input/fake-codesigning"
+          if os.path.exists(dst_root):
+              shutil.rmtree(dst_root)
+          shutil.copytree(os.path.join(src_root, "certs"), os.path.join(dst_root, "certs"))
+          os.makedirs(os.path.join(dst_root, "profiles"), exist_ok=True)
+
+          signing_identity = "Apple Distribution: Telegram FZ-LLC (C67CF9S4VU)"
+          keychain_name = "temp.keychain"
+          new_expiration = datetime.datetime(2035, 10, 30, 17, 6, 30)
+          expected_cert_sha1 = hashlib.sha1(
+              open(os.path.join(src_root, "certs", "Public.cer"), "rb").read()
+          ).hexdigest().upper()
+
+          profiles = sorted(glob.glob(os.path.join(src_root, "profiles", "*.mobileprovision")))
+          assert profiles, f"No .mobileprovision files found in {src_root}/profiles"
+
+          for src_profile in profiles:
+              name = os.path.basename(src_profile)
+              dst_profile = os.path.join(dst_root, "profiles", name)
+
+              xml_bytes = subprocess.check_output(
+                  ["security", "cms", "-D", "-i", src_profile],
+                  stderr=subprocess.PIPE,
+              )
+              data = plistlib.loads(xml_bytes)
+              data["ExpirationDate"] = new_expiration
+              data["TimeToLive"] = 3650
+              data.pop("DER-Encoded-Profile", None)
+
+              with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as tf:
+                  tf.write(plistlib.dumps(data, fmt=plistlib.FMT_XML))
+                  tmp_plist = tf.name
+
+              try:
+                  subprocess.check_call([
+                      "security", "cms", "-S",
+                      "-k", keychain_name,
+                      "-N", signing_identity,
+                      "-i", tmp_plist,
+                      "-o", dst_profile,
+                  ])
+              finally:
+                  os.unlink(tmp_plist)
+
+              # Verify with both parsers used by rules_apple (security cms -D) and Make.py (/usr/bin/openssl smime)
+              for cmd in (
+                  ["security", "cms", "-D", "-i", dst_profile],
+                  ["/usr/bin/openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", dst_profile],
+              ):
+                  verified_xml = subprocess.check_output(cmd, stderr=subprocess.PIPE)
+                  verified = plistlib.loads(verified_xml)
+                  assert verified["ExpirationDate"] == new_expiration, (
+                      f"{name}: expected {new_expiration}, got {verified['ExpirationDate']}"
+                  )
+                  cert_sha1s = [hashlib.sha1(c).hexdigest().upper() for c in verified.get("DeveloperCertificates", [])]
+                  assert expected_cert_sha1 in cert_sha1s, (
+                      f"{name}: DeveloperCertificates SHA1 mismatch ({cert_sha1s} vs {expected_cert_sha1})"
+                  )
+
+              print(f"Refreshed & verified {name} -> ExpirationDate={new_expiration.isoformat()}")
+          PY
+
       - name: Build unsigned Telegram.ipa
         run: |
           set -euo pipefail
@@ -104,19 +189,11 @@ jobs:
           echo "BUILD_NUMBER=${BUILD_NUMBER}" >> "$GITHUB_ENV"
           echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
 
-          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-          IDENTITIES="$(security find-identity -p codesigning)"
-          echo "$IDENTITIES"
-          case "$IDENTITIES" in
-            *C67CF9S4VU*) ;;
-            *) echo "Error: fake codesigning identity C67CF9S4VU not found in keychain" >&2; exit 1 ;;
-          esac
-
           python3 -u build-system/Make/Make.py \
             ${OVERRIDE_XCODE_FLAG:+"$OVERRIDE_XCODE_FLAG"} \
             build \
             --configurationPath="build-system/appstore-configuration.json" \
-            --codesigningInformationPath="build-system/fake-codesigning" \
+            --codesigningInformationPath="build-input/fake-codesigning" \
             --configuration=release_arm64 \
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="$GITHUB_WORKSPACE/build/artifacts"
