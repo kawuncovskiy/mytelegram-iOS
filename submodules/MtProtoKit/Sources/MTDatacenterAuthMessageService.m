@@ -56,6 +56,14 @@ static NSArray<MTDatacenterAuthPublicKey *> *defaultPublicKeys(bool isProduction
     dispatch_once(&onceToken, ^{
         testingPublicKeys = @[
             [[MTDatacenterAuthPublicKey alloc] initWithPublicKey:@"-----BEGIN RSA PUBLIC KEY-----\n"
+             "MIIBCgKCAQEAyOjBN9dHOeh2SzRUApX0pmP6xKez8hmruQyMp6GcZL0hBNia9gq7\n"
+             "3sqeeiDsgY6FB3R1X5QZ5DhjxigNnAb37BjNgyGBjEGtJrS3+hRpJHliSDedCNBF\n"
+             "PEEfagE151DaTAtX930NTbNCM87D9aHzOCU0m8zL9lxGy4Dg+AWiCoyDwvvbLrgP\n"
+             "ztDlWNkX8b7gLaHJ33npGm5M8L1GnRty23X3xSgGyMjH7oHCHRSIHdwMcptNaQpi\n"
+             "YQJBf1mAJPJ29H6qzp3fUD8o9mIeINK3KZzQhiMM4nvlNgr4PXYgyS9yv/b6ddhr\n"
+             "zYJ8WlLE3pxkwyf/5fQytf4tnDgE4XTtwQIDAQAB\n"
+             "-----END RSA PUBLIC KEY-----"],
+            [[MTDatacenterAuthPublicKey alloc] initWithPublicKey:@"-----BEGIN RSA PUBLIC KEY-----\n"
              "MIIBCgKCAQEA2STwEgptwAPC5gUZ5PAOrg7OfiPbZViMcbOGW5OgHf+x66gb+u8A\n"
              "O6Tc3pzHyO0hbCEH6e71Y6ezpoh+4m8W+s8EtFo1i9++VOrDhf/V/41UI8RCvPRB\n"
              "yUoaj+RucRXATlbLtJq/8juRt2M/u1u63aaO+qAZXS2ItuDnSocJ22Py+smg6OQ9\n"
@@ -66,6 +74,14 @@ static NSArray<MTDatacenterAuthPublicKey *> *defaultPublicKeys(bool isProduction
         ];
 
         productionPublicKeys = @[
+            [[MTDatacenterAuthPublicKey alloc] initWithPublicKey:@"-----BEGIN RSA PUBLIC KEY-----\n"
+             "MIIBCgKCAQEAyOjBN9dHOeh2SzRUApX0pmP6xKez8hmruQyMp6GcZL0hBNia9gq7\n"
+             "3sqeeiDsgY6FB3R1X5QZ5DhjxigNnAb37BjNgyGBjEGtJrS3+hRpJHliSDedCNBF\n"
+             "PEEfagE151DaTAtX930NTbNCM87D9aHzOCU0m8zL9lxGy4Dg+AWiCoyDwvvbLrgP\n"
+             "ztDlWNkX8b7gLaHJ33npGm5M8L1GnRty23X3xSgGyMjH7oHCHRSIHdwMcptNaQpi\n"
+             "YQJBf1mAJPJ29H6qzp3fUD8o9mIeINK3KZzQhiMM4nvlNgr4PXYgyS9yv/b6ddhr\n"
+             "zYJ8WlLE3pxkwyf/5fQytf4tnDgE4XTtwQIDAQAB\n"
+             "-----END RSA PUBLIC KEY-----"],
             [[MTDatacenterAuthPublicKey alloc] initWithPublicKey:@"-----BEGIN RSA PUBLIC KEY-----\n"
              "MIIBCgKCAQEA2STwEgptwAPC5gUZ5PAOrg7OfiPbZViMcbOGW5OgHf+x66gb+u8A\n"
              "O6Tc3pzHyO0hbCEH6e71Y6ezpoh+4m8W+s8EtFo1i9++VOrDhf/V/41UI8RCvPRB\n"
