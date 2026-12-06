@@ -70,7 +70,7 @@ enum WalletVault {
         #if os(macOS)
         return nil
         #else
-        return try PasscodeEnvironment.shared.privateAccessGroup()
+        return try? PasscodeEnvironment.shared.privateAccessGroup()
         #endif
     }
 
