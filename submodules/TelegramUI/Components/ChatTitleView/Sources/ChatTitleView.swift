@@ -296,7 +296,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                 } else if peerView.peerId.isAnonymousSavedMessages {
                                     segments = [.text(0, NSAttributedString(string: self.strings.ChatList_AuthorHidden, font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
                                 } else {
-                                    if !peerView.isContact, let user = peer as? TelegramUser, !user.flags.contains(.isSupport), user.botInfo == nil, let phone = user.phone, !phone.isEmpty {
+                                    if !peerView.isContact, let user = peer as? TelegramUser, !user.isDeleted, !user.flags.contains(.isSupport), user.botInfo == nil, let phone = user.phone, !phone.isEmpty {
                                         segments = [.text(0, NSAttributedString(string: formatPhoneNumber(context: self.context, number: phone), font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
                                     } else {
                                         segments = [.text(0, NSAttributedString(string: EnginePeer(peer).displayTitle(strings: self.strings, displayOrder: self.nameDisplayOrder), font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
@@ -317,7 +317,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                     if peer.isVerified {
                                         titleCredibilityIcon = .verified
                                     }
-                                    if let verificationIconFileId = peer.verificationIconFileId {
+                                    let verificationIconFileId = peer.verificationIconFileId ?? (peerView.cachedData as? CachedUserData)?.verification?.iconFileId ?? (peerView.cachedData as? CachedChannelData)?.verification?.iconFileId
+                                    if let verificationIconFileId = verificationIconFileId {
                                         titleVerifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
                                     }
                                 }

@@ -350,8 +350,8 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
             let text = "\(amount)"
             let font = Font.with(size: 17.0, design: .round, weight: .semibold, traits: .monospacedNumbers)
             let badgeString = NSMutableAttributedString(string: "⭐️ ", font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
-            if let range = badgeString.string.range(of: "⭐️") {
-                badgeString.addAttribute(.attachment, value: PresentationResourcesChat.chatPlaceholderStarIcon(interfaceState.theme)!, range: NSRange(range, in: badgeString.string))
+            if let range = badgeString.string.range(of: "⭐️"), let starIcon = PresentationResourcesChat.chatPlaceholderStarIcon(interfaceState.theme) {
+                badgeString.addAttribute(.attachment, value: starIcon, range: NSRange(range, in: badgeString.string))
                 badgeString.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: badgeString.string))
             }
             var segments: [AnimatedCountLabelNode.Segment] = []

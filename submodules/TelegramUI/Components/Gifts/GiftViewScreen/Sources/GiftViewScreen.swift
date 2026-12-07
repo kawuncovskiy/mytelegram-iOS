@@ -444,6 +444,7 @@ private final class GiftViewSheetContent: CombinedComponent {
         var testUpgradeAnimation = !"".isEmpty
                 
         var upgradeForm: BotPaymentForm?
+        var upgradeFormKeepOriginalInfo: Bool?
         var upgradeFormDisposable: Disposable?
         var upgradeDisposable: Disposable?
         var scheduledUpgradeCommit = false
@@ -1209,7 +1210,12 @@ private final class GiftViewSheetContent: CombinedComponent {
                                 convertToStars(reference)
                             } else {
                                 let _ = (self.context.engine.payments.convertStarGift(reference: reference)
-                                |> deliverOnMainQueue).startStandalone()
+                                |> deliverOnMainQueue).startStandalone(completed: {
+                                    starsContext.load(force: true)
+                                })
+                            }
+                            Queue.mainQueue().after(0.6) {
+                                starsContext.load(force: true)
                             }
                             
                             controller?.dismissAnimated()
@@ -2355,22 +2361,52 @@ private final class GiftViewSheetContent: CombinedComponent {
             }
         }
         
-        private func fetchUpgradeForm() {
+        func fetchUpgradeForm() {
             guard let reference = self.subject.arguments?.reference else {
                 return
             }
+            let requestedKeepOriginalInfo = self.keepOriginalInfo
             self.upgradeForm = nil
-            self.upgradeFormDisposable = (self.context.engine.payments.fetchBotPaymentForm(source: .starGiftUpgrade(keepOriginalInfo: false, reference: reference), themeParams: nil)
+            self.upgradeFormKeepOriginalInfo = nil
+            self.upgradeFormDisposable?.dispose()
+            self.upgradeFormDisposable = (self.context.engine.payments.fetchBotPaymentForm(source: .starGiftUpgrade(keepOriginalInfo: requestedKeepOriginalInfo, reference: reference), themeParams: nil)
             |> deliverOnMainQueue).start(next: { [weak self] paymentForm in
                 guard let self else {
                     return
                 }
+                guard requestedKeepOriginalInfo == self.keepOriginalInfo else {
+                    return
+                }
                 self.upgradeForm = paymentForm
+                self.upgradeFormKeepOriginalInfo = requestedKeepOriginalInfo
                 self.updated()
                 
                 if self.scheduledUpgradeCommit {
                     self.scheduledUpgradeCommit = false
                     self.commitUpgrade()
+                }
+            }, error: { [weak self] _ in
+                guard let self else {
+                    return
+                }
+                if self.scheduledUpgradeCommit {
+                    self.scheduledUpgradeCommit = false
+                    self.inProgress = false
+                    self.updated()
+                    
+                    let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+                    let alertController = textAlertController(
+                        context: self.context,
+                        title: nil,
+                        text: presentationData.strings.Login_UnknownError,
+                        actions: [
+                            TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+                        ],
+                        parseMarkdown: true
+                    )
+                    if let controller = self.getController() {
+                        controller.present(alertController, in: .window(.root))
+                    }
                 }
             })
         }
@@ -2657,7 +2693,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                 return
             }
             
-            guard let arguments = self.subject.arguments, let peerId = arguments.peerId, let starsContext = self.context.starsContext, let starsState = starsContext.currentState else {
+            guard let arguments = self.subject.arguments, let peerId = arguments.peerId, let starsContext = self.context.starsContext else {
                 return
             }
                         
@@ -2780,8 +2816,9 @@ private final class GiftViewSheetContent: CombinedComponent {
             
             if let upgradeStars = arguments.upgradeStars, upgradeStars > 0 {
                 proceed(nil)
-            } else if let upgradeForm = self.upgradeForm, let price = upgradeForm.invoice.prices.first?.amount {
-                if starsState.balance < StarsAmount(value: price, nanos: 0) {
+            } else if let upgradeForm = self.upgradeForm, self.upgradeFormKeepOriginalInfo == self.keepOriginalInfo, let price = upgradeForm.invoice.prices.first?.amount {
+                let currentBalance = starsContext.currentState?.balance ?? StarsAmount.zero
+                if currentBalance < StarsAmount(value: price, nanos: 0) {
                     let _ = (self.starsTopUpOptionsPromise.get()
                     |> filter { $0 != nil }
                     |> take(1)
@@ -2820,6 +2857,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                 
                 self.inProgress = true
                 self.updated()
+                self.fetchUpgradeForm()
                 
                 Queue.mainQueue().after(5.0, {
                     if self.scheduledUpgradeCommit {
@@ -4010,6 +4048,9 @@ private final class GiftViewSheetContent: CombinedComponent {
                                     return
                                 }
                                 state.keepOriginalInfo = !state.keepOriginalInfo
+                                if state.inUpgradePreview && (state.subject.arguments?.upgradeStars ?? 0) <= 0 {
+                                    state.fetchUpgradeForm()
+                                }
                                 state.updated(transition: .easeInOut(duration: 0.2))
                             },
                             animateAlpha: false,
@@ -5816,7 +5857,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     let priceString = presentationStringsFormattedNumber(Int32(clamping: upgradeStars), environment.dateTimeFormat.groupingSeparator)
                     upgradeString = strings.Gift_Upgrade_UpgradeFor(" # \(priceString)").string
                 }
-                let buttonTitle = subject.arguments?.upgradeStars != nil ? strings.Gift_Upgrade_Confirm : upgradeString
+                let buttonTitle = (subject.arguments?.upgradeStars ?? 0) > 0 ? strings.Gift_Upgrade_Confirm : upgradeString
                 let buttonAttributedString = NSMutableAttributedString(string: buttonTitle, font: Font.semibold(17.0), textColor: theme.list.itemCheckColors.foregroundColor, paragraphAlignment: .center)
                 if let range = buttonAttributedString.string.range(of: "#"), let starImage = state.cachedStarImage?.0 {
                     buttonAttributedString.addAttribute(.attachment, value: starImage, range: NSRange(range, in: buttonAttributedString.string))
@@ -6867,7 +6908,7 @@ public class GiftViewScreen: ViewControllerComponentContainer {
                         var reference: StarGiftReference
                         if let peerId, let giftMessageId {
                             reference = .message(messageId: EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: giftMessageId))
-                        } else if let peerId, let savedId {
+                        } else if let peerId, let savedId, peerId.namespace == Namespaces.Peer.CloudChannel {
                             reference = .peer(peerId: peerId, id: savedId)
                         } else {
                             reference = .message(messageId: message.id)

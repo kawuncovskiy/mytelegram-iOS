@@ -74,25 +74,18 @@ private func exportWalletSecretPhraseAttempt(
             return .fail(.invalidBackupData)
         }
         let datacenterIds = phraseExport.datacenterIds
-        let fetch = combineLatest(
+        guard !datacenterIds.isEmpty, datacenterIds.count <= 3 else {
+            return .fail(.invalidBackupData)
+        }
+        let fetch = combineLatest(datacenterIds.map { datacenterId in
             engine.wallet.fetchEncryptedSecretPhrasePart(
-                datacenterId: datacenterIds[0],
-                token: phraseExport.token,
-                publicKey: keyPair.publicKey
-            ),
-            engine.wallet.fetchEncryptedSecretPhrasePart(
-                datacenterId: datacenterIds[1],
-                token: phraseExport.token,
-                publicKey: keyPair.publicKey
-            ),
-            engine.wallet.fetchEncryptedSecretPhrasePart(
-                datacenterId: datacenterIds[2],
+                datacenterId: datacenterId,
                 token: phraseExport.token,
                 publicKey: keyPair.publicKey
             )
-        )
-        |> mapToSignal { first, second, third -> Signal<[String], TelegramCore.WalletOperationError> in
-            guard let secret = keyPair.decryptAndCombineBackupEnvelopes([first, second, third]),
+        })
+        |> mapToSignal { envelopes -> Signal<[String], TelegramCore.WalletOperationError> in
+            guard let secret = keyPair.decryptAndCombineBackupEnvelopes(envelopes),
                   let words = WalletPhraseCodec.decode(secret) else {
                 return .fail(.invalidBackupData)
             }

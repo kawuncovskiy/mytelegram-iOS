@@ -1013,7 +1013,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                                     count += 1
                                 }
                             } else {
-                                count = Int32(ceil(CGFloat(self.chatPresentationInterfaceState.interfaceState.effectiveInputState.inputText.length) / 4096.0))
+                                count = max(1, Int32(ceil(CGFloat(self.chatPresentationInterfaceState.interfaceState.effectiveInputState.inputText.length) / 4096.0)))
                             }
                             controller.presentPaidMessageAlertIfNeeded(count: count, completion: { [weak self] postpone in
                                 self?.sendCurrentMessage(postpone: postpone)

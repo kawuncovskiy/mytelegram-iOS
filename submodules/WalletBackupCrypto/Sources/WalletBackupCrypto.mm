@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 NSErrorDomain const WalletBackupCryptoErrorDomain = @"org.telegram.wallet-backup-crypto";
 
@@ -252,15 +253,19 @@ bool encryptShare(const std::string &share, NSData *holderPublicKey, std::string
 }
 
 - (nullable NSData *)decryptAndCombineEnvelopes:(NSArray<NSData *> *)envelopes error:(NSError **)error {
-    if (envelopes.count != kShareCount || _privateKeyId == 0) {
-        setError(error, WalletBackupCryptoErrorInvalidInput, @"Exactly three encrypted shares are required");
+    const std::size_t shareCount = envelopes.count;
+    if (shareCount == 0 || shareCount > kShareCount || _privateKeyId == 0) {
+        setError(error, WalletBackupCryptoErrorInvalidInput, @"One to three encrypted shares are required");
         return nil;
     }
-    std::array<EncryptedShareEnvelope, kShareCount> extractedEnvelopes;
-    std::array<std::size_t, kShareCount> envelopeOrder = {0, 1, 2};
+    std::vector<EncryptedShareEnvelope> extractedEnvelopes(shareCount);
+    std::vector<std::size_t> envelopeOrder(shareCount);
+    for (std::size_t index = 0; index < shareCount; ++index) {
+        envelopeOrder[index] = index;
+    }
     bool hasWrappedEnvelope = false;
     bool hasBareEnvelope = false;
-    for (std::size_t inputIndex = 0; inputIndex < kShareCount; ++inputIndex) {
+    for (std::size_t inputIndex = 0; inputIndex < shareCount; ++inputIndex) {
         NSData *envelopeData = envelopes[inputIndex];
         const std::string envelope = stringFromData(envelopeData);
         if (!extractEncryptedShareEnvelope(envelope, extractedEnvelopes[inputIndex])) {
@@ -285,12 +290,12 @@ bool encryptShare(const std::string &share, NSData *holderPublicKey, std::string
         return nil;
     }
     if (hasWrappedEnvelope) {
-        std::array<bool, kShareCount> seenIndices = {false, false, false};
+        std::vector<bool> seenIndices(shareCount, false);
         const std::uint32_t expectedSetId = extractedEnvelopes[0].wrapperSetId;
-        for (std::size_t inputIndex = 0; inputIndex < kShareCount; ++inputIndex) {
+        for (std::size_t inputIndex = 0; inputIndex < shareCount; ++inputIndex) {
             const auto &extractedEnvelope = extractedEnvelopes[inputIndex];
-            if (extractedEnvelope.wrapperCount != kShareCount
-                || extractedEnvelope.wrapperIndex >= kShareCount
+            if (extractedEnvelope.wrapperCount != shareCount
+                || extractedEnvelope.wrapperIndex >= shareCount
                 || extractedEnvelope.wrapperSetId != expectedSetId
                 || seenIndices[extractedEnvelope.wrapperIndex]) {
                 setError(error, WalletBackupCryptoErrorInvalidInput, @"Encrypted secret shares do not form one complete wrapper set");
@@ -301,8 +306,8 @@ bool encryptShare(const std::string &share, NSData *holderPublicKey, std::string
         }
     }
 
-    std::array<std::string, kShareCount> shares;
-    for (std::size_t index = 0; index < kShareCount; ++index) {
+    std::vector<std::string> shares(shareCount);
+    for (std::size_t index = 0; index < shareCount; ++index) {
         const auto &extractedEnvelope = extractedEnvelopes[envelopeOrder[index]];
         auto publicResult = tde2e_api::key_from_public_key(extractedEnvelope.publicKey);
         if (!publicResult.is_ok()) {
@@ -339,11 +344,26 @@ bool encryptShare(const std::string &share, NSData *holderPublicKey, std::string
         }
         shares[index] = decryptedResult.value();
     }
-    // XORing the complete payloads preserves the prefix: H XOR H XOR H = H.
-    // This also reads interim backups that split the prefixed mnemonic block.
     std::string secret(kMnemonicBackupPayloadSize, '\0');
-    for (std::size_t index = 0; index < secret.size(); ++index) {
-        secret[index] = shares[0][index] ^ shares[1][index] ^ shares[2][index];
+    if (shareCount == 1) {
+        secret = shares[0];
+    } else if (shareCount == 2
+        && shares[0].compare(0, kMnemonicBackupPrefixSize, kMnemonicBackupPrefix, kMnemonicBackupPrefixSize) == 0
+        && shares[1].compare(0, kMnemonicBackupPrefixSize, kMnemonicBackupPrefix, kMnemonicBackupPrefixSize) == 0) {
+        secret.replace(0, kMnemonicBackupPrefixSize, kMnemonicBackupPrefix, kMnemonicBackupPrefixSize);
+        for (std::size_t index = kMnemonicBackupPrefixSize; index < secret.size(); ++index) {
+            secret[index] = shares[0][index] ^ shares[1][index];
+        }
+    } else {
+        // XORing the complete payloads preserves the prefix for odd share counts: H XOR H XOR H = H.
+        // This also reads interim backups that split the prefixed mnemonic block.
+        for (std::size_t index = 0; index < secret.size(); ++index) {
+            char byte = 0;
+            for (std::size_t shareIndex = 0; shareIndex < shareCount; ++shareIndex) {
+                byte ^= shares[shareIndex][index];
+            }
+            secret[index] = byte;
+        }
     }
     if (secret.compare(0, kMnemonicBackupPrefixSize, kMnemonicBackupPrefix, kMnemonicBackupPrefixSize) != 0) {
         setError(error, WalletBackupCryptoErrorInvalidPayload, @"The reconstructed mnemonic has an invalid prefix");
@@ -370,8 +390,9 @@ bool encryptShare(const std::string &share, NSData *holderPublicKey, std::string
 + (nullable NSArray<NSData *> *)encryptSecret:(NSData *)secret
                           holderPublicKeys:(NSArray<NSData *> *)holderPublicKeys
                                      error:(NSError **)error {
-    if (secret.length != kMnemonicBackupSize || holderPublicKeys.count != kShareCount) {
-        setError(error, WalletBackupCryptoErrorInvalidInput, @"A 215-byte mnemonic text and exactly three holders are required");
+    const std::size_t shareCount = holderPublicKeys.count;
+    if (secret.length != kMnemonicBackupSize || shareCount == 0 || shareCount > kShareCount) {
+        setError(error, WalletBackupCryptoErrorInvalidInput, @"A 215-byte mnemonic text and one to three holders are required");
         return nil;
     }
     for (NSData *publicKey in holderPublicKeys) {
@@ -381,20 +402,26 @@ bool encryptShare(const std::string &share, NSData *holderPublicKey, std::string
         }
     }
     const std::string value = stringFromData(secret);
-    std::array<std::string, kShareCount> shares = {
-        std::string(value.size(), '\0'),
-        std::string(value.size(), '\0'),
-        std::string(value.size(), '\0')
-    };
-    if (!fillSecureRandom(shares[0]) || !fillSecureRandom(shares[1])) {
-        setError(error, WalletBackupCryptoErrorEncryption, @"Could not generate random secret shares");
-        return nil;
+    std::vector<std::string> shares(shareCount, std::string(value.size(), '\0'));
+    if (shareCount == 1) {
+        shares[0] = value;
+    } else {
+        for (std::size_t shareIndex = 0; shareIndex + 1 < shareCount; ++shareIndex) {
+            if (!fillSecureRandom(shares[shareIndex])) {
+                setError(error, WalletBackupCryptoErrorEncryption, @"Could not generate random secret shares");
+                return nil;
+            }
+        }
+        for (std::size_t index = 0; index < value.size(); ++index) {
+            char byte = value[index];
+            for (std::size_t shareIndex = 0; shareIndex + 1 < shareCount; ++shareIndex) {
+                byte ^= shares[shareIndex][index];
+            }
+            shares[shareCount - 1][index] = byte;
+        }
     }
-    for (std::size_t index = 0; index < value.size(); ++index) {
-        shares[2][index] = value[index] ^ shares[0][index] ^ shares[1][index];
-    }
-    NSMutableArray<NSData *> *result = [[NSMutableArray alloc] initWithCapacity:kShareCount];
-    for (std::size_t index = 0; index < kShareCount; ++index) {
+    NSMutableArray<NSData *> *result = [[NSMutableArray alloc] initWithCapacity:shareCount];
+    for (std::size_t index = 0; index < shareCount; ++index) {
         std::string envelope;
         if (!encryptShare(shares[index], holderPublicKeys[index], envelope)) {
             setError(error, WalletBackupCryptoErrorEncryption, @"Could not encrypt a secret share");

@@ -23,20 +23,26 @@ extension ChatControllerImpl {
             return
         }
         if let sendPaidMessageStars = self.presentationInterfaceState.sendPaidMessageStars, self.presentationInterfaceState.interfaceState.editMessage == nil {
-            let totalAmount = sendPaidMessageStars.value * Int64(count)
+            let safeCount = max(1, count)
+            let (product, overflow) = sendPaidMessageStars.value.multipliedReportingOverflow(by: Int64(safeCount))
+            let totalAmount = overflow ? Int64.max : product
             
             let _ = (ApplicationSpecificNotice.dismissedPaidMessageWarningNamespace(accountManager: self.context.sharedContext.accountManager, peerId: peer.id)
             |> take(1)
             |> deliverOnMainQueue).start(next: { [weak self] dismissedAmount in
-                guard let self, let starsContext = self.context.starsContext else {
+                guard let self else {
                     return
                 }
-                if !alwaysAsk, let dismissedAmount, dismissedAmount == sendPaidMessageStars.value, let currentState = starsContext.currentState, currentState.balance.value > totalAmount {
-                    if count < 3 && totalAmount < 100 {
+                guard let starsContext = self.context.starsContext else {
+                    completion(false)
+                    return
+                }
+                if !alwaysAsk, let dismissedAmount, dismissedAmount == sendPaidMessageStars.value, let currentState = starsContext.currentState, currentState.balance.value >= totalAmount {
+                    if safeCount < 3 && totalAmount < 100 {
                         completion(false)
                     } else {
                         completion(true)
-                        self.displayPaidMessageUndo(count: count, amount: sendPaidMessageStars)
+                        self.displayPaidMessageUndo(count: safeCount, amount: sendPaidMessageStars)
                     }
                 } else {
                     var presentationData = self.presentationData
@@ -54,7 +60,7 @@ extension ChatControllerImpl {
                         presentationData: presentationData,
                         updatedPresentationData: nil,
                         peers: [renderedPeer],
-                        count: count,
+                        count: safeCount,
                         amount: sendPaidMessageStars,
                         totalAmount: nil,
                         hasCheck: !alwaysAsk,
@@ -109,8 +115,11 @@ extension ChatControllerImpl {
             self.context.engine.messages.forceSendPostponedPaidMessage(peerId: peerId)
         }
         
-        let title = self.presentationData.strings.Chat_PaidMessage_Sent_Title(count)
-        let text = self.presentationData.strings.Chat_PaidMessage_Sent_Text(self.presentationData.strings.Chat_PaidMessage_Sent_Text_Stars(Int32(clamping: amount.value * Int64(count)))).string
+        let safeCount = max(1, count)
+        let (product, overflow) = amount.value.multipliedReportingOverflow(by: Int64(safeCount))
+        let totalStars = overflow ? Int64.max : product
+        let title = self.presentationData.strings.Chat_PaidMessage_Sent_Title(safeCount)
+        let text = self.presentationData.strings.Chat_PaidMessage_Sent_Text(self.presentationData.strings.Chat_PaidMessage_Sent_Text_Stars(Int32(clamping: totalStars))).string
         let textItems: [AnimatedTextComponent.Item] = [
             AnimatedTextComponent.Item(id: 0, content: .text(text))
         ]

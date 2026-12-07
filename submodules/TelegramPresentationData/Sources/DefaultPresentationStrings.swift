@@ -41,7 +41,27 @@ public func formatWithArgumentRanges(_ value: String, _ ranges: [(Int, NSRange)]
     return (result as String, resultingRanges)
 }
 
-public let defaultPresentationStrings = PresentationStrings(primaryComponent: PresentationStrings.Component(languageCode: "en", localizedName: "English", pluralizationRulesCode: nil, dict: NSDictionary(contentsOf: URL(fileURLWithPath: getAppBundle().path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: "en")!)) as! [String : String]), secondaryComponent: nil, groupingSeparator: "")
+public func isRussianLanguageCode(_ code: String) -> Bool {
+    let lower = code.lowercased()
+    return lower == "ru" || lower.hasPrefix("ru-") || lower.hasPrefix("ru_")
+}
+
+public let bundledRussianLocalizationDict: [String: String] = {
+    if let path = getAppBundle().path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: "ru"),
+       let dict = NSDictionary(contentsOf: URL(fileURLWithPath: path)) as? [String: String] {
+        return dict
+    }
+    return [:]
+}()
+
+private let englishDefaultPresentationStrings = PresentationStrings(primaryComponent: PresentationStrings.Component(languageCode: "en", localizedName: "English", pluralizationRulesCode: nil, dict: (NSDictionary(contentsOf: URL(fileURLWithPath: getAppBundle().path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: "en")!)) as? [String: String]) ?? [:]), secondaryComponent: nil, groupingSeparator: "")
+
+public let defaultPresentationStrings: PresentationStrings = {
+    if let preferred = Locale.preferredLanguages.first, isRussianLanguageCode(preferred), !bundledRussianLocalizationDict.isEmpty {
+        return PresentationStrings(primaryComponent: PresentationStrings.Component(languageCode: "ru", localizedName: "Русский", pluralizationRulesCode: "ru", dict: bundledRussianLocalizationDict), secondaryComponent: nil, groupingSeparator: "")
+    }
+    return englishDefaultPresentationStrings
+}()
 
 public func dataSizeString(_ size: Int, forceDecimal: Bool = false, formatting: DataSizeStringFormatting) -> String {
     return dataSizeString(Int64(size), forceDecimal: forceDecimal, formatting: formatting)

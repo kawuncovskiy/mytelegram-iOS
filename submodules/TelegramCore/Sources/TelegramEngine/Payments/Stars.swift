@@ -434,7 +434,15 @@ private func _internal_requestStarsState(account: Account, peerId: EnginePeer.Id
     } 
     |> castError(RequestStarsStateError.self)
     |> mapToSignal { peer -> Signal<InternalStarsStatus, RequestStarsStateError> in
-        guard let peer, let inputPeer = apiInputPeer(peer) else {
+        let inputPeer: Api.InputPeer?
+        if peerId == account.peerId {
+            inputPeer = .inputPeerSelf
+        } else if let peer {
+            inputPeer = apiInputPeer(peer)
+        } else {
+            inputPeer = nil
+        }
+        guard let inputPeer else {
             return .fail(.generic)
         }
                 
@@ -582,10 +590,14 @@ private final class StarsContextImpl {
         
         self.updateDisposable = ((ton ? account.stateManager.updatedTonBalance() : account.stateManager.updatedStarsBalance())
         |> deliverOnMainQueue).startStrict(next: { [weak self] balances in
-            guard let self, let state = self._state, let balance = balances[self.peerId] else {
+            guard let self, let balance = balances[self.peerId] else {
                 return
             }
-            self.updateState(StarsContext.State(flags: [], balance: balance, subscriptions: state.subscriptions, canLoadMoreSubscriptions: state.canLoadMoreSubscriptions, transactions: state.transactions, canLoadMoreTransactions: state.canLoadMoreTransactions, isLoading: false))
+            if let state = self._state {
+                self.updateState(StarsContext.State(flags: [], balance: balance, subscriptions: state.subscriptions, canLoadMoreSubscriptions: state.canLoadMoreSubscriptions, transactions: state.transactions, canLoadMoreTransactions: state.canLoadMoreTransactions, isLoading: false))
+            } else {
+                self.updateState(StarsContext.State(flags: [], balance: balance, subscriptions: [], canLoadMoreSubscriptions: false, transactions: [], canLoadMoreTransactions: false, isLoading: false))
+            }
             self.load(force: true)
         })
     }
@@ -1079,7 +1091,7 @@ public final class StarsContext {
         
         public static func == (lhs: State, rhs: State) -> Bool {
             if lhs.flags != rhs.flags {
-                return true
+                return false
             }
             if lhs.balance != rhs.balance {
                 return false

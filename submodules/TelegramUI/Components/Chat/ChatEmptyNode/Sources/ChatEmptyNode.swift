@@ -1134,7 +1134,7 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
             }
         )
         if let amount = self.stars {
-            let starsString = presentationStringsFormattedNumber(Int32(amount), interfaceState.dateTimeFormat.groupingSeparator)
+            let starsString = presentationStringsFormattedNumber(amount, interfaceState.dateTimeFormat.groupingSeparator)
             let rawText: String
             
             if let channel = interfaceState.renderedPeer?.peer as? TelegramChannel, channel.isMonoForum {
@@ -1145,8 +1145,8 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
                 rawText = interfaceState.strings.Chat_EmptyStatePaidMessaging_Text(peerTitle, " $ \(starsString)").string
             }
             let attributedString = parseMarkdownIntoAttributedString(rawText, attributes: attributes).mutableCopy() as! NSMutableAttributedString
-            if let range = attributedString.string.range(of: "$") {
-                attributedString.addAttribute(.attachment, value: PresentationResourcesChat.chatEmptyStateStarIcon(interfaceState.theme)!, range: NSRange(range, in: attributedString.string))
+            if let range = attributedString.string.range(of: "$"), let starIcon = PresentationResourcesChat.chatEmptyStateStarIcon(interfaceState.theme) {
+                attributedString.addAttribute(.attachment, value: starIcon, range: NSRange(range, in: attributedString.string))
                 attributedString.addAttribute(.foregroundColor, value: serviceColor.primaryText, range: NSRange(range, in: attributedString.string))
                 attributedString.addAttribute(.baselineOffset, value: 2.0, range: NSRange(range, in: attributedString.string))
             }

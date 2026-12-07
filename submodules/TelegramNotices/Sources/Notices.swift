@@ -2227,7 +2227,7 @@ public struct ApplicationSpecificNotice {
     
     public static func setDismissedPaidMessageWarningNamespace(accountManager: AccountManager<TelegramAccountManagerTypes>, peerId: EnginePeer.Id, amount: Int64?) -> Signal<Never, NoError> {
         return accountManager.transaction { transaction -> Void in
-            if let amount, let entry = EngineCodableEntry(ApplicationSpecificCounterNotice(value: Int32(amount))) {
+            if let amount, let entry = EngineCodableEntry(ApplicationSpecificCounterNotice(value: Int32(clamping: amount))) {
                 transaction.setNotice(ApplicationSpecificNoticeKeys.dismissedPaidMessageWarning(peerId: peerId), entry)
             } else {
                 transaction.setNotice(ApplicationSpecificNoticeKeys.dismissedPaidMessageWarning(peerId: peerId), nil)

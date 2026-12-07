@@ -720,28 +720,9 @@ func _internal_walletTransactionsResult(account: Account, result: Api.wallet.Tra
 func _internal_getStreamingUrl(account: Account) -> Signal<WalletStreamingUrl, TonApiRequestError> {
     let request = Api.functions.toncenter.getStreamingUrl()
 
-    return currentWebDocumentsHostDatacenterId(
-        postbox: account.postbox,
-        isTestingEnvironment: account.testingEnvironment
-    )
-    |> castError(TonApiRequestError.self)
-    |> mapToSignal { datacenterId -> Signal<Api.toncenter.StreamingUrl, TonApiRequestError> in
-        let targetDatacenterId = Int(datacenterId)
-        let signal: Signal<Api.toncenter.StreamingUrl, MTRpcError>
-        if account.network.datacenterId == targetDatacenterId {
-            signal = account.network.request(request)
-        } else {
-            signal = account.network.download(datacenterId: targetDatacenterId, isMedia: false, tag: nil)
-            |> castError(MTRpcError.self)
-            |> mapToSignal { worker in
-                return worker.request(request)
-            }
-        }
-
-        return signal
-        |> mapError { error in
-            return tonApiRequestError(error)
-        }
+    return account.network.request(request)
+    |> mapError { error in
+        return tonApiRequestError(error)
     }
     |> map { result -> WalletStreamingUrl in
         switch result {
@@ -765,28 +746,9 @@ func _internal_performTonApiRequest(
         payload: payload
     )
 
-    return currentWebDocumentsHostDatacenterId(
-        postbox: account.postbox,
-        isTestingEnvironment: account.testingEnvironment
-    )
-    |> castError(TonApiRequestError.self)
-    |> mapToSignal { datacenterId -> Signal<Api.toncenter.ApiResponse, TonApiRequestError> in
-        let targetDatacenterId = Int(datacenterId)
-        let signal: Signal<Api.toncenter.ApiResponse, MTRpcError>
-        if account.network.datacenterId == targetDatacenterId {
-            signal = account.network.request(request)
-        } else {
-            signal = account.network.download(datacenterId: targetDatacenterId, isMedia: false, tag: nil)
-            |> castError(MTRpcError.self)
-            |> mapToSignal { worker in
-                return worker.request(request)
-            }
-        }
-
-        return signal
-        |> mapError { error in
-            return tonApiRequestError(error)
-        }
+    return account.network.request(request)
+    |> mapError { error in
+        return tonApiRequestError(error)
     }
     |> map { result -> String in
         switch result {

@@ -32,8 +32,9 @@ extension TelegramUserPresence {
     convenience init?(apiUser: Api.User) {
         switch apiUser {
             case let .user(userData):
-                let status = userData.status
-                if let status = status {
+                if (userData.flags & (1 << 13)) != 0 {
+                    self.init(status: .none, lastActivity: 0)
+                } else if let status = userData.status {
                     self.init(apiStatus: status)
                 } else {
                     self.init(status: .none, lastActivity: 0)

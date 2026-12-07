@@ -70,14 +70,18 @@ public func localizedCountryNamesAndCodes(strings: PresentationStrings) -> [((St
         if country.hidden || country.id == "FT" {
             continue
         }
-        if let englishCountryName = usEnglishLocale.localizedString(forRegionCode: country.id), let countryName = locale.localizedString(forRegionCode: country.id) {
+        let englishCountryName = usEnglishLocale.localizedString(forRegionCode: country.id) ?? country.name
+        let countryName = locale.localizedString(forRegionCode: country.id) ?? country.localizedName ?? country.name
+        if !countryName.isEmpty {
             var codes: [Int] = []
             for codeValue in country.countryCodes {
                 if let code = Int(codeValue.code) {
                     codes.append(code)
                 }
             }
-            result.append(((englishCountryName, countryName), country.id, codes))
+            if !codes.isEmpty {
+                result.append(((englishCountryName, countryName), country.id, codes))
+            }
         }
     }
     return result
@@ -220,7 +224,7 @@ final class AuthorizationSequenceCountrySelectionControllerNode: ASDisplayNode, 
         self.glass = glass
         self.itemSelected = itemSelected
         
-        self.needsSubtitle = strings.baseLanguageCode != "en"
+        self.needsSubtitle = false
         
         self.tableView = UITableView(frame: CGRect(), style: glass ? .insetGrouped : .plain)
         if #available(iOS 15.0, *) {
@@ -237,11 +241,15 @@ final class AuthorizationSequenceCountrySelectionControllerNode: ASDisplayNode, 
         let countryNamesAndCodes = localizedCountryNamesAndCodes(strings: strings)
         self.countryNamesAndCodes = countryNamesAndCodes
         
+        let countryLocale = localeWithStrings(strings)
         var sections: [(String, [((String, String), String, Int)])] = []
         for (names, id, codes) in countryNamesAndCodes.sorted(by: { lhs, rhs in
-            return lhs.0.1 < rhs.0.1
+            return lhs.0.1.compare(rhs.0.1, options: [.caseInsensitive, .diacriticInsensitive], range: nil, locale: countryLocale) == .orderedAscending
         }) {
-            let title = String(names.1[names.1.startIndex ..< names.1.index(after: names.1.startIndex)]).uppercased()
+            guard !names.1.isEmpty else {
+                continue
+            }
+            let title = String(names.1[names.1.startIndex ..< names.1.index(after: names.1.startIndex)]).uppercased(with: countryLocale)
             if sections.isEmpty || sections[sections.count - 1].0 != title {
                 sections.append((title, []))
             }

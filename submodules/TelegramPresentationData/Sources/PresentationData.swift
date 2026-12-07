@@ -133,6 +133,7 @@ public func dictFromLocalization(_ value: Localization) -> [String: String] {
             case let .pluralizedString(key, zero, one, two, few, many, other):
                 if let zero = zero {
                     dict["\(key)_zero"] = zero
+                    dict["\(key)_0"] = zero
                 }
                 if let one = one {
                     dict["\(key)_1"] = one
@@ -150,6 +151,60 @@ public func dictFromLocalization(_ value: Localization) -> [String: String] {
         }
     }
     return dict
+}
+
+private func makePresentationStrings(localizationSettings: LocalizationSettings?, groupingSeparator: String) -> PresentationStrings {
+    if let localizationSettings = localizationSettings {
+        let primaryCode = localizationSettings.primaryComponent.languageCode
+        var primaryDict = dictFromLocalization(localizationSettings.primaryComponent.localization)
+        let secondaryComponent: PresentationStrings.Component?
+        let pluralizationCode: String?
+        if isRussianLanguageCode(primaryCode) && !bundledRussianLocalizationDict.isEmpty {
+            var merged = bundledRussianLocalizationDict
+            for (key, value) in primaryDict where !value.isEmpty {
+                merged[key] = value
+            }
+            if let callTimer = bundledRussianLocalizationDict["ChangePhoneNumberCode.CallTimer"] {
+                merged["ChangePhoneNumberCode.CallTimer"] = callTimer
+            }
+            if let callButton = bundledRussianLocalizationDict["Login.SendCodeViaCall"] {
+                merged["Login.SendCodeViaCall"] = callButton
+            }
+            primaryDict = merged
+            pluralizationCode = localizationSettings.primaryComponent.customPluralizationCode ?? "ru"
+            if let secondary = localizationSettings.secondaryComponent, secondary.languageCode.lowercased() != "en" {
+                secondaryComponent = PresentationStrings.Component(languageCode: secondary.languageCode, localizedName: secondary.localizedName, pluralizationRulesCode: secondary.customPluralizationCode, dict: dictFromLocalization(secondary.localization))
+            } else {
+                secondaryComponent = nil
+            }
+        } else {
+            pluralizationCode = localizationSettings.primaryComponent.customPluralizationCode
+            secondaryComponent = localizationSettings.secondaryComponent.flatMap({ PresentationStrings.Component(languageCode: $0.languageCode, localizedName: $0.localizedName, pluralizationRulesCode: $0.customPluralizationCode, dict: dictFromLocalization($0.localization)) })
+        }
+        return PresentationStrings(
+            primaryComponent: PresentationStrings.Component(
+                languageCode: primaryCode,
+                localizedName: localizationSettings.primaryComponent.localizedName,
+                pluralizationRulesCode: pluralizationCode,
+                dict: primaryDict
+            ),
+            secondaryComponent: secondaryComponent,
+            groupingSeparator: groupingSeparator
+        )
+    } else if !bundledRussianLocalizationDict.isEmpty, let preferred = Locale.preferredLanguages.first, isRussianLanguageCode(preferred) {
+        return PresentationStrings(
+            primaryComponent: PresentationStrings.Component(
+                languageCode: "ru",
+                localizedName: "Русский",
+                pluralizationRulesCode: "ru",
+                dict: bundledRussianLocalizationDict
+            ),
+            secondaryComponent: nil,
+            groupingSeparator: groupingSeparator
+        )
+    } else {
+        return defaultPresentationStrings
+    }
 }
 
 private func currentDateTimeFormat() -> PresentationDateTimeFormat {
@@ -414,12 +469,7 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
         }
         
         let dateTimeFormat = currentDateTimeFormat()
-        let stringsValue: PresentationStrings
-        if let localizationSettings = localizationSettings {
-            stringsValue = PresentationStrings(primaryComponent: PresentationStrings.Component(languageCode: localizationSettings.primaryComponent.languageCode, localizedName: localizationSettings.primaryComponent.localizedName, pluralizationRulesCode: localizationSettings.primaryComponent.customPluralizationCode, dict: dictFromLocalization(localizationSettings.primaryComponent.localization)), secondaryComponent: localizationSettings.secondaryComponent.flatMap({ PresentationStrings.Component(languageCode: $0.languageCode, localizedName: $0.localizedName, pluralizationRulesCode: $0.customPluralizationCode, dict: dictFromLocalization($0.localization)) }), groupingSeparator: dateTimeFormat.groupingSeparator)
-        } else {
-            stringsValue = defaultPresentationStrings
-        }
+        let stringsValue = makePresentationStrings(localizationSettings: localizationSettings, groupingSeparator: dateTimeFormat.groupingSeparator)
         let nameDisplayOrder = contactSettings.nameDisplayOrder
         let nameSortOrder = currentPersonNameSortOrder()
         
@@ -821,12 +871,7 @@ public func updatedPresentationData(accountManager: AccountManager<TelegramAccou
                         }
                         
                         let dateTimeFormat = currentDateTimeFormat()
-                        let stringsValue: PresentationStrings
-                        if let localizationSettings = localizationSettings {
-                            stringsValue = PresentationStrings(primaryComponent: PresentationStrings.Component(languageCode: localizationSettings.primaryComponent.languageCode, localizedName: localizationSettings.primaryComponent.localizedName, pluralizationRulesCode: localizationSettings.primaryComponent.customPluralizationCode, dict: dictFromLocalization(localizationSettings.primaryComponent.localization)), secondaryComponent: localizationSettings.secondaryComponent.flatMap({ PresentationStrings.Component(languageCode: $0.languageCode, localizedName: $0.localizedName, pluralizationRulesCode: $0.customPluralizationCode, dict: dictFromLocalization($0.localization)) }), groupingSeparator: dateTimeFormat.groupingSeparator)
-                        } else {
-                            stringsValue = defaultPresentationStrings
-                        }
+                        let stringsValue = makePresentationStrings(localizationSettings: localizationSettings, groupingSeparator: dateTimeFormat.groupingSeparator)
                         let nameDisplayOrder = contactSettings.nameDisplayOrder
                         let nameSortOrder = currentPersonNameSortOrder()
                         

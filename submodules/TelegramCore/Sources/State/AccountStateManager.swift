@@ -1750,7 +1750,7 @@ public final class AccountStateManager {
             }
         }
                 
-        private func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
+        func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
             for subscriber in self.updatedStarsBalanceContext.subscribers.copyItems() {
                 subscriber(updatedStarsBalance)
             }
@@ -2236,6 +2236,12 @@ public final class AccountStateManager {
     public func updatedStarsBalance() -> Signal<[PeerId: StarsAmount], NoError> {
         return self.impl.signalWith { impl, subscriber in
             return impl.updatedStarsBalance().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
+        }
+    }
+
+    func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
+        self.impl.with { impl in
+            impl.notifyUpdatedStarsBalance(updatedStarsBalance)
         }
     }
     

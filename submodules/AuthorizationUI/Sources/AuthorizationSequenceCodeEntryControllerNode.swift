@@ -53,6 +53,7 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
     private let hintArrowNode: ASImageNode
     
     private var codeType: SentAuthorizationCodeType?
+    private var nextType: AuthorizationCodeNextType?
     
     private let countdownDisposable = MetaDisposable()
     private var currentTimeoutTime: Int32?
@@ -409,6 +410,7 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
     
     func updateData(number: String, email: String?, codeType: SentAuthorizationCodeType, nextType: AuthorizationCodeNextType?, timeout: Int32?, appleSignInAllowed: Bool, previousCodeType: SentAuthorizationCodeType?, isPrevious: Bool) {
         self.codeType = codeType
+        self.nextType = nextType
         self.phoneNumber = number.replacingOccurrences(of: " ", with: "\u{00A0}").replacingOccurrences(of: "-", with: "\u{2011}")
         self.email = email
         self.previousCodeType = previousCodeType
@@ -444,7 +446,11 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
             let disposable = ((Signal<Int, NoError>.single(1) |> delay(1.0, queue: Queue.mainQueue())) |> restart).startStrict(next: { [weak self] _ in
                 if let strongSelf = self {
                     if let currentTimeoutTime = strongSelf.currentTimeoutTime, currentTimeoutTime > 0 {
-                        strongSelf.currentTimeoutTime = currentTimeoutTime - 1
+                        let updatedTimeoutTime = currentTimeoutTime - 1
+                        strongSelf.currentTimeoutTime = updatedTimeoutTime
+                        if updatedTimeoutTime <= 0 {
+                            strongSelf.countdownDisposable.set(nil)
+                        }
                         let (nextOptionText, nextOptionActive) = authorizationNextOptionText(currentType: codeType, nextType: nextType, previousCodeType: isPrevious ? previousCodeType : nil, timeout: strongSelf.currentTimeoutTime, strings: strongSelf.strings, primaryColor: strongSelf.theme.list.itemSecondaryTextColor, accentColor: strongSelf.theme.list.itemAccentColor)
                         strongSelf.nextOptionTitleNode.attributedText = nextOptionText
                         strongSelf.nextOptionButtonNode.isUserInteractionEnabled = nextOptionActive
@@ -545,6 +551,9 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
                 animationName = "IntroLetter"
             case .sms:
                 self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeSMSTitle, font: Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+            case .call, .flashCall:
+                self.titleNode.attributedText = NSAttributedString(string: self.phoneNumber, font: Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+                animationName = "IntroPhone"
             case .fragment:
                 self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeFragmentTitle, font: Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
                
@@ -765,7 +774,7 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
                     self.proceedNode.isHidden = false
                     let buttonFrame = CGRect(origin: CGPoint(x: bottomBandMinX + floorToScreenPixels((bottomBandWidth - proceedSize.width) / 2.0), y: layout.size.height - insets.bottom - proceedSize.height - inset), size: proceedSize)
                     transition.updateFrame(node: self.proceedNode, frame: buttonFrame)
-                } else if self.appleSignInAllowed, let signInWithAppleButton = self.signInWithAppleButton {
+                } else if self.appleSignInAllowed && self.nextType == nil, let signInWithAppleButton = self.signInWithAppleButton {
                     additionalBottomInset = 80.0
                     
                     self.nextOptionButtonNode.isHidden = true

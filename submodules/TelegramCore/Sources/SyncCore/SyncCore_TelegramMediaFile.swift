@@ -1158,17 +1158,19 @@ public final class TelegramMediaFile: Media, Equatable, Codable {
     
     public var isCustomTemplateEmoji: Bool {
         for attribute in self.attributes {
-            if case let .CustomEmoji(_, isSingleColor, _, packReference) = attribute, let packReference = packReference {
+            if case let .CustomEmoji(_, isSingleColor, _, packReference) = attribute {
                 if isSingleColor {
                     return true
                 }
-                switch packReference {
-                case let .id(id, _):
-                    if id == 1269403972611866647 {
-                        return true
+                if let packReference = packReference {
+                    switch packReference {
+                    case let .id(id, _):
+                        if id == 1269403972611866647 {
+                            return true
+                        }
+                    default:
+                        break
                     }
-                default:
-                    break
                 }
                 break
             }

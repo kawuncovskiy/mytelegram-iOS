@@ -234,11 +234,13 @@ public func chatMessagePaymentAlertController(
 ) -> ViewController {
     let strings = presentationData.strings
     
-    let messagesString = strings.Chat_PaidMessage_Confirm_Text_Messages(count)
+    let safeCount = max(1, count)
+    let messagesString = strings.Chat_PaidMessage_Confirm_Text_Messages(safeCount)
     let text: String
     if peers.count == 1, let peer = peers.first {
         let amountString = strings.Chat_PaidMessage_Confirm_Text_Stars(Int32(clamping: amount.value))
-        let totalString = strings.Chat_PaidMessage_Confirm_Text_Stars(Int32(clamping: amount.value * Int64(count)))
+        let (totalProduct, totalOverflow) = amount.value.multipliedReportingOverflow(by: Int64(safeCount))
+        let totalString = strings.Chat_PaidMessage_Confirm_Text_Stars(Int32(clamping: totalOverflow ? Int64.max : totalProduct))
         if case let .channel(channel) = peer.chatOrMonoforumMainPeer, case .broadcast = channel.info {
             text = strings.Chat_PaidMessage_Confirm_SingleComment_Text(EnginePeer(channel).compactDisplayTitle, amountString, totalString, messagesString).string
         } else {
@@ -246,8 +248,9 @@ public func chatMessagePaymentAlertController(
         }
     } else {
         let amount = totalAmount ?? amount
-        let usersString = strings.Chat_PaidMessage_Confirm_Text_Users(Int32(peers.count))
-        let totalString = strings.Chat_PaidMessage_Confirm_Text_Stars(Int32(clamping: amount.value * Int64(count)))
+        let usersString = strings.Chat_PaidMessage_Confirm_Text_Users(Int32(clamping: peers.count))
+        let (totalProduct, totalOverflow) = amount.value.multipliedReportingOverflow(by: Int64(safeCount))
+        let totalString = strings.Chat_PaidMessage_Confirm_Text_Stars(Int32(clamping: totalOverflow ? Int64.max : totalProduct))
         text = strings.Chat_PaidMessage_Confirm_Multiple_Text(usersString, totalString, messagesString).string
     }
         
@@ -282,13 +285,13 @@ public func chatMessagePaymentAlertController(
         configuration: AlertScreen.Configuration(actionAlignment: .vertical, allowInputInset: true),
         content: content,
         actions: [
-            .init(title: strings.Chat_PaidMessage_Confirm_PayForMessage(count), type: .default, action: {
+            .init(title: strings.Chat_PaidMessage_Confirm_PayForMessage(safeCount), type: .default, action: {
                 completion(checkState.value)
             }),
             .init(title: strings.Common_Cancel)
         ],
         navigationController: navigationController,
-        chatPeerId: context?.account.peerId ?? peers[0].peerId
+        chatPeerId: context?.account.peerId ?? peers.first?.peerId ?? EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(0))
     )
     return alertController
 }

@@ -520,6 +520,15 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                             .withUpdatedBotManagerId(botManagerId.flatMap { PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value($0)) })
                                 }
                             })
+                            switch fullUser {
+                            case let .userFull(userFullData):
+                                let syncedVerificationIconFileId = userFullData.botVerification.flatMap { PeerVerification(apiBotVerification: $0).iconFileId }
+                                if let existingUser = transaction.getPeer(peerId) as? TelegramUser, existingUser.verificationIconFileId != syncedVerificationIconFileId {
+                                    updatePeersCustom(transaction: transaction, peers: [existingUser.withUpdatedVerificationIconFileId(syncedVerificationIconFileId)], update: { _, updated in
+                                        return updated
+                                    })
+                                }
+                            }
                         }
                         return true
                     }
@@ -967,6 +976,12 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                     .withUpdatedGuardBotId(mappedGuardBotId)
                                                     .withUpdatedShareTheme(channelFullData.shareTheme.flatMap(TelegramShareTheme.init(apiShareTheme:)) ?? .default)
                                             })
+                                            let syncedVerificationIconFileId = channelFullData.botVerification.flatMap { PeerVerification(apiBotVerification: $0).iconFileId }
+                                            if let existingChannel = transaction.getPeer(peerId) as? TelegramChannel, existingChannel.verificationIconFileId != syncedVerificationIconFileId {
+                                                updatePeersCustom(transaction: transaction, peers: [existingChannel.withUpdatedVerificationIconFileId(syncedVerificationIconFileId)], update: { _, updated in
+                                                    return updated
+                                                })
+                                            }
                                         
                                             if let minAvailableMessageId = minAvailableMessageId, minAvailableMessageIdUpdated {
                                                 var resourceIds: [MediaResourceId] = []

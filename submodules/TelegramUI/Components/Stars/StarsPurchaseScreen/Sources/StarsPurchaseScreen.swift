@@ -836,7 +836,7 @@ private final class StarsPurchaseScreenComponent: CombinedComponent {
             case .gift:
                 titleText = strings.Stars_Purchase_GiftStars
             case let .topUp(requiredStars, _), let .transfer(_, requiredStars), let .reactions(_, requiredStars), let .subscription(_, requiredStars, _), let .unlockMedia(requiredStars), let .starGift(_, requiredStars), let .upgradeStarGift(requiredStars), let .transferStarGift(requiredStars), let .sendMessage(_, requiredStars), let .buyStarGift(requiredStars), let .removeOriginalDetailsStarGift(requiredStars), let .starGiftOffer(requiredStars):
-                titleText = strings.Stars_Purchase_StarsNeeded(Int32(requiredStars))
+                titleText = strings.Stars_Purchase_StarsNeeded(Int32(clamping: requiredStars))
             }
             
             let title = title.update(

@@ -627,7 +627,7 @@ public final class ChatTitleComponent: Component {
                                 content: .text(component.strings.ChatList_AuthorHidden)
                             )]
                         } else {
-                            if !peerView.isContact, let user = peer as? TelegramUser, !user.flags.contains(.isSupport), user.botInfo == nil, let phone = user.phone, !phone.isEmpty {
+                            if !peerView.isContact, let user = peer as? TelegramUser, !user.isDeleted, !user.flags.contains(.isSupport), user.botInfo == nil, let phone = user.phone, !phone.isEmpty {
                                 titleSegments = [AnimatedTextComponent.Item(
                                     id: AnyHashable(0),
                                     isUnbreakable: true,
@@ -656,7 +656,8 @@ public final class ChatTitleComponent: Component {
                             if peer.isVerified {
                                 titleCredibilityIcon = .verified
                             }
-                            if let verificationIconFileId = peer.verificationIconFileId {
+                            let verificationIconFileId = peer.verificationIconFileId ?? (peerView.cachedData as? CachedUserData)?.verification?.iconFileId ?? (peerView.cachedData as? CachedChannelData)?.verification?.iconFileId
+                            if let verificationIconFileId = verificationIconFileId {
                                 titleVerifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
                             }
                         }
@@ -1351,6 +1352,7 @@ public final class ChatTitleComponent: Component {
                 transition.setBounds(view: leftIconView, bounds: CGRect(origin: CGPoint(), size: leftIconFrame.size))
                 transition.setAlpha(view: leftIconView, alpha: 1.0)
                 transition.setScale(view: leftIconView, scale: 1.0)
+                nextLeftIconX -= leftTitleIconSpacing + leftIconSize.width
             }
             
             if let verifiedIconSize, let verifiedIconView = self.verifiedIcon?.view {

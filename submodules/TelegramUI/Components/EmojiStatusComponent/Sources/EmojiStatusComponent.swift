@@ -618,6 +618,9 @@ public final class EmojiStatusComponent: Component {
                             }
                             strongSelf.emojiFile = result[emojiFileId]
                             strongSelf.emojiFileDataProperties = nil
+                            if result[emojiFileId] == nil {
+                                strongSelf.emojiFileDisposable = nil
+                            }
                             strongSelf.state?.updated(transition: transition)
                             
                             emojiFileUpdated?(result[emojiFileId])

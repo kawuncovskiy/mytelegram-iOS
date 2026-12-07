@@ -1408,9 +1408,9 @@ func _internal_convertStarGift(account: Account, reference: StarGiftReference) -
         |> `catch` { _ -> Signal<Api.Bool?, NoError> in
             return .single(nil)
         }
-        |> mapToSignal { result in
+        |> mapToSignal { result -> Signal<Void, NoError> in
             if let result, case .boolTrue = result {
-                return account.postbox.transaction { transaction -> Void in
+                let updateCached = account.postbox.transaction { transaction -> Void in
                     transaction.updatePeerCachedData(peerIds: Set([account.peerId]), update: { _, cachedData -> CachedPeerData? in
                         if let cachedData = cachedData as? CachedUserData, let starGiftsCount = cachedData.starGiftsCount {
                             var updatedData = cachedData
@@ -1421,6 +1421,19 @@ func _internal_convertStarGift(account: Account, reference: StarGiftReference) -
                         }
                     })
                 }
+                let refreshBalance = account.network.request(Api.functions.payments.getStarsStatus(flags: 0, peer: .inputPeerSelf))
+                |> map(Optional.init)
+                |> `catch` { _ -> Signal<Api.payments.StarsStatus?, NoError> in
+                    return .single(nil)
+                }
+                |> map { status -> Void in
+                    if case let .starsStatus(starsStatusData) = status {
+                        let balance = StarsAmount(apiAmount: starsStatusData.balance)
+                        account.stateManager.notifyUpdatedStarsBalance([account.peerId: balance])
+                    }
+                    return ()
+                }
+                return updateCached |> then(refreshBalance)
             }
             return .complete()
         }
@@ -1724,48 +1737,51 @@ func _internal_upgradeStarGift(account: Account, formId: Int64?, reference: Star
             |> mapToSignal { updates in
                 account.stateManager.addUpdates(updates)
                 for update in updates.allUpdates {
+                    let apiMessage: Api.Message?
                     switch update {
                     case let .updateNewMessage(updateNewMessageData):
-                        let message = updateNewMessageData.message
-                        if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: false) {
-                            for media in message.media {
-                                if let action = media as? TelegramMediaAction, case let .starGiftUnique(gift, _, _, savedToProfile, canExportDate, transferStars, _, _, peerId, _, savedId, _, canTransferDate, canResaleDate, dropOriginalDetailsStars, _, _, canCraftAt, _, text, entities, nameHidden) = action.action, case let .Id(messageId) = message.id {
-                                    let reference: StarGiftReference
-                                    if let peerId, let savedId {
-                                        reference = .peer(peerId: peerId, id: savedId)
-                                    } else {
-                                        reference = .message(messageId: messageId)
-                                    }
-                                    return .single(ProfileGiftsContext.State.StarGift(
-                                        gift: gift,
-                                        reference: reference,
-                                        fromPeer: nil,
-                                        date: message.timestamp,
-                                        text: text,
-                                        entities: entities,
-                                        nameHidden: nameHidden,
-                                        savedToProfile: savedToProfile,
-                                        pinnedToTop: false,
-                                        convertStars: nil,
-                                        canUpgrade: false,
-                                        canExportDate: canExportDate,
-                                        upgradeStars: nil,
-                                        transferStars: transferStars,
-                                        canTransferDate: canTransferDate,
-                                        canResaleDate: canResaleDate,
-                                        collectionIds: nil,
-                                        prepaidUpgradeHash: nil,
-                                        upgradeSeparate: false,
-                                        dropOriginalDetailsStars: dropOriginalDetailsStars,
-                                        number: nil,
-                                        isRefunded: false,
-                                        canCraftAt: canCraftAt
-                                    ))
+                        apiMessage = updateNewMessageData.message
+                    case let .updateNewChannelMessage(updateNewChannelMessageData):
+                        apiMessage = updateNewChannelMessageData.message
+                    default:
+                        apiMessage = nil
+                    }
+                    if let apiMessage, let message = StoreMessage(apiMessage: apiMessage, accountPeerId: account.peerId, peerIsForum: false) {
+                        for media in message.media {
+                            if let action = media as? TelegramMediaAction, case let .starGiftUnique(gift, _, _, savedToProfile, canExportDate, transferStars, _, _, peerId, _, savedId, _, canTransferDate, canResaleDate, dropOriginalDetailsStars, _, _, canCraftAt, _, text, entities, nameHidden) = action.action, case let .Id(messageId) = message.id {
+                                let reference: StarGiftReference
+                                if let peerId, let savedId, peerId.namespace == Namespaces.Peer.CloudChannel {
+                                    reference = .peer(peerId: peerId, id: savedId)
+                                } else {
+                                    reference = .message(messageId: messageId)
                                 }
+                                return .single(ProfileGiftsContext.State.StarGift(
+                                    gift: gift,
+                                    reference: reference,
+                                    fromPeer: nil,
+                                    date: message.timestamp,
+                                    text: text,
+                                    entities: entities,
+                                    nameHidden: nameHidden,
+                                    savedToProfile: savedToProfile,
+                                    pinnedToTop: false,
+                                    convertStars: nil,
+                                    canUpgrade: false,
+                                    canExportDate: canExportDate,
+                                    upgradeStars: nil,
+                                    transferStars: transferStars,
+                                    canTransferDate: canTransferDate,
+                                    canResaleDate: canResaleDate,
+                                    collectionIds: nil,
+                                    prepaidUpgradeHash: nil,
+                                    upgradeSeparate: false,
+                                    dropOriginalDetailsStars: dropOriginalDetailsStars,
+                                    number: nil,
+                                    isRefunded: false,
+                                    canCraftAt: canCraftAt
+                                ))
                             }
                         }
-                    default:
-                        break
                     }
                 }
                 return .fail(.generic)
@@ -3666,16 +3682,12 @@ extension ProfileGiftsContext.State.StarGift {
                 self.text = nil
                 self.entities = nil
             }
-            if let savedId {
+            if peerId.namespace == Namespaces.Peer.CloudChannel, let savedId {
                 self.reference = .peer(peerId: peerId, id: savedId)
             } else if let msgId {
-                if let fromPeer = self.fromPeer {
-                    self.reference = .message(messageId: EngineMessage.Id(peerId: fromPeer.id, namespace: Namespaces.Message.Cloud, id: msgId))
-                } else if case .unique = gift {
-                    self.reference = .message(messageId: EngineMessage.Id(peerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(0)), namespace: Namespaces.Message.Cloud, id: msgId))
-                } else {
-                    self.reference = nil
-                }
+                self.reference = .message(messageId: EngineMessage.Id(peerId: self.fromPeer?.id ?? peerId, namespace: Namespaces.Message.Cloud, id: msgId))
+            } else if let savedId {
+                self.reference = .peer(peerId: peerId, id: savedId)
             } else {
                 self.reference = nil
             }

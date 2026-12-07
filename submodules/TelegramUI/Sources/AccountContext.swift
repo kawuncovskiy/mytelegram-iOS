@@ -464,11 +464,20 @@ public final class AccountContextImpl: AccountContext {
             return DeviceSpecificContactImportContexts(queue: queue)
         })
         
-        let langCode = sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
         self.currentCountriesConfiguration = Atomic(value: CountriesConfiguration(countries: loadCountryCodes()))
         if !temp {
             let currentCountriesConfiguration = self.currentCountriesConfiguration
-            self.countriesConfigurationDisposable = (self.engine.localization.getCountriesList(accountManager: sharedContext.accountManager, langCode: langCode)
+            let engine = self.engine
+            let accountManager = sharedContext.accountManager
+            self.countriesConfigurationDisposable = (sharedContext.presentationData
+            |> map { presentationData -> String in
+                let code = presentationData.strings.primaryComponent.languageCode
+                return code.hasSuffix("-raw") ? String(code.dropLast(4)) : code
+            }
+            |> distinctUntilChanged
+            |> mapToSignal { langCode -> Signal<[Country], NoError> in
+                return engine.localization.getCountriesList(accountManager: accountManager, langCode: langCode, forceUpdate: true)
+            }
             |> deliverOnMainQueue).start(next: { [weak self] value in
                 let configuration = CountriesConfiguration(countries: value)
                 let _ = currentCountriesConfiguration.swap(configuration)

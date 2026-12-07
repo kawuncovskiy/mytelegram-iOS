@@ -2274,7 +2274,7 @@ private final class ChatSendStarsScreenComponent: Component {
                             self.topPeerItems[topPeer.id] = itemView
                         }
                         
-                        let itemCountString = presentationStringsFormattedNumber(Int32(topPeer.count), environment.dateTimeFormat.groupingSeparator)
+                        let itemCountString = presentationStringsFormattedNumber(Int32(clamping: topPeer.count), environment.dateTimeFormat.groupingSeparator)
                         
                         var peerColor: UIColor = UIColor(rgb: 0xFFB10D)
                         var topPlace: Int?
