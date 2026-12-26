@@ -193,12 +193,11 @@ final class NavigationBarTransitionRendererImpl: NavigationBarTransitionRenderer
         let topColor = topState.backdropColor ?? bottomState.backdropColor ?? .white
         let color = bottomColor.mixedWith(topColor, alpha: fraction)
         // A bar moves its edge effect down by its extension, at most 20pt.
-        let edgeEffectFrame = navigationBarTransitionBackdropFrame(fraction: fraction, bottomTop: bottomFrame.minY, topTop: topFrame.minY, bottomHeight: bottomState.backdropHeight, topHeight: topState.backdropHeight, bottomExtension: bottomState.backdropExtension, topExtension: topState.backdropExtension, width: size.width, layoutHeight: backdropHeight)
-        let edgeEffectHeight = edgeEffectFrame.height - 20.0
+        var edgeEffectFrame = navigationBarTransitionBackdropFrame(fraction: fraction, bottomTop: bottomFrame.minY, topTop: topFrame.minY, bottomHeight: bottomState.backdropHeight, topHeight: topState.backdropHeight, bottomExtension: bottomState.backdropExtension, topExtension: topState.backdropExtension, width: size.width, layoutHeight: backdropHeight)
+        edgeEffectFrame.size.height = max(0.0, edgeEffectFrame.size.height - 24.0)
         transition.updateFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
-        let edgeLength = navigationBarTransitionBackdropEdgeLength(bottom: bottomState, top: topState)
         self.edgeEffectView.colorLayer.removeAnimation(forKey: navigationBarTransitionKeyframeKeyPrefix + "tintOpacity")
-        self.edgeEffectView.update(content: color, blur: true, alpha: lerp(bottomState.backdropTintAlpha, topState.backdropTintAlpha), rect: CGRect(origin: CGPoint(), size: edgeEffectFrame.size), edge: .top, edgeSize: min(edgeLength, edgeEffectHeight), transition: componentTransition)
+        self.edgeEffectView.update(content: color, blur: false, alpha: 0.94, rect: CGRect(origin: CGPoint(), size: edgeEffectFrame.size), edge: .top, edgeSize: 1.0, transition: componentTransition)
         let backdropAlpha = navigationBarTransitionBackdropAlpha(bottom: bottomBackdropAlpha, top: topBackdropAlpha, fraction: fraction)
         self.currentBackdropAlpha = backdropAlpha
         transition.updateAlpha(layer: self.edgeEffectView.layer, alpha: backdropAlpha)

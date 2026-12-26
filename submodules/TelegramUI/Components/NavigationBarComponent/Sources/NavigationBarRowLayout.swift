@@ -197,7 +197,10 @@ func navigationBarGlassTintColor(_ tint: NavigationBarComponent.Button.Tint, the
         if let glassTintColor = theme.glassTintColor {
             return .init(kind: .custom(style: theme.glassStyle == .clear ? .clear : .default, color: glassTintColor))
         }
-        return .init(kind: theme.glassStyle == .clear ? .clear : .panel)
+        if theme.glassStyle == .clear {
+            return .init(kind: .clear)
+        }
+        return .init(kind: .custom(style: .default, color: .clear))
     case .accent:
         return .init(kind: .custom(style: theme.glassStyle == .clear ? .clear : .default, color: theme.accentButtonColor))
     case .accentDisabled:

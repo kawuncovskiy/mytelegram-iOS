@@ -1623,8 +1623,9 @@ public final class ChatTitleComponent: Component {
                     }
                     backgroundView.isHidden = self.isGlassPillDetached || self.lentExpansionLabels != nil
                 }
+                let _ = hidesGlass
                 transition.setFrame(view: backgroundView, frame: containerFrame)
-                backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: isEnabled, isVisible: !hidesGlass, transition: transition)
+                backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: isEnabled, isVisible: false, transition: transition)
                 // Not while an expansion has it (`lendExpansionLabels`): the expansion places it. Lent to a navigation
                 // transition (`lendGlassPillContent`), whose wrapper the transition places and may resize (the wrapper
                 // keeps it on its centre), it takes the pill's new size about the wrapper's centre: a pill that changes

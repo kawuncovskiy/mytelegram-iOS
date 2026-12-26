@@ -331,6 +331,7 @@ public final class ChatListNavigationBar: Component {
         /// top of this.
         fileprivate var sideColumnIsVisible = false
         fileprivate var currentEdgeEffectColor: UIColor?
+        private let classicSeparatorLayer = SimpleLayer()
         
         override public init(frame: CGRect) {
             self.edgeEffectView = EdgeEffectView()
@@ -345,6 +346,7 @@ public final class ChatListNavigationBar: Component {
             
             self.addSubview(self.contentView)
             self.contentView.addSubview(self.edgeEffectView)
+            self.edgeEffectView.layer.addSublayer(self.classicSeparatorLayer)
             self.contentView.addSubview(self.bottomContentsContainer)
 
             self.glassHold.changed = { [weak self] in
@@ -663,7 +665,7 @@ public final class ChatListNavigationBar: Component {
                 }
             }
             
-            var edgeEffectHeight: CGFloat = currentLayout.size.height + 14.0
+            var edgeEffectHeight: CGFloat = currentLayout.size.height
             if component.search != nil {
                 if component.activeSearch != nil {
                 } else {
@@ -674,7 +676,9 @@ public final class ChatListNavigationBar: Component {
             edgeEffectHeight = max(0.0, edgeEffectHeight)
             let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: currentLayout.size.width, height: edgeEffectHeight))
             transition.setFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
-            self.edgeEffectView.update(content: nil, blur: true, alpha: ChatListNavigationBar.View.edgeEffectTintAlpha, rect: edgeEffectFrame, edge: .top, edgeSize: min(ChatListNavigationBar.View.edgeEffectEdgeLength, edgeEffectHeight), transition: transition)
+            self.edgeEffectView.update(content: nil, blur: false, alpha: 0.96, rect: edgeEffectFrame, edge: .top, edgeSize: 1.0, transition: transition)
+            self.classicSeparatorLayer.backgroundColor = component.theme.rootController.navigationBar.separatorColor.cgColor
+            transition.setFrame(layer: self.classicSeparatorLayer, frame: CGRect(x: 0.0, y: max(0.0, edgeEffectFrame.height - UIScreenPixel), width: edgeEffectFrame.width, height: UIScreenPixel))
             
             let headerTransition = transition
             
@@ -1292,7 +1296,7 @@ extension ChatListNavigationBar.View: NavigationBarComponentTransitionSource {
             placesLeadingButtonsOnRight: headerView.placesLeadingButtonsOnRight,
             sideColumnFrame: self.sideColumnIsVisible ? self.appliedSideColumn?.frame : nil,
             hidesSideColumnButtons: false,
-            backdropHeight: max(0.0, edgeEffectFrame.maxY - 24.0),
+            backdropHeight: max(0.0, edgeEffectFrame.maxY),
             backdropColor: hasBackdrop ? (self.currentEdgeEffectColor ?? component.theme.list.plainBackgroundColor) : nil,
             backdropAlpha: hasBackdrop ? 1.0 : 0.0,
             backdropExtension: 0.0,

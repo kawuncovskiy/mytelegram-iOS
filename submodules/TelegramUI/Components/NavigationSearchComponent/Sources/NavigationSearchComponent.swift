@@ -27,6 +27,8 @@ public final class NavigationSearchComponent: Component {
         }
     }
 
+    public static var enableGlassStyle: Bool = false
+
     public enum Style: Equatable {
         case legacy
         case glass(isDark: Bool)
@@ -190,7 +192,7 @@ public final class NavigationSearchComponent: Component {
             var isGlass = false
             var isDark = false
             if case let .glass(isDarkValue) = component.style {
-                isGlass = true
+                isGlass = NavigationSearchComponent.enableGlassStyle
                 isDark = isDarkValue
             }
             

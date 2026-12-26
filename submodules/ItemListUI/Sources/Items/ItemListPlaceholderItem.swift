@@ -15,7 +15,8 @@ public class ItemListPlaceholderItem: ListViewItem, ItemListItem {
     
     public init(theme: PresentationTheme, systemStyle: ItemListSystemStyle = .legacy, text: String, sectionId: ItemListSectionId, style: ItemListStyle, tag: ItemListItemTag? = nil) {
         self.theme = theme
-        self.systemStyle = systemStyle
+        let _ = systemStyle
+        self.systemStyle = .legacy
         self.text = text
         self.sectionId = sectionId
         self.style = style

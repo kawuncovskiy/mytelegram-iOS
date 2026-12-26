@@ -73,6 +73,8 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
     public var exposesAdditionalContentToAccessibility: Bool = false
     public let customOverBackgroundContentView: UIView
     let edgeEffectViewImpl: EdgeEffectView
+    private let classicBackgroundNode: NavigationBackgroundNode
+    private let classicSeparatorLayer: SimpleLayer
     private var backdropAlpha: CGFloat = 1.0
     private var edgeEffectExtension: CGFloat = 0.0
     private let glassContainer: GlassBackgroundContainerView
@@ -147,6 +149,10 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
 
         self.edgeEffectViewImpl = EdgeEffectView()
         self.edgeEffectViewImpl.isUserInteractionEnabled = false
+        let initialBgColor = (presentationData.theme.edgeEffectColor ?? (presentationData.theme.overallDarkAppearance ? UIColor(rgb: 0x1c1c1e) : UIColor(rgb: 0xf7f7f7))).withAlphaComponent(0.92)
+        self.classicBackgroundNode = NavigationBackgroundNode(color: initialBgColor, enableBlur: true)
+        self.classicBackgroundNode.isUserInteractionEnabled = false
+        self.classicSeparatorLayer = SimpleLayer()
         self.glassContainer = GlassBackgroundContainerView()
 
         self.contentView = NavigationBarNodeContentView()
@@ -166,6 +172,8 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         self.view.addSubview(self.contentView)
         self.contentView.addSubview(self.backdropHost)
         self.backdropHost.addSubview(self.edgeEffectViewImpl)
+        self.backdropHost.addSubview(self.classicBackgroundNode.view)
+        self.backdropHost.layer.addSublayer(self.classicSeparatorLayer)
         self.contentView.addSubview(self.glassContainer)
         self.glassContainer.contentView.addSubview(self.customOverBackgroundContentView)
         self.glassContainer.contentView.addSubview(self.rowHost)
@@ -425,16 +433,19 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         transition.updateFrame(view: self.rowHost, frame: glassContentBounds)
         transition.updateFrame(view: self.titleHost, frame: glassContentBounds)
 
+        self.edgeEffectViewImpl.isHidden = true
         if let edgeEffectColor = theme.edgeEffectColor, edgeEffectColor.alpha == 0.0 {
-            self.edgeEffectViewImpl.isHidden = true
+            self.classicBackgroundNode.isHidden = true
+            self.classicSeparatorLayer.isHidden = true
         } else {
-            self.edgeEffectViewImpl.isHidden = false
-
-            let edgeEffectHeight: CGFloat = size.height + layout.additionalBackgroundHeight + 24.0
-            let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: -20.0), size: CGSize(width: size.width, height: 20.0 + edgeEffectHeight))
-            transition.updatePosition(layer: self.edgeEffectViewImpl.layer, position: edgeEffectFrame.center)
-            transition.updateBounds(layer: self.edgeEffectViewImpl.layer, bounds: CGRect(origin: CGPoint(), size: edgeEffectFrame.size))
-            self.edgeEffectViewImpl.update(content: theme.edgeEffectColor ?? .white, blur: true, rect: CGRect(origin: CGPoint(), size: edgeEffectFrame.size), edge: .top, edgeSize: min(64.0, edgeEffectHeight), transition: ComponentTransition(transition))
+            self.classicBackgroundNode.isHidden = false
+            self.classicSeparatorLayer.isHidden = false
+            let classicColor = (theme.edgeEffectColor ?? (theme.overallDarkAppearance ? UIColor(rgb: 0x1c1c1e) : UIColor(rgb: 0xf7f7f7))).withAlphaComponent(0.92)
+            self.classicBackgroundNode.updateColor(color: classicColor, transition: transition)
+            transition.updateFrame(node: self.classicBackgroundNode, frame: backgroundFrame)
+            self.classicBackgroundNode.update(size: backgroundFrame.size, transition: transition)
+            self.classicSeparatorLayer.backgroundColor = (theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.14) : UIColor(white: 0.0, alpha: 0.14)).cgColor
+            transition.updateFrame(layer: self.classicSeparatorLayer, frame: CGRect(x: 0.0, y: backgroundFrame.maxY - UIScreenPixel, width: backgroundFrame.width, height: UIScreenPixel))
         }
 
         let rowFrame = CGRect(x: 0.0, y: contentVerticalOrigin + floor((NavigationBarNode.nominalHeight - 44.0) * 0.5), width: size.width, height: 44.0)
@@ -664,6 +675,8 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         let alpha = max(0.0, min(1.0, alpha))
         self.backdropAlpha = alpha
         transition.updateAlpha(layer: self.edgeEffectViewImpl.layer, alpha: alpha)
+        transition.updateAlpha(node: self.classicBackgroundNode, alpha: alpha)
+        transition.updateAlpha(layer: self.classicSeparatorLayer, alpha: alpha)
     }
 
     public func updatePresentationData(_ presentationData: NavigationBarPresentationData, transition: ContainedViewLayoutTransition) {

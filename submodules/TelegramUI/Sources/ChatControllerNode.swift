@@ -2866,41 +2866,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         }
         if let bottomBackgroundEdgeEffectNode {
-            var blurFrame = inputBackgroundFrame
-            blurFrame.origin.y -= 20.0
-            // A recording written out over the input field lifts the fade to what it puts over the chat (the second
-            // field, Enhance over it), so the messages give way under it as they do under the input field: from as far
-            // above its top as above the field's.
-            var raisedTop: CGFloat?
-            if let inputPanelFrame, let textInputPanelNode = self.inputPanelNode as? ChatTextInputPanelNode, let panelRaisedTop = textInputPanelNode.raisedEdgeEffectTop {
-                let top = inputPanelFrame.minY + panelRaisedTop - 20.0
-                if top < blurFrame.minY {
-                    blurFrame.origin.y = top
-                    raisedTop = top
-                }
-            }
-            blurFrame.size.height = max(100.0, layout.size.height - blurFrame.origin.y)
-            // It rises and settles with the second field when the chat changes with it (its way into the input field
-            // and out of it), and on a curve of its own otherwise, not on the panel's quick height steps.
-            var edgeTransition = transition
-            if raisedTop != self.raisedBottomEdgeEffectTop {
-                if case let .animated(duration, _) = transition, duration >= 0.4 {
-                    edgeTransition = transition
-                } else {
-                    // With the second field as it grows a line or gets its controls' row: on its own curve.
-                    edgeTransition = ChatTextInputPanelNode.raisedEdgeEffectTransition
-                }
-            }
-            self.raisedBottomEdgeEffectTop = raisedTop
-            edgeTransition.updateFrame(node: bottomBackgroundEdgeEffectNode, frame: blurFrame)
-            bottomBackgroundEdgeEffectNode.update(
-                rect: blurFrame,
-                edge: WallpaperEdgeEffectEdge(edge: .bottom, size: min(60.0, blurFrame.height)),
-                alpha: edgeEffectAlpha,
-                blur: false,
-                containerSize: wallpaperBounds.size,
-                transition: edgeTransition
-            )
+            bottomBackgroundEdgeEffectNode.isHidden = true
+            let _ = edgeEffectAlpha
         }
         
         let additionalScrollDistance: CGFloat = 0.0
@@ -3101,18 +3068,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         }
         if let topBackgroundEdgeEffectNode {
-            let topExtent: CGFloat = 34.0
-            var blurFrame = CGRect(origin: CGPoint(), size: CGSize(width: layout.size.width, height: max(100.0, listInsets.bottom + topExtent)))
-            blurFrame.origin.y = listInsets.bottom + topExtent - blurFrame.height
-            transition.updateFrame(node: topBackgroundEdgeEffectNode, frame: blurFrame)
-            topBackgroundEdgeEffectNode.update(
-                rect: blurFrame,
-                edge: WallpaperEdgeEffectEdge(edge: .top, size: 80.0),
-                alpha: edgeEffectAlpha,
-                blur: true,
-                containerSize: wallpaperBounds.size,
-                transition: transition
-            )
+            topBackgroundEdgeEffectNode.isHidden = true
         }
         
         self.updateHistoryScrollLock()

@@ -63,6 +63,8 @@ final class TabBarControllerNode: ASDisplayNode {
     private let tabBarView = ComponentView<Empty>()
     
     private let disabledOverlayNode: ASDisplayNode
+    private let classicBackgroundNode: NavigationBackgroundNode
+    private let classicSeparatorNode: ASDisplayNode
     private var toolbar: ComponentView<Empty>?
     private let toolbarActionSelected: (ToolbarActionOption) -> Void
     private let disabledPressed: () -> Void
@@ -96,6 +98,12 @@ final class TabBarControllerNode: ASDisplayNode {
                 } else {
                     self.insertSubnode(currentControllerNode, at: 0)
                 }
+            }
+            if self.classicBackgroundNode.view.superview === self.view {
+                self.view.bringSubviewToFront(self.classicBackgroundNode.view)
+            }
+            if self.classicSeparatorNode.view.superview === self.view {
+                self.view.bringSubviewToFront(self.classicSeparatorNode.view)
             }
             if let tabBarView = self.tabBarView.view {
                 self.view.bringSubviewToFront(tabBarView)
@@ -142,6 +150,11 @@ final class TabBarControllerNode: ASDisplayNode {
         self.disabledOverlayNode = ASDisplayNode()
         self.disabledOverlayNode.backgroundColor = theme.rootController.tabBar.backgroundColor.withAlphaComponent(0.5)
         self.disabledOverlayNode.alpha = 0.0
+        self.classicBackgroundNode = NavigationBackgroundNode(color: theme.rootController.tabBar.backgroundColor, enableBlur: true)
+        self.classicBackgroundNode.isUserInteractionEnabled = false
+        self.classicSeparatorNode = ASDisplayNode()
+        self.classicSeparatorNode.isUserInteractionEnabled = false
+        self.classicSeparatorNode.backgroundColor = theme.rootController.tabBar.separatorColor
         self.toolbarActionSelected = toolbarActionSelected
         self.disabledPressed = disabledPressed
         self.activateSearch = activateSearch
@@ -188,6 +201,8 @@ final class TabBarControllerNode: ASDisplayNode {
         self.backgroundColor = theme.list.plainBackgroundColor
         
         self.disabledOverlayNode.backgroundColor = theme.rootController.tabBar.backgroundColor.withAlphaComponent(0.5)
+        self.classicBackgroundNode.updateColor(color: theme.rootController.tabBar.backgroundColor, transition: .immediate)
+        self.classicSeparatorNode.backgroundColor = theme.rootController.tabBar.separatorColor
         self.requestUpdate()
     }
     
@@ -257,10 +272,12 @@ final class TabBarControllerNode: ASDisplayNode {
 
         let tabBarBottomInset: CGFloat
         let tabBarSideInset: CGFloat
-        if isSystemLayout {
-            // iOS 27 floats the bar at least 21pt above the bottom edge and from the sides (`minimumPlatterInsets`),
-            // and higher by as much as the safe area reaches past the home affordance's 21pt allowance in a 34pt
-            // portrait inset.
+        let isSearchActive = params.currentControllerSearchState?.isActive == true
+        let isClassicDocked = isSystemLayout && keyboardBottomInset == 0.0 && !isSearchActive
+        if isClassicDocked {
+            tabBarBottomInset = params.layout.insets(options: []).bottom
+            tabBarSideInset = 0.0
+        } else if isSystemLayout {
             tabBarBottomInset = max(max(21.0, params.layout.insets(options: []).bottom - 13.0), keyboardBottomInset)
             tabBarSideInset = 21.0
         } else {
@@ -380,10 +397,23 @@ final class TabBarControllerNode: ASDisplayNode {
         }
         
         if let tabBarComponentView = self.tabBarView.view {
+            if self.classicBackgroundNode.view.superview == nil {
+                self.view.addSubview(self.classicBackgroundNode.view)
+                self.view.addSubview(self.classicSeparatorNode.view)
+            }
             if tabBarComponentView.superview == nil {
                 self.view.addSubview(tabBarComponentView)
             }
             let tabBarAlpha: CGFloat = params.toolbar == nil ? 1.0 : 0.0
+            let showClassicDockedBar = isClassicDocked && !self.tabBarHidden && params.toolbar == nil
+            let classicBackgroundFrame = CGRect(x: 0.0, y: tabBarFrame.minY, width: params.layout.size.width, height: max(0.0, params.layout.size.height - tabBarFrame.minY))
+            self.classicBackgroundNode.updateColor(color: self.theme.rootController.tabBar.backgroundColor, transition: transition)
+            tabBarFrameTransition.updateFrame(node: self.classicBackgroundNode, frame: classicBackgroundFrame)
+            self.classicBackgroundNode.update(size: classicBackgroundFrame.size, transition: tabBarFrameTransition)
+            transition.updateAlpha(node: self.classicBackgroundNode, alpha: showClassicDockedBar ? 1.0 : 0.0)
+            self.classicSeparatorNode.backgroundColor = self.theme.rootController.tabBar.separatorColor
+            tabBarFrameTransition.updateFrame(node: self.classicSeparatorNode, frame: CGRect(x: 0.0, y: tabBarFrame.minY, width: params.layout.size.width, height: UIScreenPixel))
+            transition.updateAlpha(node: self.classicSeparatorNode, alpha: showClassicDockedBar ? 1.0 : 0.0)
             if let crossfadeDuration, let previousAppliedPlacement, let previousPlacement = previousAppliedPlacement.placement {
                 if !previousAppliedPlacement.isHidden && tabBarComponentView.alpha > 0.0, let snapshotView = tabBarComponentView.snapshotView(afterScreenUpdates: false) {
                     snapshotView.frame = previousPlacement.movedFrame(from: previousAppliedPlacement.containerSize, to: params.layout.size)

@@ -202,9 +202,7 @@ public final class ListSectionContentView: UIView {
         
         let cornerRadius: CGFloat
         switch configuration.style {
-        case .glass:
-            cornerRadius = 26.0
-        case .legacy:
+        case .glass, .legacy:
             cornerRadius = 11.0
         case .plain:
             cornerRadius = 0.0
@@ -256,7 +254,7 @@ public final class ListSectionContentView: UIView {
                 }
                 var separatorInset: CGFloat = 0.0
                 var itemSeparatorAlpha: CGFloat = 1.0
-                let separatorRightInset: CGFloat = [.glass, .plain].contains(configuration.style) ? 16.0 : 0.0
+                let separatorRightInset: CGFloat = configuration.style == .plain ? 16.0 : 0.0
                 if let itemComponentView = itemComponentView as? ListSectionComponentChildView {
                     separatorInset = itemComponentView.separatorInset
                     itemSeparatorAlpha = itemComponentView.separatorAlpha

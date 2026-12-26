@@ -651,7 +651,7 @@ public class GlassBackgroundView: UIView {
     /// The shape the legacy shadow image was drawn for (the clamped radii for a custom one).
     private var shadowImageShape: Shape?
 
-    public static var useCustomGlassImpl: Bool = false
+    public static var useCustomGlassImpl: Bool = true
 
     /// The backdrop luminance native glass sees (`EffectSettingsContainerView`'s limits, applied to every luma UIKit
     /// reports by the `backdropLayer:didChangeLuma:` override in UIKitRuntimeUtils): the whole range on the theme's
@@ -808,8 +808,16 @@ public class GlassBackgroundView: UIView {
     func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
         
         if let glassHighlightRecognizer = self.glassHighlightRecognizer {
-            glassHighlightRecognizer.isEnabled = isInteractive
+            glassHighlightRecognizer.isEnabled = false
         }
+
+        let isHiddenByClearTint: Bool
+        if case let .custom(_, color) = tintColor.kind, color.alpha == 0.0 {
+            isHiddenByClearTint = true
+        } else {
+            isHiddenByClearTint = false
+        }
+        let effectiveVisible = isVisible && !isHiddenByClearTint
         
         // UIKit can sample backdrop luminance synchronously while changing
         // appearance or effect. Install the new limits before either update.
@@ -848,7 +856,7 @@ public class GlassBackgroundView: UIView {
             }
             legacyView.update(size: size, shape: shape, style: style, transition: transition)
             transition.setFrame(view: legacyView, frame: CGRect(origin: CGPoint(), size: size))
-            transition.setAlpha(view: legacyView, alpha: isVisible ? 1.0 : 0.0)
+            transition.setAlpha(view: legacyView, alpha: effectiveVisible ? 1.0 : 0.0)
             
             transition.setPosition(view: self.contentView, position: CGPoint(x: size.width * 0.5, y: size.height * 0.5))
             transition.setBounds(view: self.contentView, bounds: CGRect(origin: CGPoint(), size: size))
@@ -922,7 +930,7 @@ public class GlassBackgroundView: UIView {
                         shadowView.image = Self.generateLegacyShadowImage(cornerRadii: cornerRadii, shadowInset: shadowInset)
                     }
                 }
-                transition.setAlpha(view: shadowView, alpha: isVisible ? 1.0 : 0.0)
+                transition.setAlpha(view: shadowView, alpha: effectiveVisible ? 1.0 : 0.0)
             }
             
             if let foregroundView = self.foregroundView {
@@ -932,21 +940,20 @@ public class GlassBackgroundView: UIView {
                 case .panel, .untinted:
                     borderWidthFactor = 1.0
                     if isDark {
-                        fillColor = UIColor(white: 1.0, alpha: 1.0).mixedWith(.black, alpha: 1.0 - 0.11).withAlphaComponent(0.85)
+                        fillColor = UIColor(rgb: 0x1c1c1e, alpha: 0.94)
                     } else {
-                        fillColor = UIColor(white: 1.0, alpha: 0.7)
+                        fillColor = UIColor(rgb: 0xf7f7f7, alpha: 0.94)
                     }
                 case .clear:
-                    borderWidthFactor = 2.0
-                    fillColor = UIColor(white: 1.0, alpha: 0.0)
-                case let .custom(style, color):
-                    fillColor = color
-                    switch style {
-                    case .clear:
-                        borderWidthFactor = 2.0
-                    case .default:
-                        borderWidthFactor = 1.0
+                    borderWidthFactor = 1.0
+                    if isDark {
+                        fillColor = UIColor(white: 0.08, alpha: 0.52)
+                    } else {
+                        fillColor = UIColor(white: 0.97, alpha: 0.78)
                     }
+                case let .custom(_, color):
+                    fillColor = color
+                    borderWidthFactor = 1.0
                 }
                 switch shape {
                 case let .roundedRect(cornerRadius):
@@ -957,7 +964,7 @@ public class GlassBackgroundView: UIView {
                 #if DEBUG
                 //foregroundView.image = nil
                 #endif
-                transition.setAlpha(view: foregroundView, alpha: isVisible ? 1.0 : 0.0)
+                transition.setAlpha(view: foregroundView, alpha: effectiveVisible ? 1.0 : 0.0)
             } else {
                 if let nativeView = self.nativeView {
                     if #available(iOS 26.0, *) {
@@ -1315,7 +1322,7 @@ private func legacyResizableImageMetrics(cornerRadii: GlassBackgroundView.Corner
 }
 
 public extension GlassBackgroundView {
-    static func generateLegacyShadowImage(cornerRadius: CGFloat, shadowInset: CGFloat = 32.0, shadowIntensity: CGFloat = 0.04, shadowBlur: CGFloat = 40.0) -> UIImage? {
+    static func generateLegacyShadowImage(cornerRadius: CGFloat, shadowInset: CGFloat = 32.0, shadowIntensity: CGFloat = 0.025, shadowBlur: CGFloat = 8.0) -> UIImage? {
         let shadowInnerInset: CGFloat = 0.5
         let diameter = max(1.0, cornerRadius * 2.0)
         let size = CGSize(width: shadowInset * 2.0 + diameter, height: shadowInset * 2.0 + diameter)
@@ -1344,7 +1351,7 @@ public extension GlassBackgroundView {
         )
     }
 
-    static func generateLegacyShadowImage(cornerRadii: CornerRadii, shadowInset: CGFloat = 32.0, shadowIntensity: CGFloat = 0.04, shadowBlur: CGFloat = 40.0) -> UIImage? {
+    static func generateLegacyShadowImage(cornerRadii: CornerRadii, shadowInset: CGFloat = 32.0, shadowIntensity: CGFloat = 0.025, shadowBlur: CGFloat = 8.0) -> UIImage? {
         let shadowInnerInset: CGFloat = 0.5
         let metrics = legacyResizableImageMetrics(cornerRadii: cornerRadii, inset: shadowInset)
 
@@ -1370,295 +1377,54 @@ public extension GlassBackgroundView {
     }
     
     static func generateLegacyGlassImage(size: CGSize, inset: CGFloat, borderWidthFactor: CGFloat = 1.0, isDark: Bool, fillColor: UIColor) -> UIImage {
+        let _ = borderWidthFactor
         var size = size
         if size == .zero {
             size = CGSize(width: 2.0, height: 2.0)
         }
-        let innerSize = size
         size.width += inset * 2.0
         size.height += inset * 2.0
         
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let context = ctx.cgContext
-            
             context.clear(CGRect(origin: CGPoint(), size: size))
-
-            let addShadow: (CGContext, Bool, CGPoint, CGFloat, CGFloat, UIColor, CGBlendMode) -> Void = { context, isOuter, position, blur, spread, shadowColor, blendMode in
-                var blur = blur
-                
-                if isOuter {
-                    blur += abs(spread)
-                    
-                    context.beginTransparencyLayer(auxiliaryInfo: nil)
-                    context.saveGState()
-                    defer {
-                        context.restoreGState()
-                        context.endTransparencyLayer()
-                    }
-
-                    let spreadRect = CGRect(origin: CGPoint(x: inset, y: inset), size: innerSize).insetBy(dx: 0.25, dy: 0.25)
-                    let spreadPath = UIBezierPath(
-                        roundedRect: spreadRect,
-                        cornerRadius: min(spreadRect.width, spreadRect.height) * 0.5
-                    ).cgPath
-
-                    context.setShadow(offset: CGSize(width: position.x, height: position.y), blur: blur, color: shadowColor.cgColor)
-                    context.setFillColor(UIColor.black.withAlphaComponent(1.0).cgColor)
-                    context.addPath(spreadPath)
-                    context.fillPath()
-                    
-                    let cleanRect = CGRect(origin: CGPoint(x: inset, y: inset), size: innerSize)
-                    let cleanPath = UIBezierPath(
-                        roundedRect: cleanRect,
-                        cornerRadius: min(cleanRect.width, cleanRect.height) * 0.5
-                    ).cgPath
-                    context.setBlendMode(.copy)
-                    context.setFillColor(UIColor.clear.cgColor)
-                    context.addPath(cleanPath)
-                    context.fillPath()
-                    context.setBlendMode(.normal)
-                } else {
-                    let image = UIGraphicsImageRenderer(size: size).image(actions: { ctx in
-                        let context = ctx.cgContext
-                        
-                        context.clear(CGRect(origin: CGPoint(), size: size))
-                        let spreadRect = CGRect(origin: CGPoint(x: inset, y: inset), size: innerSize).insetBy(dx: -spread - 0.33, dy: -spread - 0.33)
-
-                        context.setShadow(offset: CGSize(width: position.x, height: position.y), blur: blur, color: shadowColor.cgColor)
-                        context.setFillColor(shadowColor.cgColor)
-                        let enclosingRect = spreadRect.insetBy(dx: -10000.0, dy: -10000.0)
-                        context.addPath(UIBezierPath(rect: enclosingRect).cgPath)
-                        context.addBadgePath(in: spreadRect)
-                        context.fillPath(using: .evenOdd)
-                    })
-                    
-                    UIGraphicsPushContext(context)
-                    image.draw(in: CGRect(origin: .zero, size: size), blendMode: blendMode, alpha: 1.0)
-                    UIGraphicsPopContext()
-                }
-            }
             
-            addShadow(context, true, CGPoint(), 30.0, 0.0, UIColor(white: 0.0, alpha: 0.045), .normal)
-            addShadow(context, true, CGPoint(), 20.0, 0.0, UIColor(white: 0.0, alpha: 0.01), .normal)
+            let ellipseRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset)
+            context.setFillColor(fillColor.cgColor)
+            context.fillEllipse(in: ellipseRect)
             
-            var a: CGFloat = 0.0
-            var b: CGFloat = 0.0
-            var s: CGFloat = 0.0
-            fillColor.getHue(nil, saturation: &s, brightness: &b, alpha: &a)
-            
-            let innerImage: UIImage
-            /*if size == CGSize(width: 40.0 + inset * 2.0, height: 40.0 + inset * 2.0), b >= 0.2 {
-                innerImage = UIGraphicsImageRenderer(size: size).image { ctx in
-                    let context = ctx.cgContext
-                    
-                    context.setFillColor(fillColor.cgColor)
-                    context.fill(CGRect(origin: CGPoint(), size: size))
-                    
-                    if let image = UIImage(bundleImageName: "Item List/GlassEdge40x40") {
-                        let imageInset = (image.size.width - 40.0) * 0.5
-                        
-                        if s == 0.0 && abs(a - 0.7) < 0.1 && !isDark {
-                            image.draw(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: inset - imageInset, dy: inset - imageInset), blendMode: .normal, alpha: 1.0)
-                        } else if s <= 0.3 && !isDark {
-                            image.draw(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: inset - imageInset, dy: inset - imageInset), blendMode: .normal, alpha: 0.7)
-                        } else if b >= 0.2 {
-                            let maxAlpha: CGFloat = isDark ? 0.7 : 0.8
-                            image.draw(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: inset - imageInset, dy: inset - imageInset), blendMode: .overlay, alpha: max(0.5, min(1.0, maxAlpha * s)))
-                        } else {
-                            image.draw(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: inset - imageInset, dy: inset - imageInset), blendMode: .normal, alpha: 0.5)
-                        }
-                    }
-                }
-            } else {
-                innerImage = UIGraphicsImageRenderer(size: size).image { ctx in
-                    let context = ctx.cgContext
-                    
-                    context.setFillColor(fillColor.cgColor)
-                    context.fill(CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset).insetBy(dx: 0.1, dy: 0.1))
-                    
-                    addShadow(context, true, CGPoint(x: 0.0, y: 0.0), 20.0, 0.0, UIColor(white: 0.0, alpha: 0.04), .normal)
-                    addShadow(context, true, CGPoint(x: 0.0, y: 0.0), 5.0, 0.0, UIColor(white: 0.0, alpha: 0.04), .normal)
-                    
-                    if s <= 0.3 && !isDark {
-                        addShadow(context, false, CGPoint(x: 0.0, y: 0.0), 8.0, 0.0, UIColor(white: 0.0, alpha: 0.4), .overlay)
-                        
-                        let edgeAlpha: CGFloat = max(0.8, min(1.0, a))
-                        
-                        for _ in 0 ..< 2 {
-                            addShadow(context, false, CGPoint(x: -0.64, y: -0.64), 0.8, 0.0, UIColor(white: 1.0, alpha: edgeAlpha), .normal)
-                            addShadow(context, false, CGPoint(x: 0.64, y: 0.64), 0.8, 0.0, UIColor(white: 1.0, alpha: edgeAlpha), .normal)
-                        }
-                    } else if b >= 0.2 {
-                        let edgeAlpha: CGFloat = max(0.2, min(isDark ? 0.5 : 0.7, a * a * a))
-                        
-                        addShadow(context, false, CGPoint(x: -0.64, y: -0.64), 0.5, 0.0, UIColor(white: 1.0, alpha: edgeAlpha), .plusLighter)
-                        addShadow(context, false, CGPoint(x: 0.64, y: 0.64), 0.5, 0.0, UIColor(white: 1.0, alpha: edgeAlpha), .plusLighter)
-                    } else {
-                        let edgeAlpha: CGFloat = max(0.4, min(isDark ? 0.5 : 0.7, a * a * a))
-                        
-                        addShadow(context, false, CGPoint(x: -0.64, y: -0.64), 1.2, 0.0, UIColor(white: 1.0, alpha: edgeAlpha), .normal)
-                        addShadow(context, false, CGPoint(x: 0.64, y: 0.64), 1.2, 0.0, UIColor(white: 1.0, alpha: edgeAlpha), .normal)
-                    }
-                }
-            }*/
-            
-            innerImage = UIGraphicsImageRenderer(size: size).image { ctx in
-                let context = ctx.cgContext
-                
-                context.setFillColor(fillColor.cgColor)
-                var ellipseRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset)
-                context.fillEllipse(in: ellipseRect)
-                
-                let lineWidth: CGFloat = (isDark ? 0.8 : 0.8) * borderWidthFactor
-                let strokeColor: UIColor
-                let blendMode: CGBlendMode
-                let baseAlpha: CGFloat = isDark ? 0.3 : 0.6
-                
-                if s == 0.0 && abs(a - 0.7) < 0.1 && !isDark {
-                    blendMode = .normal
-                    strokeColor = UIColor(white: 1.0, alpha: baseAlpha)
-                } else if s <= 0.3 && !isDark {
-                    blendMode = .normal
-                    strokeColor = UIColor(white: 1.0, alpha: 0.7 * baseAlpha)
-                } else if b >= 0.2 {
-                    let maxAlpha: CGFloat = isDark ? 0.7 : 0.8
-                    blendMode = .overlay
-                    strokeColor = UIColor(white: 1.0, alpha: max(0.5, min(1.0, maxAlpha * s)) * baseAlpha)
-                } else {
-                    blendMode = .normal
-                    strokeColor = UIColor(white: 1.0, alpha: 0.5 * baseAlpha)
-                }
-                
+            if fillColor.alpha > 0.01 {
+                let lineWidth: CGFloat = UIScreenPixel
+                let strokeColor = UIColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.12 : 0.08)
                 context.setStrokeColor(strokeColor.cgColor)
-                ellipseRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset)
-                context.addEllipse(in: ellipseRect)
-                context.clip()
-                
-                ellipseRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5)
-                
-                context.setBlendMode(blendMode)
-                
-                let radius = ellipseRect.height * 0.5
-                let smallerRadius = radius - lineWidth * 1.33
-                context.move(to: CGPoint(x: ellipseRect.minX, y: ellipseRect.minY + radius))
-                // Top-left corner (regular radius)
-                context.addArc(tangent1End: CGPoint(x: ellipseRect.minX, y: ellipseRect.minY), tangent2End: CGPoint(x: ellipseRect.minX + radius, y: ellipseRect.minY), radius: radius)
-                context.addLine(to: CGPoint(x: ellipseRect.maxX - smallerRadius, y: ellipseRect.minY))
-                // Top-right corner (smaller radius)
-                context.addArc(tangent1End: CGPoint(x: ellipseRect.maxX, y: ellipseRect.minY), tangent2End: CGPoint(x: ellipseRect.maxX, y: ellipseRect.minY + smallerRadius), radius: smallerRadius)
-                context.addLine(to: CGPoint(x: ellipseRect.maxX, y: ellipseRect.maxY - radius))
-                // Bottom-right corner (regular radius)
-                context.addArc(tangent1End: CGPoint(x: ellipseRect.maxX, y: ellipseRect.maxY), tangent2End: CGPoint(x: ellipseRect.maxX - radius, y: ellipseRect.maxY), radius: radius)
-                context.addLine(to: CGPoint(x: ellipseRect.minX + smallerRadius, y: ellipseRect.maxY))
-                // Bottom-left corner (smaller radius)
-                context.addArc(tangent1End: CGPoint(x: ellipseRect.minX, y: ellipseRect.maxY), tangent2End: CGPoint(x: ellipseRect.minX, y: ellipseRect.maxY - smallerRadius), radius: smallerRadius)
-                context.closePath()
-                context.strokePath()
-                
-                context.resetClip()
-                context.setBlendMode(.normal)
+                context.setLineWidth(lineWidth)
+                context.strokeEllipse(in: ellipseRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
             }
-            innerImage.draw(in: CGRect(origin: CGPoint(), size: size))
         }.stretchableImage(withLeftCapWidth: Int(size.width * 0.5), topCapHeight: Int(size.height * 0.5))
     }
     
     static func generateLegacyGlassImage(cornerRadii: CornerRadii, inset: CGFloat, borderWidthFactor: CGFloat = 1.0, isDark: Bool, fillColor: UIColor) -> UIImage {
+        let _ = borderWidthFactor
         let metrics = legacyResizableImageMetrics(cornerRadii: cornerRadii, inset: inset)
         let size = metrics.imageSize
         let innerRect = metrics.innerRect
 
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let context = ctx.cgContext
-
             context.clear(CGRect(origin: CGPoint(), size: size))
-
-            let addShadow: (CGContext, Bool, CGPoint, CGFloat, CGFloat, UIColor, CGBlendMode) -> Void = { context, isOuter, position, blur, spread, shadowColor, blendMode in
-                var blur = blur
-
-                if isOuter {
-                    blur += abs(spread)
-
-                    context.beginTransparencyLayer(auxiliaryInfo: nil)
-                    context.saveGState()
-                    defer {
-                        context.restoreGState()
-                        context.endTransparencyLayer()
-                    }
-
-                    let spreadRect = innerRect.insetBy(dx: 0.25, dy: 0.25)
-                    let spreadPath = GlassBackgroundView.generateRoundedRectPath(rect: spreadRect, cornerRadii: cornerRadii)
-
-                    context.setShadow(offset: CGSize(width: position.x, height: position.y), blur: blur, color: shadowColor.cgColor)
-                    context.setFillColor(UIColor.black.withAlphaComponent(1.0).cgColor)
-                    context.addPath(spreadPath)
-                    context.fillPath()
-
-                    let cleanPath = GlassBackgroundView.generateRoundedRectPath(rect: innerRect, cornerRadii: cornerRadii)
-                    context.setBlendMode(.copy)
-                    context.setFillColor(UIColor.clear.cgColor)
-                    context.addPath(cleanPath)
-                    context.fillPath()
-                    context.setBlendMode(.normal)
-                } else {
-                    let image = UIGraphicsImageRenderer(size: size).image(actions: { ctx in
-                        let context = ctx.cgContext
-                        let spreadRect = innerRect.insetBy(dx: -spread - 0.33, dy: -spread - 0.33)
-
-                        context.clear(CGRect(origin: CGPoint(), size: size))
-                        context.setShadow(offset: CGSize(width: position.x, height: position.y), blur: blur, color: shadowColor.cgColor)
-                        context.setFillColor(shadowColor.cgColor)
-                        context.addPath(UIBezierPath(rect: spreadRect.insetBy(dx: -10000.0, dy: -10000.0)).cgPath)
-                        context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: spreadRect, cornerRadii: cornerRadii))
-                        context.fillPath(using: .evenOdd)
-                    })
-
-                    UIGraphicsPushContext(context)
-                    image.draw(in: CGRect(origin: .zero, size: size), blendMode: blendMode, alpha: 1.0)
-                    UIGraphicsPopContext()
-                }
-            }
-
-            addShadow(context, true, CGPoint(), 30.0, 0.0, UIColor(white: 0.0, alpha: 0.045), .normal)
-            addShadow(context, true, CGPoint(), 20.0, 0.0, UIColor(white: 0.0, alpha: 0.01), .normal)
-
-            var a: CGFloat = 0.0
-            var b: CGFloat = 0.0
-            var s: CGFloat = 0.0
-            fillColor.getHue(nil, saturation: &s, brightness: &b, alpha: &a)
 
             context.setFillColor(fillColor.cgColor)
             context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect, cornerRadii: cornerRadii))
             context.fillPath()
 
-            let lineWidth: CGFloat = (isDark ? 0.8 : 0.8) * borderWidthFactor
-            let strokeColor: UIColor
-            let blendMode: CGBlendMode
-            let baseAlpha: CGFloat = isDark ? 0.3 : 0.6
-
-            if s == 0.0 && abs(a - 0.7) < 0.1 && !isDark {
-                blendMode = .normal
-                strokeColor = UIColor(white: 1.0, alpha: baseAlpha)
-            } else if s <= 0.3 && !isDark {
-                blendMode = .normal
-                strokeColor = UIColor(white: 1.0, alpha: 0.7 * baseAlpha)
-            } else if b >= 0.2 {
-                let maxAlpha: CGFloat = isDark ? 0.7 : 0.8
-                blendMode = .overlay
-                strokeColor = UIColor(white: 1.0, alpha: max(0.5, min(1.0, maxAlpha * s)) * baseAlpha)
-            } else {
-                blendMode = .normal
-                strokeColor = UIColor(white: 1.0, alpha: 0.5 * baseAlpha)
+            if fillColor.alpha > 0.01 {
+                let lineWidth: CGFloat = UIScreenPixel
+                let strokeColor = UIColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.12 : 0.08)
+                context.setLineWidth(lineWidth)
+                context.setStrokeColor(strokeColor.cgColor)
+                context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadii: cornerRadii.insetBy(lineWidth * 0.5)))
+                context.strokePath()
             }
-
-            context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect, cornerRadii: cornerRadii))
-            context.clip()
-            context.setBlendMode(blendMode)
-            context.setLineWidth(lineWidth)
-            context.setStrokeColor(strokeColor.cgColor)
-            context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadii: cornerRadii.insetBy(lineWidth * 0.5)))
-            context.strokePath()
-            context.resetClip()
-            context.setBlendMode(.normal)
         }.stretchableImage(withLeftCapWidth: metrics.leftCapWidth, topCapHeight: metrics.topCapHeight)
     }
 

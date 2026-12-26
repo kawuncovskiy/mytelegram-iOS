@@ -205,6 +205,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     public let textPlaceholderNode: ImmediateTextNodeWithEntities
     
     let glassBackgroundContainer: GlassBackgroundContainerView
+    private let classicPanelBackgroundNode: NavigationBackgroundNode
+    private let classicPanelSeparatorLayer: SimpleLayer
     
     public var textLockIconNode: ASImageNode?
     public var contextPlaceholderNode: TextNode?
@@ -805,6 +807,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         self.glassBackgroundContainer = GlassBackgroundContainerView()
         self.glassBackgroundContainer.listsShownContentForAccessibility = true
+        self.classicPanelBackgroundNode = NavigationBackgroundNode(color: presentationInterfaceState.theme.chat.inputPanel.panelBackgroundColor, enableBlur: true)
+        self.classicPanelBackgroundNode.isUserInteractionEnabled = false
+        self.classicPanelSeparatorLayer = SimpleLayer()
         
         self.textInputContainerBackgroundView = GlassBackgroundView(frame: CGRect())
         self.textInputContainerBackgroundView.listsShownContentForAccessibility = true
@@ -903,6 +908,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         super.init()
         
+        self.view.addSubview(self.classicPanelBackgroundNode.view)
+        self.view.layer.addSublayer(self.classicPanelSeparatorLayer)
         self.view.addSubview(self.glassBackgroundContainer)
         
         self.slowModeButton.requestUpdate = { [weak self] in
@@ -3742,7 +3749,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // send button at its trailing end) moves on that curve, and would be cut off by a shape lagging behind.
         let textInputContainerBackgroundTransition = chatInputDictationComponentTransition(transition)
         let isTextInputGlassInteractive = !(isAgentLayout && self.isAgentMenuActive)
-        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5), isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
+        let classicInputTintColor = GlassBackgroundView.TintColor(kind: .custom(style: .default, color: interfaceState.theme.chat.inputPanel.inputBackgroundColor))
+        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5), isDark: interfaceState.theme.overallDarkAppearance, tintColor: classicInputTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
         if isTextInputGlassInteractive != self.isTextInputGlassInteractive {
             self.isTextInputGlassInteractive = isTextInputGlassInteractive
             // UIKit's stretch (`_UIFlexInteraction`) follows neither change of the effect on an effect view: it stays
@@ -4261,7 +4269,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         let attachmentButtonFrame = CGRect(origin: CGPoint(x: attachmentButtonX, y: textInputFrame.maxY - attachmentPillHeight), size: CGSize(width: 40.0, height: attachmentPillHeight))
         attachmentButtonX += 40.0 + 6.0
         // On the very curve its frame moves on (a custom spring stays that spring), as the field's glass.
-        self.attachmentButtonBackground.update(size: attachmentButtonFrame.size, cornerRadius: 40.0 * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, transition: chatInputDictationComponentTransition(transition))
+        self.attachmentButtonBackground.update(size: attachmentButtonFrame.size, cornerRadius: 40.0 * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: false, isVisible: isAIButtonVisible, transition: chatInputDictationComponentTransition(transition))
 
         transition.updateFrame(layer: self.attachmentButtonBackground.layer, frame: attachmentButtonFrame)
         // + tap target + disabled overlay + icon are pinned to the BOTTOM 40x40 slot of the capsule.
@@ -4637,6 +4645,13 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 self.heightDependentExpandButtonAlpha = 0.0
             }
         }
+
+        let classicPanelFrame = CGRect(x: 0.0, y: -6.0, width: width, height: contentHeight + 6.0 + max(bottomInset, 64.0))
+        self.classicPanelBackgroundNode.updateColor(color: interfaceState.theme.chat.inputPanel.panelBackgroundColor, transition: transition)
+        transition.updateFrame(node: self.classicPanelBackgroundNode, frame: classicPanelFrame)
+        self.classicPanelBackgroundNode.update(size: classicPanelFrame.size, transition: transition)
+        self.classicPanelSeparatorLayer.backgroundColor = interfaceState.theme.chat.inputPanel.panelSeparatorColor.cgColor
+        transition.updateFrame(layer: self.classicPanelSeparatorLayer, frame: CGRect(x: 0.0, y: classicPanelFrame.minY, width: width, height: UIScreenPixel))
 
         let containerFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: contentHeight + 64.0))
         transition.updateFrame(view: self.glassBackgroundContainer, frame: containerFrame)

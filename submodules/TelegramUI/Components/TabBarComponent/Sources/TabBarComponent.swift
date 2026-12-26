@@ -903,9 +903,13 @@ public final class TabBarComponent: Component {
             
             self.overrideUserInterfaceStyle = component.theme.overallDarkAppearance ? .dark : .light
 
+            let isClassicDockedBar = isSystemLayout && search?.isActive != true
+
             // The search button is as tall as the bar.
             let barHeight: CGFloat
-            if isSystemLayout {
+            if isClassicDockedBar {
+                barHeight = 49.0
+            } else if isSystemLayout {
                 barHeight = tabBarSystemBarThickness
             } else if component.isCompact {
                 barHeight = tabBarCompactBarThickness
@@ -951,7 +955,21 @@ public final class TabBarComponent: Component {
                 availableLength -= barHeight + 8.0
             }
             let itemsLayout: TabBarItemsLayout
-            if isSystemLayout {
+            if isClassicDockedBar {
+                let count = component.items.count
+                if count > 0 {
+                    let itemWidth = floor(availableLength / CGFloat(count))
+                    var frames: [CGRect] = []
+                    for i in 0 ..< count {
+                        let x = CGFloat(i) * itemWidth
+                        let w = (i == count - 1) ? max(itemWidth, availableLength - x) : itemWidth
+                        frames.append(CGRect(x: x, y: 0.0, width: w, height: barHeight))
+                    }
+                    itemsLayout = TabBarItemsLayout(size: CGSize(width: availableLength, height: barHeight), itemFrames: frames)
+                } else {
+                    itemsLayout = TabBarItemsLayout(size: CGSize(width: availableLength, height: barHeight), itemFrames: [])
+                }
+            } else if isSystemLayout {
                 itemsLayout = tabBarSystemItemsLayout(fittedItemWidths: titleWidths, availableLength: availableLength, hasAccessory: search != nil)
             } else {
                 itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
@@ -1060,7 +1078,7 @@ public final class TabBarComponent: Component {
                     itemTransition.setFrame(view: itemComponentView, frame: itemFrame)
                     itemTransition.setPosition(view: selectedItemComponentView, position: itemFrame.center)
                     itemTransition.setBounds(view: selectedItemComponentView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))
-                    itemTransition.setScale(view: selectedItemComponentView, scale: (self.selectionGestureState != nil && component.isLiftedStateEnabled) ? 1.15 : 1.0)
+                    itemTransition.setScale(view: selectedItemComponentView, scale: 1.0)
                     
                     if let previousComponent, previousComponent.selectedId != item.id, isItemSelected {
                         itemComponentView.playSelectionAnimation()
@@ -1107,7 +1125,8 @@ public final class TabBarComponent: Component {
                 lensSelectionFrame = CGRect(x: 0.0, y: 0.0, width: 48.0, height: 48.0)
             }
             
-            self.liquidLensView.update(size: lensSize, cornerRadius: component.axis == .vertical ? lensSize.width * 0.5 : nil, selectionOrigin: lensSelectionFrame.origin, selectionSize: lensSelectionFrame.size, inset: 4.0, isDark: component.theme.overallDarkAppearance, isLifted: self.selectionGestureState != nil && component.isLiftedStateEnabled, isCollapsed: isLensCollapsed, transition: transition)
+            self.liquidLensView.hidesBackground = isClassicDockedBar
+            self.liquidLensView.update(size: lensSize, cornerRadius: isClassicDockedBar ? 0.0 : (component.axis == .vertical ? lensSize.width * 0.5 : nil), selectionOrigin: lensSelectionFrame.origin, selectionSize: lensSelectionFrame.size, inset: isClassicDockedBar ? 0.0 : 4.0, isDark: component.theme.overallDarkAppearance, isLifted: false, isCollapsed: isLensCollapsed, transition: transition)
 
             var size = tabsSize
 
@@ -1552,7 +1571,7 @@ private final class ItemComponent: Component {
                 containerSize: CGSize(width: availableSize.width, height: 100.0)
             )
             // A system item's title starts 35pt below its top: 7pt above the bottom of a 54pt item, for a 12pt line.
-            let titleBottomInset: CGFloat = component.isSystemLayout ? 7.0 : 8.0
+            let titleBottomInset: CGFloat = availableSize.height <= 50.0 ? 3.0 : (component.isSystemLayout ? 7.0 : 8.0)
             let titleFrame = CGRect(origin: CGPoint(x: floor((availableSize.width - titleSize.width) * 0.5), y: availableSize.height - titleBottomInset - titleSize.height), size: titleSize)
             if let titleView = self.title.view {
                 if titleView.superview == nil {
