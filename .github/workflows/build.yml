@@ -27,7 +27,6 @@ jobs:
         run: |
           df -h
           sudo rm -rf /Users/runner/Library/Android/sdk /usr/local/lib/android /Users/runner/.rustup /Users/runner/.cargo /usr/local/share/dotnet || true
-          xcrun simctl runtime delete all || sudo xcrun simctl runtime delete all || true
           df -h
 
       - name: Checkout repository
@@ -39,9 +38,9 @@ jobs:
       - name: Checkout submodules
         run: |
           git submodule sync --recursive
-          git submodule update --init --recursive --jobs 4
+          git submodule update --init --recursive --depth 1 --jobs 4 || git submodule update --init --recursive --jobs 4
 
-      - name: Select Xcode and remove unused Xcode versions
+      - name: Select Xcode and remove unused Xcode versions & runtimes
         run: |
           set -euo pipefail
           XCODE_VERSION="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
@@ -60,6 +59,8 @@ jobs:
           ACTIVE_XCODE_REAL="$(python3 -c 'import os, subprocess; dev = subprocess.check_output(["xcode-select", "-p"], text=True).strip(); print(os.path.realpath(os.path.join(dev, "..", "..")))')"
           echo "Active Xcode: ${ACTIVE_XCODE_REAL}"
           xcodebuild -version
+          IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Active iOS SDK: ${IOS_SDK_VERSION}"
 
           for app in /Applications/Xcode*.app; do
             [ -L "$app" ] || continue
@@ -79,6 +80,51 @@ jobs:
               sudo rm -rf "$app" || true
             fi
           done
+
+          # Keep the iOS Simulator runtime matching the active Xcode's iOS SDK (required by ibtool/XibCompile),
+          # and delete all other runtimes (watchOS, tvOS, visionOS, older iOS) to free disk space.
+          xcrun simctl runtime list || true
+          python3 - "$IOS_SDK_VERSION" <<'PY'
+          import json, subprocess, sys
+          sdk_ver = sys.argv[1].strip()
+          sdk_major = sdk_ver.split(".")[0]
+          raw = subprocess.check_output(["xcrun", "simctl", "runtime", "list", "-j"], text=True)
+          runtimes = json.loads(raw)
+          if isinstance(runtimes, dict):
+              items = list(runtimes.items())
+          else:
+              items = [(r.get("identifier", ""), r) for r in runtimes]
+
+          ios_exact = []
+          ios_major = []
+          for rid, info in items:
+              ident = info.get("identifier") or rid
+              plat = (info.get("platformIdentifier") or info.get("platform") or "").lower()
+              ver = str(info.get("version") or "")
+              is_ios = ("iphone" in plat or plat == "ios")
+              if is_ios and ver == sdk_ver:
+                  ios_exact.append(ident)
+              elif is_ios and ver.split(".")[0] == sdk_major:
+                  ios_major.append(ident)
+
+          keep = set(ios_exact if ios_exact else ios_major)
+          print(f"Keeping iOS simulator runtime(s) for SDK {sdk_ver}: {sorted(keep)}")
+          for rid, info in items:
+              ident = info.get("identifier") or rid
+              if not ident or ident in keep:
+                  continue
+              plat = info.get("platformIdentifier") or info.get("platform") or "unknown"
+              ver = info.get("version") or "?"
+              print(f"Deleting unused simulator runtime {ident} ({plat} {ver})")
+              res = subprocess.run(["xcrun", "simctl", "runtime", "delete", ident], check=False)
+              if res.returncode != 0:
+                  subprocess.run(["sudo", "xcrun", "simctl", "runtime", "delete", ident], check=False)
+
+          if not keep:
+              print(f"No matching iOS {sdk_ver} simulator runtime found; downloading iOS platform...")
+              subprocess.run(["xcodebuild", "-downloadPlatform", "iOS"], check=True)
+          PY
+          xcrun simctl runtime list || true
           df -h
 
       - name: Ensure Metal Toolchain is ready
