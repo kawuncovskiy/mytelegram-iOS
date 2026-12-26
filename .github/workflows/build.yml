@@ -59,8 +59,11 @@ jobs:
           ACTIVE_XCODE_REAL="$(python3 -c 'import os, subprocess; dev = subprocess.check_output(["xcode-select", "-p"], text=True).strip(); print(os.path.realpath(os.path.join(dev, "..", "..")))')"
           echo "Active Xcode: ${ACTIVE_XCODE_REAL}"
           xcodebuild -version
+          ACTIVE_XCODE_VER="$(xcodebuild -version | awk '/^Xcode / {print $2; exit}')"
           IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
-          echo "Active iOS SDK: ${IOS_SDK_VERSION}"
+          echo "Active Xcode version: ${ACTIVE_XCODE_VER}, iOS SDK: ${IOS_SDK_VERSION}"
+          echo "ACTIVE_XCODE_VER=${ACTIVE_XCODE_VER}" >> "$GITHUB_ENV"
+          echo "IOS_SDK_VERSION=${IOS_SDK_VERSION}" >> "$GITHUB_ENV"
 
           for app in /Applications/Xcode*.app; do
             [ -L "$app" ] || continue
@@ -236,6 +239,15 @@ jobs:
               print(f"Refreshed & verified {name} -> ExpirationDate={new_expiration.isoformat()}")
           PY
 
+      - name: Restore Bazel disk cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ~/bazel-disk-cache
+          key: bazel-disk-${{ runner.os }}-${{ runner.arch }}-${{ env.ACTIVE_XCODE_VER }}-${{ env.IOS_SDK_VERSION }}-fast-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bazel-disk-${{ runner.os }}-${{ runner.arch }}-${{ env.ACTIVE_XCODE_VER }}-${{ env.IOS_SDK_VERSION }}-fast-
+
       - name: Build unsigned Telegram.ipa
         run: |
           set -euo pipefail
@@ -247,12 +259,17 @@ jobs:
           echo "BUILD_NUMBER=${BUILD_NUMBER}" >> "$GITHUB_ENV"
           echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
 
+          mkdir -p "$HOME/bazel-disk-cache"
+
           python3 -u build-system/Make/Make.py \
+            --cacheDir="$HOME/bazel-disk-cache" \
             ${OVERRIDE_XCODE_FLAG:+"$OVERRIDE_XCODE_FLAG"} \
             build \
             --configurationPath="build-system/appstore-configuration.json" \
             --codesigningInformationPath="build-input/fake-codesigning" \
             --configuration=release_arm64 \
+            --disableExtensions \
+            --fastRelease \
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="$GITHUB_WORKSPACE/build/artifacts"
 
@@ -266,3 +283,51 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      - name: Flush & prune Bazel disk cache
+        if: always()
+        continue-on-error: true
+        run: |
+          for bz in "$GITHUB_WORKSPACE"/build-input/bazel-*; do
+            [ -x "$bz" ] && "$bz" shutdown || true
+          done
+          python3 - <<'PY'
+          import os
+          cache_dir = os.path.expanduser("~/bazel-disk-cache")
+          max_bytes = int(4.5 * 1024 * 1024 * 1024)
+          if not os.path.isdir(cache_dir):
+              raise SystemExit(0)
+          entries = []
+          total = 0
+          for root, _, files in os.walk(cache_dir):
+              for f in files:
+                  p = os.path.join(root, f)
+                  try:
+                      st = os.stat(p)
+                  except OSError:
+                      continue
+                  total += st.st_size
+                  entries.append((st.st_mtime, st.st_size, p))
+          print(f"Bazel disk cache before prune: {total / (1024**3):.2f} GiB ({len(entries)} files)")
+          if total > max_bytes:
+              entries.sort(key=lambda x: x[0])
+              removed = 0
+              for _, sz, p in entries:
+                  if total <= max_bytes:
+                      break
+                  try:
+                      os.unlink(p)
+                      total -= sz
+                      removed += 1
+                  except OSError:
+                      pass
+              print(f"Pruned {removed} oldest files -> {total / (1024**3):.2f} GiB")
+          PY
+
+      - name: Save Bazel disk cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/bazel-disk-cache
+          key: bazel-disk-${{ runner.os }}-${{ runner.arch }}-${{ env.ACTIVE_XCODE_VER }}-${{ env.IOS_SDK_VERSION }}-fast-${{ github.run_id }}-${{ github.run_attempt }}

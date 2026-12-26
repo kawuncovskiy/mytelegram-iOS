@@ -49,6 +49,7 @@ class BazelCommandLine:
         self.continue_on_error = False
         self.show_actions = False
         self.enable_sandbox = False
+        self.disable_extensions = False
         self.disable_provisioning_profiles = False
         self.profile_swift = False
         self.embed_watch_app = False
@@ -142,13 +143,16 @@ class BazelCommandLine:
     def set_split_swiftmodules(self, value):
         self.split_submodules = value
 
+    def set_disable_extensions(self, value):
+        self.disable_extensions = value
+
     def set_disable_provisioning_profiles(self):
         self.disable_provisioning_profiles = True
 
     def set_profile_swift(self, value):
         self.profile_swift = value
 
-    def set_configuration(self, configuration):
+    def set_configuration(self, configuration, fast_release=False):
         if configuration == 'debug_arm64':
             self.configuration_args = [
                 # bazel debug build configuration
@@ -183,22 +187,32 @@ class BazelCommandLine:
                 '--watchos_cpus=arm64_32'
             ] + self.common_debug_args
         elif configuration == 'release_arm64':
-            self.configuration_args = [
-                # bazel optimized build configuration
-                '-c', 'opt',
+            if fast_release:
+                self.configuration_args = [
+                    '-c', 'opt',
+                    '--ios_multi_cpus=arm64',
+                    '--watchos_cpus=arm64_32',
+                    '--@rules_rust//rust/settings:lto=off',
+                    '--features=dead_strip',
+                    '--objc_enable_binary_stripping',
+                ] + self.common_debug_args
+            else:
+                self.configuration_args = [
+                    # bazel optimized build configuration
+                    '-c', 'opt',
 
-                # Build single-architecture binaries. It is almost 2 times faster is 32-bit support is not required.
-                '--ios_multi_cpus=arm64',
+                    # Build single-architecture binaries. It is almost 2 times faster is 32-bit support is not required.
+                    '--ios_multi_cpus=arm64',
 
-                # Always build universal Watch binaries.
-                '--watchos_cpus=arm64_32',
+                    # Always build universal Watch binaries.
+                    '--watchos_cpus=arm64_32',
 
-                # Generate DSYM files when building.
-                '--apple_generate_dsym',
+                    # Generate DSYM files when building.
+                    '--apple_generate_dsym',
 
-                # Require DSYM files as build output.
-                '--output_groups=+dsyms',
-            ] + self.common_release_args
+                    # Require DSYM files as build output.
+                    '--output_groups=+dsyms',
+                ] + self.common_release_args
         else:
             raise Exception('Unknown configuration {}'.format(configuration))
         # The message-widget runtime's JSC backend, in every configuration: JSC ships (spec D11, the user's decision of
@@ -306,6 +320,9 @@ class BazelCommandLine:
 
         if self.enable_sandbox:
             combined_arguments += ['--spawn_strategy=sandboxed']
+
+        if self.disable_extensions:
+            combined_arguments += ['--//Telegram:disableExtensions']
 
         if self.disable_provisioning_profiles:
             combined_arguments += ['--//Telegram:disableProvisioningProfiles']
@@ -650,7 +667,8 @@ def build(bazel, arguments):
         additional_codesigning_output_path=None
     )
 
-    bazel_command_line.set_configuration(arguments.configuration)
+    bazel_command_line.set_configuration(arguments.configuration, fast_release=arguments.fastRelease)
+    bazel_command_line.set_disable_extensions(arguments.disableExtensions)
     if arguments.embedWatchApp:
         if arguments.configuration in ('debug_arm64', 'release_arm64'):
             if arguments.watchApiId is None or arguments.watchApiHash is None:
@@ -704,17 +722,18 @@ def build(bazel, arguments):
         shutil.copyfile(ipa_paths[0], artifacts_path + '/Telegram.ipa')
 
         dsym_paths = glob.glob('bazel-bin/Telegram/*.dSYM')
-        for dsym_path in dsym_paths:
-            file_name = os.path.basename(dsym_path)
-            shutil.copytree(dsym_path, artifacts_path + '/DSYMs/{}'.format(file_name))
-        previous_directory = os.getcwd()
-        os.chdir(artifacts_path)
-        run_executable_with_output('zip', arguments=[
-            '-r',
-            'Telegram.DSYMs.zip',
-            './DSYMs'
-        ], check_result=True)
-        os.chdir(previous_directory)
+        if len(dsym_paths) > 0:
+            for dsym_path in dsym_paths:
+                file_name = os.path.basename(dsym_path)
+                shutil.copytree(dsym_path, artifacts_path + '/DSYMs/{}'.format(file_name))
+            previous_directory = os.getcwd()
+            os.chdir(artifacts_path)
+            run_executable_with_output('zip', arguments=[
+                '-r',
+                'Telegram.DSYMs.zip',
+                './DSYMs'
+            ], check_result=True)
+            os.chdir(previous_directory)
         shutil.rmtree(artifacts_path + '/DSYMs')
 
 
@@ -1141,6 +1160,18 @@ if __name__ == '__main__':
         action='store_true',
         default=False,
         help='Enable sandbox.',
+    )
+    buildParser.add_argument(
+        '--disableExtensions',
+        action='store_true',
+        default=False,
+        help='Disable building App Extensions (useful for sideloaded builds).',
+    )
+    buildParser.add_argument(
+        '--fastRelease',
+        action='store_true',
+        default=False,
+        help='Build release_arm64 with -c opt without dSYMs, Swift WMO, or Rust fat LTO for much faster CI builds.',
     )
     buildParser.add_argument(
         '--outputBuildArtifactsPath',

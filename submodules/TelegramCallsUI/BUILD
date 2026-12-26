@@ -51,12 +51,10 @@ swift_library(
     copts = [
         "-warnings-as-errors",
     ],
-    # ScreenCaptureKit (in-app screen sharing, iOS 27) is in the device SDK only: weak, so iOS 15-26
-    # launch, and not on the simulator, whose SDK has no such framework to link against.
-    linkopts = select({
-        "@build_bazel_apple_support//constraints:simulator": [],
-        "//conditions:default": ["-Wl,-weak_framework,ScreenCaptureKit"],
-    }),
+    # ScreenCaptureKit (in-app screen sharing, iOS 27+) is absent in iPhoneOS 26.5 SDK (Xcode 26.6),
+    # and ld fails on `-Wl,-weak_framework,ScreenCaptureKit` against SDKs lacking it. Swift's
+    # `@_weakLinked import ScreenCaptureKit` inside `#if canImport(ScreenCaptureKit)` handles weak
+    # linking automatically on Xcode 27+ while keeping Xcode 26.6 builds linkable.
     data = [
         ":TelegramCallsUIBundle",
     ],

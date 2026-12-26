@@ -757,12 +757,13 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
             }
             
             context.keychain = keychain
-            let initialServerAddressSet = MTDatacenterAddressSet(addressList: [
+            if let initialServerAddressSet = MTDatacenterAddressSet(addressList: [
                 MTDatacenterAddress(ip: customServerAddress.host, port: customServerPort, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil)
-            ])
-            context.performBatchUpdates {
-                for id in seedAddressList.keys {
-                    context.updateAddressSetForDatacenter(withId: id, addressSet: initialServerAddressSet, forceUpdateSchemes: false)
+            ]) {
+                context.performBatchUpdates {
+                    for id in seedAddressList.keys {
+                        context.updateAddressSetForDatacenter(withId: id, addressSet: initialServerAddressSet, forceUpdateSchemes: false)
+                    }
                 }
             }
             // var wrappedAdditionalSource: MTSignal?
@@ -1340,7 +1341,9 @@ public final class Network: NSObject {
         }
         let port = UInt16(clamping: max(1, min(65535, address.port)))
         let mtAddress = MTDatacenterAddress(ip: host, port: port, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil)
-        let addressSet = MTDatacenterAddressSet(addressList: [mtAddress])
+        guard let addressSet = MTDatacenterAddressSet(addressList: [mtAddress]) else {
+            return
+        }
         let datacenterIds: [Int] = self.context.isTestingEnvironment ? [1, 2, 3] : [1, 2, 3, 4, 5]
         self.dropConnectionStatus()
         self.context.performBatchUpdates {

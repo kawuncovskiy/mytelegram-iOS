@@ -825,13 +825,17 @@ framework_exported_symbols(
         "//submodules/TelegramUI:TelegramUI",
         ":Main",
         ":Lib",
-        ":ShareExtensionLib",
-        ":NotificationContentExtensionLib",
-        ":BroadcastUploadExtensionLib",
-        ":WidgetExtensionLib",
-        ":IntentsExtensionLib",
-        "//Telegram/NotificationService:NotificationServiceExtensionLib",
-    ],
+    ] + select({
+        ":disableExtensionsSetting": [],
+        "//conditions:default": [
+            ":ShareExtensionLib",
+            ":NotificationContentExtensionLib",
+            ":BroadcastUploadExtensionLib",
+            ":WidgetExtensionLib",
+            ":IntentsExtensionLib",
+            "//Telegram/NotificationService:NotificationServiceExtensionLib",
+        ],
+    }),
 )
 
 ios_framework(
@@ -1052,11 +1056,15 @@ framework_exported_symbols(
     clients = [
         ":Main",
         ":Lib",
-        ":ShareExtensionLib",
-        ":NotificationContentExtensionLib",
-        ":BroadcastUploadExtensionLib",
-        "//Telegram/NotificationService:NotificationServiceExtensionLib",
-    ],
+    ] + select({
+        ":disableExtensionsSetting": [],
+        "//conditions:default": [
+            ":ShareExtensionLib",
+            ":NotificationContentExtensionLib",
+            ":BroadcastUploadExtensionLib",
+            "//Telegram/NotificationService:NotificationServiceExtensionLib",
+        ],
+    }),
 )
 
 ios_framework(
