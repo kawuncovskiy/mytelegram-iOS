@@ -5,10 +5,7 @@ import subprocess
 import sys
 
 def is_apple_silicon():
-    if platform.processor() == 'arm':
-        return True
-    else:
-        return False
+    return platform.machine() == 'arm64' or platform.processor() == 'arm'
 
 
 def get_clean_env(use_clean_env=True):
@@ -158,7 +155,10 @@ class BuildEnvironmentVersions:
             if configuration_dict['bazel'] is None:
                 raise Exception('Missing bazel version in {}'.format(configuration_path))
             else:
-                bazel_version, bazel_version_sha256 = configuration_dict['bazel'].split(':')
+                bazel_entry = configuration_dict['bazel']
+                if not is_apple_silicon() and configuration_dict.get('bazel_x86_64'):
+                    bazel_entry = configuration_dict['bazel_x86_64']
+                bazel_version, bazel_version_sha256 = bazel_entry.split(':')
                 self.bazel_version = bazel_version
                 self.bazel_version_sha256 = bazel_version_sha256
             if configuration_dict['xcode'] is None:

@@ -6,9 +6,10 @@ on:
       runner:
         description: 'GitHub Actions macOS runner label'
         required: false
-        default: 'macos-26'
+        default: 'macos-26-intel'
         type: choice
         options:
+          - macos-26-intel
           - macos-26
           - macos-latest
           - xcode-27
@@ -18,14 +19,14 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 360
 
     steps:
       - name: Free disk space (pre-checkout)
         run: |
           df -h
-          sudo rm -rf /Users/runner/Library/Android/sdk || true
+          sudo rm -rf /Users/runner/Library/Android/sdk /usr/local/lib/android /Users/runner/.rustup /Users/runner/.cargo /usr/local/share/dotnet || true
           xcrun simctl runtime delete all || sudo xcrun simctl runtime delete all || true
           df -h
 
