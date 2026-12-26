@@ -15,9 +15,9 @@ final class ProfileBadgeTests: XCTestCase {
     }
 
     func test_badges_fakeBeforeScamBeforeEmojiStatusBeforePremium() {
-        // Fake and scam take the chain: no emoji status beside them.
-        XCTAssertEqual(badges(fake: true, scam: true, emojiStatus: 7, premium: true), ProfileBadges(verificationIconFileId: nil, emojiStatusFileId: nil, credibility: .fake))
-        XCTAssertEqual(badges(scam: true, emojiStatus: 7, premium: true), ProfileBadges(verificationIconFileId: nil, emojiStatusFileId: nil, credibility: .scam))
+        // Fake and scam keep the emoji status beside them.
+        XCTAssertEqual(badges(fake: true, scam: true, emojiStatus: 7, premium: true), ProfileBadges(verificationIconFileId: nil, emojiStatusFileId: 7, credibility: .fake))
+        XCTAssertEqual(badges(scam: true, emojiStatus: 7, premium: true), ProfileBadges(verificationIconFileId: nil, emojiStatusFileId: 7, credibility: .scam))
         // An emoji status takes the place of the Premium star.
         XCTAssertEqual(badges(emojiStatus: 7, premium: true), ProfileBadges(verificationIconFileId: nil, emojiStatusFileId: 7, credibility: nil))
         XCTAssertEqual(badges(premium: true), ProfileBadges(verificationIconFileId: nil, emojiStatusFileId: nil, credibility: .premium))

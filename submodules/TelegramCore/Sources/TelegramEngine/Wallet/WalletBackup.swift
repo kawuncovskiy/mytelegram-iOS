@@ -232,7 +232,7 @@ private func parseBackupHolders(_ holders: [Api.wallet.HolderDc]) -> [WalletBack
             result.append(WalletBackupHolder(datacenterId: holder.dc, publicKey: publicKey))
         }
     }
-    return result.count == 3 ? result : nil
+    return !result.isEmpty && result.count <= 3 ? result : nil
 }
 
 func _internal_getWalletBackupHolders(account: Account) -> Signal<[WalletBackupHolder], WalletOperationError> {
@@ -254,7 +254,7 @@ func _internal_enableWalletBackup(
     newPublicKey: Data,
     proof: WalletOwnershipProof
 ) -> Signal<WalletState, WalletOperationError> {
-    guard encryptedParts.count == 3, encryptedParts.allSatisfy({ !$0.isEmpty }) else {
+    guard !encryptedParts.isEmpty && encryptedParts.count <= 3, encryptedParts.allSatisfy({ !$0.isEmpty }) else {
         return .fail(.invalidBackupData)
     }
     guard newPublicKey.count == 32 else {
@@ -297,7 +297,7 @@ func _internal_requestWalletSecretPhraseExport(
             token = parts.token
             datacenterIds = parts.dcs
         }
-        guard datacenterIds.count == 3, Set(datacenterIds).count == 3 else {
+        guard !datacenterIds.isEmpty, datacenterIds.count <= 3, Set(datacenterIds).count == datacenterIds.count else {
             return .fail(.invalidBackupData)
         }
         return .single(WalletSecretPhraseExport(token: token, datacenterIds: datacenterIds))

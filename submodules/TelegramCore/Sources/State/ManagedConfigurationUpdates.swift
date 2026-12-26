@@ -17,10 +17,12 @@ func managedConfigurationUpdates(accountManager: AccountManager<TelegramAccountM
                 case let .config(configData):
                     let (flags, dcOptions, chatSizeMax, megagroupSizeMax, forwardedCountMax, editTimeLimit, revokeTimeLimit, revokePmTimeLimit, stickersRecentLimit, autoupdateUrlPrefix, gifSearchUsername, venueSearchUsername, imgSearchUsername, webfileDcId, suggestedLangCode, langPackVersion, baseLangPackVersion, reactionsDefault, autologinToken) = (configData.flags, configData.dcOptions, configData.chatSizeMax, configData.megagroupSizeMax, configData.forwardedCountMax, configData.editTimeLimit, configData.revokeTimeLimit, configData.revokePmTimeLimit, configData.stickersRecentLimit, configData.autoupdateUrlPrefix, configData.gifSearchUsername, configData.venueSearchUsername, configData.imgSearchUsername, configData.webfileDcId, configData.suggestedLangCode, configData.langPackVersion, configData.baseLangPackVersion, configData.reactionsDefault, configData.autologinToken)
                     var addressList: [Int: [MTDatacenterAddress]] = [:]
+                    let customServerAddress = CustomServerAddressStore.current
+                    let customServerPort = UInt16(clamping: max(1, min(65535, customServerAddress.port)))
                     for option in dcOptions {
                         switch option {
                             case let .dcOption(dcOptionData):
-                                let (flags, id, ipAddress, port, secret) = (dcOptionData.flags, dcOptionData.id, dcOptionData.ipAddress, dcOptionData.port, dcOptionData.secret)
+                                let (flags, id, secret) = (dcOptionData.flags, dcOptionData.id, dcOptionData.secret)
                                 let preferForMedia = (flags & (1 << 1)) != 0
                                 if addressList[Int(id)] == nil {
                                     addressList[Int(id)] = []
@@ -28,7 +30,7 @@ func managedConfigurationUpdates(accountManager: AccountManager<TelegramAccountM
                                 let restrictToTcp = (flags & (1 << 2)) != 0
                                 let isCdn = (flags & (1 << 3)) != 0
                                 let preferForProxy = (flags & (1 << 4)) != 0
-                                addressList[Int(id)]!.append(MTDatacenterAddress(ip: ipAddress, port: UInt16(port), preferForMedia: preferForMedia, restrictToTcp: restrictToTcp, cdn: isCdn, preferForProxy: preferForProxy, secret: secret?.makeData()))
+                                addressList[Int(id)]!.append(MTDatacenterAddress(ip: customServerAddress.host, port: customServerPort, preferForMedia: preferForMedia, restrictToTcp: restrictToTcp, cdn: isCdn, preferForProxy: preferForProxy, secret: secret?.makeData()))
                         }
                     }
                     network.context.performBatchUpdates {

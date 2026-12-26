@@ -19,6 +19,99 @@ public enum ConnectionStatus: Equatable {
     case online(proxyAddress: String?)
 }
 
+public struct CustomServerAddress: Equatable, Codable, Sendable {
+    public static let defaultHost = "192.168.100.2"
+    public static let defaultPort: Int32 = 2398
+
+    public var host: String
+    public var port: Int32
+
+    public init(host: String, port: Int32) {
+        self.host = host
+        self.port = port
+    }
+
+    public static var defaultAddress: CustomServerAddress {
+        return CustomServerAddress(host: defaultHost, port: defaultPort)
+    }
+
+    public static func normalizedHost(_ raw: String) -> String {
+        return raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+    }
+
+    public func shiftedLastOctet(by delta: Int) -> CustomServerAddress? {
+        let normalized = CustomServerAddress.normalizedHost(self.host)
+        let parts = normalized.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else {
+            return nil
+        }
+        var octets: [Int] = []
+        for part in parts {
+            guard let value = Int(part), value >= 0 && value <= 255 else {
+                return nil
+            }
+            octets.append(value)
+        }
+        let updatedLast = octets[3] + delta
+        guard updatedLast >= 1 && updatedLast <= 254 else {
+            return nil
+        }
+        octets[3] = updatedLast
+        let updatedHost = octets.map(String.init).joined(separator: ".")
+        return CustomServerAddress(host: updatedHost, port: self.port)
+    }
+}
+
+public final class CustomServerAddressStore {
+    private static let hostKey = "owpengram_custom_server_host"
+    private static let portKey = "owpengram_custom_server_port"
+
+    private static let state: Atomic<CustomServerAddress> = {
+        let defaults = UserDefaults.standard
+        let savedHost = defaults.string(forKey: hostKey).map(CustomServerAddress.normalizedHost) ?? ""
+        let host = savedHost.isEmpty ? CustomServerAddress.defaultHost : savedHost
+        let savedPort = defaults.integer(forKey: portKey)
+        let port: Int32 = (savedPort > 0 && savedPort <= 65535) ? Int32(savedPort) : CustomServerAddress.defaultPort
+        return Atomic(value: CustomServerAddress(host: host, port: port))
+    }()
+
+    private static let promise: ValuePromise<CustomServerAddress> = {
+        return ValuePromise<CustomServerAddress>(state.with { $0 }, ignoreRepeated: false)
+    }()
+
+    public static var current: CustomServerAddress {
+        return self.state.with { $0 }
+    }
+
+    public static var signal: Signal<CustomServerAddress, NoError> {
+        return self.promise.get()
+    }
+
+    @discardableResult
+    public static func update(host rawHost: String, port rawPort: Int32) -> CustomServerAddress {
+        let cleanedHost = CustomServerAddress.normalizedHost(rawHost)
+        let finalHost = cleanedHost.isEmpty ? CustomServerAddress.defaultHost : cleanedHost
+        let finalPort: Int32 = (rawPort > 0 && rawPort <= 65535) ? rawPort : CustomServerAddress.defaultPort
+        let updated = CustomServerAddress(host: finalHost, port: finalPort)
+        UserDefaults.standard.set(finalHost, forKey: self.hostKey)
+        UserDefaults.standard.set(Int(finalPort), forKey: self.portKey)
+        UserDefaults.standard.synchronize()
+        let _ = self.state.swap(updated)
+        self.promise.set(updated)
+        return updated
+    }
+
+    @discardableResult
+    public static func shiftLastOctet(by delta: Int) -> CustomServerAddress? {
+        guard let next = self.current.shiftedLastOctet(by: delta) else {
+            return nil
+        }
+        return self.update(host: next.host, port: next.port)
+    }
+}
+
 public func legacy_unarchiveDeprecated(data: Data) -> Any? {
     return MTDeprecated.unarchiveDeprecated(with: data)
 }
@@ -639,29 +732,39 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
                 }
             }
             
+            let customServerAddress = CustomServerAddressStore.current
+            let customServerPort = UInt16(clamping: max(1, min(65535, customServerAddress.port)))
             let seedAddressList: [Int: [String]]
             
             if testingEnvironment {
                 seedAddressList = [
-                    1: ["192.168.1.100"],
-                    2: ["192.168.1.100"],
-                    3: ["192.168.1.100"]
+                    1: [customServerAddress.host],
+                    2: [customServerAddress.host],
+                    3: [customServerAddress.host]
                 ]
             } else {
                 seedAddressList = [
-                    1: ["192.168.1.100"],
-                    2: ["192.168.1.100"],
-                    3: ["192.168.1.100"],
-                    4: ["192.168.1.100"],
-                    5: ["192.168.1.100"]
+                    1: [customServerAddress.host],
+                    2: [customServerAddress.host],
+                    3: [customServerAddress.host],
+                    4: [customServerAddress.host],
+                    5: [customServerAddress.host]
                 ]
             }
             
             for (id, ips) in seedAddressList {
-                context.setSeedAddressSetForDatacenterWithId(id, seedAddressSet: MTDatacenterAddressSet(addressList: ips.map { MTDatacenterAddress(ip: $0, port: 20443, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil) }))
+                context.setSeedAddressSetForDatacenterWithId(id, seedAddressSet: MTDatacenterAddressSet(addressList: ips.map { MTDatacenterAddress(ip: $0, port: customServerPort, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil) }))
             }
             
             context.keychain = keychain
+            let initialServerAddressSet = MTDatacenterAddressSet(addressList: [
+                MTDatacenterAddress(ip: customServerAddress.host, port: customServerPort, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil)
+            ])
+            context.performBatchUpdates {
+                for id in seedAddressList.keys {
+                    context.updateAddressSetForDatacenter(withId: id, addressSet: initialServerAddressSet, forceUpdateSchemes: false)
+                }
+            }
             // var wrappedAdditionalSource: MTSignal?
             #if os(iOS)
             if #available(iOS 10.0, *), !supplementary, arguments.isICloudEnabled {
@@ -971,6 +1074,7 @@ public final class Network: NSObject {
     public let useExperimentalFeatures: Bool
     
     private let appDataDisposable: Disposable
+    private let customServerAddressDisposable = MetaDisposable()
     
     private var _multiplexedRequestManager: MultiplexedRequestManager?
     var multiplexedRequestManager: MultiplexedRequestManager {
@@ -1218,6 +1322,34 @@ public final class Network: NSObject {
         self.webProxyCarrierDemandDisposable.set(webProxyCarrierDemand.start(next: { wanted in
             WebProxyTransport.shared.setCarrierDemand(leaseToken, wanted: wanted && !leaseIsAppExtension)
         }))
+        
+        var appliedServerAddress = CustomServerAddressStore.current
+        self.customServerAddressDisposable.set((CustomServerAddressStore.signal
+        |> deliverOn(queue)).start(next: { [weak self] address in
+            if address != appliedServerAddress {
+                appliedServerAddress = address
+                self?.applyCustomServerAddress(address)
+            }
+        }))
+    }
+    
+    public func applyCustomServerAddress(_ address: CustomServerAddress) {
+        let host = CustomServerAddress.normalizedHost(address.host)
+        guard !host.isEmpty else {
+            return
+        }
+        let port = UInt16(clamping: max(1, min(65535, address.port)))
+        let mtAddress = MTDatacenterAddress(ip: host, port: port, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil)
+        let addressSet = MTDatacenterAddressSet(addressList: [mtAddress])
+        let datacenterIds: [Int] = self.context.isTestingEnvironment ? [1, 2, 3] : [1, 2, 3, 4, 5]
+        self.dropConnectionStatus()
+        self.context.performBatchUpdates {
+            for id in datacenterIds {
+                self.context.setSeedAddressSetForDatacenterWithId(id, seedAddressSet: addressSet)
+                self.context.updateAddressSetForDatacenter(withId: id, addressSet: addressSet, forceUpdateSchemes: true)
+            }
+        }
+        self.context.invalidateTransportSchemesForKnownDatacenterIds()
     }
 
     func updateProxySettings(_ activeServer: ProxyServerSettings?) {
@@ -1265,6 +1397,7 @@ public final class Network: NSObject {
         self.webProxyCarrierDemandDisposable.dispose()
         WebProxyTransport.shared.setCarrierDemand(self.webProxyLeaseToken, wanted: false)
         self.appDataDisposable.dispose()
+        self.customServerAddressDisposable.dispose()
     }
     
     public var globalTime: TimeInterval {

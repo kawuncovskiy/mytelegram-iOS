@@ -13,7 +13,9 @@ private let systemLocaleRegionSuffix: String = {
 public let usEnglishLocale = Locale(identifier: "en_US")
 
 public func localeWithStrings(_ strings: PresentationStrings) -> Locale {
-    let languageCode = strings.baseLanguageCode
+    let primaryCode = strings.primaryComponent.languageCode
+    let normalizedCode = primaryCode.hasSuffix("-raw") ? String(primaryCode.dropLast(4)) : primaryCode
+    let languageCode = normalizedCode.isEmpty ? strings.baseLanguageCode : normalizedCode
     let code = languageCode + systemLocaleRegionSuffix
     return Locale(identifier: code)
 }

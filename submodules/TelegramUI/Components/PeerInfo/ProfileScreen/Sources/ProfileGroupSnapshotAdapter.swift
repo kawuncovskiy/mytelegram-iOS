@@ -138,7 +138,7 @@ extension ProfileSnapshot {
             isPremiumEnabled: false,
             isOwnPeer: false,
             isSuspiciousPeer: false,
-            verificationIconFileId: peer.verificationIconFileId
+            verificationIconFileId: peer.verificationIconFileId ?? (data.cachedData as? CachedChannelData)?.verification?.iconFileId
         )
 
         let isMuted = peerInfoIsChatMuted(peer: peer, peerNotificationSettings: data.peerNotificationSettings, threadNotificationSettings: data.threadNotificationSettings, globalNotificationSettings: data.globalNotificationSettings)

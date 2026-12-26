@@ -1,7 +1,6 @@
 import Foundation
 import UIKit
 import CallKit
-import Intents
 import AVFoundation
 import TelegramCore
 import SwiftSignalKit
@@ -96,15 +95,6 @@ public final class CallKitIntegration {
     }
     
     private func donateIntent(peerId: EnginePeer.Id, displayTitle: String, localContactId: String?) {
-        let handle = INPersonHandle(value: "tg\(peerId.id._internalGetInt64Value())", type: .unknown)
-        let contact = INPerson(personHandle: handle, nameComponents: nil, displayName: displayTitle, image: nil, contactIdentifier: localContactId, customIdentifier: "tg\(peerId.id._internalGetInt64Value())")
-    
-        let intent = INStartCallIntent(callRecordFilter: nil, callRecordToCallBack: nil, audioRoute: .unknown, destinationType: .normal, contacts: [contact], callCapability: .audioCall)
-        
-        let interaction = INInteraction(intent: intent, response: nil)
-        interaction.direction = .outgoing
-        interaction.donate { _ in
-        }
     }
     
     public func applyVoiceChatOutputMode(outputMode: AudioSessionOutputMode) {

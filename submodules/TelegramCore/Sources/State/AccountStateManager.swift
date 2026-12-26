@@ -1111,6 +1111,10 @@ public final class AccountStateManager {
         public func updatedStarsBalance() -> Signal<[PeerId: StarsAmount], NoError> {
             return self.eventHub.updatedStarsBalance()
         }
+
+        func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
+            self.eventHub.notifyUpdatedStarsBalance(updatedStarsBalance)
+        }
                 
         public func updatedTonBalance() -> Signal<[PeerId: StarsAmount], NoError> {
             return self.eventHub.updatedTonBalance()
@@ -1858,6 +1862,12 @@ public final class AccountStateManager {
     public func updatedStarsBalance() -> Signal<[PeerId: StarsAmount], NoError> {
         return self.impl.signalWith { impl, subscriber in
             return impl.updatedStarsBalance().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
+        }
+    }
+
+    func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
+        self.impl.with { impl in
+            impl.notifyUpdatedStarsBalance(updatedStarsBalance)
         }
     }
     

@@ -85,13 +85,15 @@ public func authorizationNextOptionText(currentType: SentAuthorizationCodeType, 
             if timeout <= 0 {
                 return (NSAttributedString(string: strings.Login_CodeSentCall, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
             } else {
-                return (NSAttributedString(string: String(format: strings.ChangePhoneNumberCode_CallTimer(String(format: "%d:%.2d", minutes, seconds)).string, minutes, seconds), font: font, textColor: primaryColor, paragraphAlignment: .center), false)
+                let timeString = String(format: "%d:%.2d", minutes, seconds)
+                return (NSAttributedString(string: strings.ChangePhoneNumberCode_CallTimer(timeString).string, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
             }
         case .flashCall, .missedCall:
             if timeout <= 0 {
                 return (NSAttributedString(string: strings.ChangePhoneNumberCode_Called, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
             } else {
-                return (NSAttributedString(string: String(format: strings.ChangePhoneNumberCode_CallTimer(String(format: "%d:%.2d", minutes, seconds)).string, minutes, seconds), font: font, textColor: primaryColor, paragraphAlignment: .center), false)
+                let timeString = String(format: "%d:%.2d", minutes, seconds)
+                return (NSAttributedString(string: strings.ChangePhoneNumberCode_CallTimer(timeString).string, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
             }
         case .fragment:
             if timeout <= 0 {

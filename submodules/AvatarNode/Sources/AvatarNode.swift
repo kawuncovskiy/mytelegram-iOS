@@ -228,6 +228,9 @@ public func avatarNodeResolvedImage(context genericContext: AccountContext, peer
             representation = nil
             icon = .storyIcon
         }
+    } else if let peer = peer, peer.isDeleted {
+        representation = nil
+        icon = .deletedIcon
     } else if peer?.restrictionText(platform: "ios", contentSettings: genericContext.currentContentSettings.with { $0 }) == nil {
         representation = peer?.smallProfileImage
     }
@@ -875,12 +878,15 @@ public final class AvatarNode: ASDisplayNode {
                     representation = nil
                     icon = .storyIcon
                 }
+            } else if let peer = peer, peer.isDeleted {
+                representation = nil
+                icon = .deletedIcon
             } else if peer?.restrictionText(platform: "ios", contentSettings: contentSettings) == nil {
                 representation = peer?.smallProfileImage
             }
             
             let updatedState: AvatarNodeState = .peerAvatar(peer?.id ?? EnginePeer.Id(0), peer?.nameColor, peer?.displayLetters ?? [], representation, clipStyle, cutoutRect)
-            if updatedState != self.state || overrideImage != self.overrideImage || theme !== self.theme {
+            if updatedState != self.state || overrideImage != self.overrideImage || theme !== self.theme || self.parameters?.icon != icon {
                 self.state = updatedState
                 self.overrideImage = overrideImage
                 self.theme = theme
@@ -1044,7 +1050,7 @@ public final class AvatarNode: ASDisplayNode {
             let icon = resolved.icon
             
             let updatedState: AvatarNodeState = avatarNodePeerState(peer: peer, representation: representation, clipStyle: clipStyle, cutoutRect: cutoutRect)
-            if updatedState != self.state || overrideImage != self.overrideImage || theme !== self.theme {
+            if updatedState != self.state || overrideImage != self.overrideImage || theme !== self.theme || self.parameters?.icon != icon {
                 self.state = updatedState
                 self.overrideImage = overrideImage
                 self.theme = theme

@@ -55,7 +55,7 @@ extension ProfileSnapshot {
             isPremiumEnabled: false,
             isOwnPeer: false,
             isSuspiciousPeer: false,
-            verificationIconFileId: peer.verificationIconFileId
+            verificationIconFileId: peer.verificationIconFileId ?? cachedData?.verification?.iconFileId
         )
 
         // Today's buttons (`peerInfoHeaderButtons`, its folding included); a broadcast's voice chat is its Live Stream.

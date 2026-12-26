@@ -78,7 +78,10 @@ private var countryCodes: [Country] = loadCountryCodes()
 private var countryCodesByPrefix: [String: (Country, Country.CountryCode)] = [:]
 
 public func loadServerCountryCodes(accountManager: AccountManager<TelegramAccountManagerTypes>, engine: TelegramEngineUnauthorized, completion: @escaping () -> Void) {
-    let _ = (engine.localization.getCountriesList(accountManager: accountManager, langCode: nil)
+    let preferredLang = Locale.preferredLanguages.first.flatMap { code -> String? in
+        return isRussianLanguageCode(code) ? "ru" : nil
+    }
+    let _ = (engine.localization.getCountriesList(accountManager: accountManager, langCode: preferredLang)
     |> deliverOnMainQueue).start(next: { countries in
         countryCodes = countries
         
@@ -103,7 +106,10 @@ public func loadServerCountryCodes(accountManager: AccountManager<TelegramAccoun
 }
 
 public func loadServerCountryCodes(accountManager: AccountManager<TelegramAccountManagerTypes>, engine: TelegramEngine, completion: @escaping () -> Void) {
-    let _ = (engine.localization.getCountriesList(accountManager: accountManager, langCode: nil)
+    let preferredLang = Locale.preferredLanguages.first.flatMap { code -> String? in
+        return isRussianLanguageCode(code) ? "ru" : nil
+    }
+    let _ = (engine.localization.getCountriesList(accountManager: accountManager, langCode: preferredLang)
     |> deliverOnMainQueue).start(next: { countries in
         countryCodes = countries
 
@@ -212,12 +218,20 @@ public final class AuthorizationSequenceCountrySelectionController: ViewControll
         for country in countryCodes {
             if id == country.id {
                 let locale = localeWithStrings(strings)
-                if let countryName = locale.localizedString(forRegionCode: id) {
+                if let countryName = locale.localizedString(forRegionCode: id), !countryName.isEmpty {
                     return countryName
+                } else if let localizedName = country.localizedName, !localizedName.isEmpty {
+                    return localizedName
+                } else if !country.name.isEmpty {
+                    return country.name
                 } else {
                     return nil
                 }
             }
+        }
+        let locale = localeWithStrings(strings)
+        if let countryName = locale.localizedString(forRegionCode: id), !countryName.isEmpty {
+            return countryName
         }
         return nil
     }

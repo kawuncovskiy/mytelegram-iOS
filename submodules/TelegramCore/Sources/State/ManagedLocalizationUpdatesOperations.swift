@@ -174,9 +174,9 @@ private func synchronizeLocalizationUpdates(accountManager: AccountManager<Teleg
         var differences: [Signal<Api.LangPackDifference, MTRpcError>] = []
         // A transient error is asked again with the backoff; a definite answer ends the operation, logged (M6's O-6:
         // any error, a transient one too, went to `.reset`, which downloads the whole localization and polls again).
-        differences.append(requestRetryingTransientErrors(network.request(Api.functions.langpack.getDifference(langPack: "", langCode: primary.code, fromVersion: primary.version)), once: once, logTag: "SynchronizeLocalizationUpdates", describe: { "langpack.getDifference \(primary.code)" }))
+        differences.append(requestRetryingTransientErrors(network.request(Api.functions.langpack.getDifference(langPack: "ios", langCode: primary.code, fromVersion: primary.version)), once: once, logTag: "SynchronizeLocalizationUpdates", describe: { "langpack.getDifference \(primary.code)" }))
         if let secondary = secondary {
-            differences.append(requestRetryingTransientErrors(network.request(Api.functions.langpack.getDifference(langPack: "", langCode: secondary.code, fromVersion: secondary.version)), once: once, logTag: "SynchronizeLocalizationUpdates", describe: { "langpack.getDifference \(secondary.code)" }))
+            differences.append(requestRetryingTransientErrors(network.request(Api.functions.langpack.getDifference(langPack: "ios", langCode: secondary.code, fromVersion: secondary.version)), once: once, logTag: "SynchronizeLocalizationUpdates", describe: { "langpack.getDifference \(secondary.code)" }))
         }
         
         return combineLatest(differences)

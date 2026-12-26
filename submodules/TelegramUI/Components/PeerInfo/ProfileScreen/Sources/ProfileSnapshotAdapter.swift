@@ -101,7 +101,7 @@ extension ProfileSnapshot {
             // Saved Messages' rule; My Profile shows the account's marks as today's (PeerInfoHeaderNode.swift:713).
             isOwnPeer: peer.id == context.account.peerId && !isMyProfile,
             isSuspiciousPeer: isSuspiciousPeer,
-            verificationIconFileId: peer.verificationIconFileId
+            verificationIconFileId: peer.verificationIconFileId ?? cachedUserData?.verification?.iconFileId
         )
         let badge = badges.credibility
 
@@ -174,8 +174,8 @@ extension ProfileSnapshot {
             isFake: user.isFake,
             isScam: user.isScam,
             isBlocked: cachedUserData?.isBlocked ?? false,
-            phone: user.phone.flatMap { $0.isEmpty ? nil : formatPhoneNumber(context: context, number: $0) },
-            usernames: usernames,
+            phone: user.isDeleted ? nil : user.phone.flatMap { $0.isEmpty ? nil : formatPhoneNumber(context: context, number: $0) },
+            usernames: user.isDeleted ? nil : usernames,
             birthday: birthday,
             about: cachedUserData?.about,
             note: cachedUserData?.note?.text,

@@ -56,23 +56,23 @@ static NSArray<MTDatacenterAuthPublicKey *> *defaultPublicKeys(bool isProduction
     dispatch_once(&onceToken, ^{
         testingPublicKeys = @[
             [[MTDatacenterAuthPublicKey alloc] initWithPublicKey:@"-----BEGIN RSA PUBLIC KEY-----\n"
-             "MIIBCgKCAQEAu+3tvscWDAlEvVylTeMr5FpU2AjgqzoQHPjzp69r0YAtq0a8rX0M\n"
-             "Ue78F/FRAqBaEbZW6WBzF3AjOlNYpOtvvwGhl9rGCgziunbd9nwcKJBMDWS9O7Mz\n"
-             "/8xjz/swIB4V56XcjOhrjUHJ/GniFKoum00xeEcYnr5xnLesvpVMq97Ga6b+xt3H\n"
-             "RftHY/Zy1dG5zs8upuiAOlEiKilhu1IthfMjFG3NF6TiGrO9YU3YixFbJy67jtHk\n"
-             "v5FarscM2fC5iWQ2eP1y6jXR64sGU3QjncvozYOePrH9jGcnmzUmj42x/H28IjJQ\n"
-             "9EjEc22sPOuauK0IF2QiCGh+TfsKCK189wIDAQAB\n"
+             "MIIBCgKCAQEAyOjBN9dHOeh2SzRUApX0pmP6xKez8hmruQyMp6GcZL0hBNia9gq7\n"
+             "3sqeeiDsgY6FB3R1X5QZ5DhjxigNnAb37BjNgyGBjEGtJrS3+hRpJHliSDedCNBF\n"
+             "PEEfagE151DaTAtX930NTbNCM87D9aHzOCU0m8zL9lxGy4Dg+AWiCoyDwvvbLrgP\n"
+             "ztDlWNkX8b7gLaHJ33npGm5M8L1GnRty23X3xSgGyMjH7oHCHRSIHdwMcptNaQpi\n"
+             "YQJBf1mAJPJ29H6qzp3fUD8o9mIeINK3KZzQhiMM4nvlNgr4PXYgyS9yv/b6ddhr\n"
+             "zYJ8WlLE3pxkwyf/5fQytf4tnDgE4XTtwQIDAQAB\n"
              "-----END RSA PUBLIC KEY-----"]
         ];
 
         productionPublicKeys = @[
             [[MTDatacenterAuthPublicKey alloc] initWithPublicKey:@"-----BEGIN RSA PUBLIC KEY-----\n"
-             "MIIBCgKCAQEAu+3tvscWDAlEvVylTeMr5FpU2AjgqzoQHPjzp69r0YAtq0a8rX0M\n"
-             "Ue78F/FRAqBaEbZW6WBzF3AjOlNYpOtvvwGhl9rGCgziunbd9nwcKJBMDWS9O7Mz\n"
-             "/8xjz/swIB4V56XcjOhrjUHJ/GniFKoum00xeEcYnr5xnLesvpVMq97Ga6b+xt3H\n"
-             "RftHY/Zy1dG5zs8upuiAOlEiKilhu1IthfMjFG3NF6TiGrO9YU3YixFbJy67jtHk\n"
-             "v5FarscM2fC5iWQ2eP1y6jXR64sGU3QjncvozYOePrH9jGcnmzUmj42x/H28IjJQ\n"
-             "9EjEc22sPOuauK0IF2QiCGh+TfsKCK189wIDAQAB\n"
+             "MIIBCgKCAQEAyOjBN9dHOeh2SzRUApX0pmP6xKez8hmruQyMp6GcZL0hBNia9gq7\n"
+             "3sqeeiDsgY6FB3R1X5QZ5DhjxigNnAb37BjNgyGBjEGtJrS3+hRpJHliSDedCNBF\n"
+             "PEEfagE151DaTAtX930NTbNCM87D9aHzOCU0m8zL9lxGy4Dg+AWiCoyDwvvbLrgP\n"
+             "ztDlWNkX8b7gLaHJ33npGm5M8L1GnRty23X3xSgGyMjH7oHCHRSIHdwMcptNaQpi\n"
+             "YQJBf1mAJPJ29H6qzp3fUD8o9mIeINK3KZzQhiMM4nvlNgr4PXYgyS9yv/b6ddhr\n"
+             "zYJ8WlLE3pxkwyf/5fQytf4tnDgE4XTtwQIDAQAB\n"
              "-----END RSA PUBLIC KEY-----"]
         ];
     });

@@ -3944,17 +3944,20 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 currentCredibilityIconContent = nil
                             } else if case .savedMessagesChats = item.chatListLocation, peer.id == item.context.account.peerId {
                                 currentCredibilityIconContent = nil
-                            } else if peer.isScam {
-                                currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
-                            } else if peer.isFake {
-                                currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
-                            } else if let emojiStatus = peer.emojiStatus {
-                                currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
-                                if let color = emojiStatus.color {
-                                    currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+                            } else {
+                                if let emojiStatus = peer.emojiStatus {
+                                    currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
+                                    if let color = emojiStatus.color {
+                                        currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+                                    }
                                 }
-                            } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
-                                currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
+                                if peer.isScam {
+                                    currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
+                                } else if peer.isFake {
+                                    currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
+                                } else if currentStatusIconContent == nil && peer.isPremium && !premiumConfiguration.isPremiumDisabled {
+                                    currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
+                                }
                             }
                             
                             if peer.isVerified {
@@ -3975,19 +3978,22 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         currentCredibilityIconContent = nil
                     } else if case let .savedMessagesChats(peerId) = item.chatListLocation, peer.id == peerId {
                         currentCredibilityIconContent = nil
-                    } else if case let .peer(peerData) = item.content, peerData.isSpam {
-                        currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Chat_SpamBadge.uppercased())
-                    } else if peer.isScam {
-                        currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
-                    } else if peer.isFake {
-                        currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
-                    } else if let emojiStatus = peer.emojiStatus {
-                        currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
-                        if let color = emojiStatus.color {
-                            currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+                    } else {
+                        if let emojiStatus = peer.emojiStatus {
+                            currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
+                            if let color = emojiStatus.color {
+                                currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+                            }
                         }
-                    } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
-                        currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
+                        if case let .peer(peerData) = item.content, peerData.isSpam {
+                            currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Chat_SpamBadge.uppercased())
+                        } else if peer.isScam {
+                            currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
+                        } else if peer.isFake {
+                            currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
+                        } else if currentStatusIconContent == nil && peer.isPremium && !premiumConfiguration.isPremiumDisabled {
+                            currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
+                        }
                     }
                     
                     if peer.isVerified {

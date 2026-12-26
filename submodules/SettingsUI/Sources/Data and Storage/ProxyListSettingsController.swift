@@ -12,6 +12,10 @@ import ShareController
 import UrlEscaping
 
 private final class ProxySettingsControllerArguments {
+    let updateServerHost: (String) -> Void
+    let updateServerPort: (String) -> Void
+    let shiftServerOctet: (Int) -> Void
+    let applyServerAddress: () -> Void
     let toggleEnabled: (Bool) -> Void
     let addNewServer: () -> Void
     let activateServer: (ProxyServerSettings) -> Void
@@ -21,7 +25,11 @@ private final class ProxySettingsControllerArguments {
     let toggleUseForCalls: (Bool) -> Void
     let shareProxyList: () -> Void
     
-    init(toggleEnabled: @escaping (Bool) -> Void, addNewServer: @escaping () -> Void, activateServer: @escaping (ProxyServerSettings) -> Void, editServer: @escaping (ProxyServerSettings) -> Void, removeServer: @escaping (ProxyServerSettings) -> Void, setServerWithRevealedOptions: @escaping (ProxyServerSettings?, ProxyServerSettings?) -> Void, toggleUseForCalls: @escaping (Bool) -> Void, shareProxyList: @escaping () -> Void) {
+    init(updateServerHost: @escaping (String) -> Void, updateServerPort: @escaping (String) -> Void, shiftServerOctet: @escaping (Int) -> Void, applyServerAddress: @escaping () -> Void, toggleEnabled: @escaping (Bool) -> Void, addNewServer: @escaping () -> Void, activateServer: @escaping (ProxyServerSettings) -> Void, editServer: @escaping (ProxyServerSettings) -> Void, removeServer: @escaping (ProxyServerSettings) -> Void, setServerWithRevealedOptions: @escaping (ProxyServerSettings?, ProxyServerSettings?) -> Void, toggleUseForCalls: @escaping (Bool) -> Void, shareProxyList: @escaping () -> Void) {
+        self.updateServerHost = updateServerHost
+        self.updateServerPort = updateServerPort
+        self.shiftServerOctet = shiftServerOctet
+        self.applyServerAddress = applyServerAddress
         self.toggleEnabled = toggleEnabled
         self.addNewServer = addNewServer
         self.activateServer = activateServer
@@ -34,6 +42,7 @@ private final class ProxySettingsControllerArguments {
 }
 
 private enum ProxySettingsControllerSection: Int32 {
+    case serverAddress
     case enabled
     case servers
     case share
@@ -73,6 +82,13 @@ public enum ProxySettingsEntryTag: ItemListItemTag, Equatable {
 }
 
 private enum ProxySettingsControllerEntry: ItemListNodeEntry {
+    case serverAddressHeader(PresentationTheme, String)
+    case serverAddressHost(PresentationTheme, String, String, String)
+    case serverAddressPort(PresentationTheme, String, String, String)
+    case serverAddressPrevIp(PresentationTheme, String)
+    case serverAddressNextIp(PresentationTheme, String)
+    case serverAddressApply(PresentationTheme, String, Bool)
+    case serverAddressInfo(PresentationTheme, String)
     case enabled(PresentationTheme, String, Bool, Bool)
     case serversHeader(PresentationTheme, String)
     case addServer(PresentationTheme, String, Bool)
@@ -83,6 +99,8 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
     
     var section: ItemListSectionId {
         switch self {
+            case .serverAddressHeader, .serverAddressHost, .serverAddressPort, .serverAddressPrevIp, .serverAddressNextIp, .serverAddressApply, .serverAddressInfo:
+                return ProxySettingsControllerSection.serverAddress.rawValue
             case .enabled:
                 return ProxySettingsControllerSection.enabled.rawValue
             case .serversHeader, .addServer, .server:
@@ -96,6 +114,20 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
     
     var stableId: ProxySettingsControllerEntryId {
         switch self {
+            case .serverAddressHeader:
+                return .index(-10)
+            case .serverAddressHost:
+                return .index(-9)
+            case .serverAddressPort:
+                return .index(-8)
+            case .serverAddressPrevIp:
+                return .index(-7)
+            case .serverAddressNextIp:
+                return .index(-6)
+            case .serverAddressApply:
+                return .index(-5)
+            case .serverAddressInfo:
+                return .index(-4)
             case .enabled:
                 return .index(0)
             case .serversHeader:
@@ -115,6 +147,48 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
     
     static func ==(lhs: ProxySettingsControllerEntry, rhs: ProxySettingsControllerEntry) -> Bool {
         switch lhs {
+            case let .serverAddressHeader(lhsTheme, lhsText):
+                if case let .serverAddressHeader(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
+            case let .serverAddressHost(lhsTheme, lhsTitle, lhsPlaceholder, lhsText):
+                if case let .serverAddressHost(rhsTheme, rhsTitle, rhsPlaceholder, rhsText) = rhs, lhsTheme === rhsTheme, lhsTitle == rhsTitle, lhsPlaceholder == rhsPlaceholder, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
+            case let .serverAddressPort(lhsTheme, lhsTitle, lhsPlaceholder, lhsText):
+                if case let .serverAddressPort(rhsTheme, rhsTitle, rhsPlaceholder, rhsText) = rhs, lhsTheme === rhsTheme, lhsTitle == rhsTitle, lhsPlaceholder == rhsPlaceholder, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
+            case let .serverAddressPrevIp(lhsTheme, lhsText):
+                if case let .serverAddressPrevIp(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
+            case let .serverAddressNextIp(lhsTheme, lhsText):
+                if case let .serverAddressNextIp(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
+            case let .serverAddressApply(lhsTheme, lhsText, lhsEnabled):
+                if case let .serverAddressApply(rhsTheme, rhsText, rhsEnabled) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsEnabled == rhsEnabled {
+                    return true
+                } else {
+                    return false
+                }
+            case let .serverAddressInfo(lhsTheme, lhsText):
+                if case let .serverAddressInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
             case let .enabled(lhsTheme, lhsText, lhsValue, lhsCreatesNew):
                 if case let .enabled(rhsTheme, rhsText, rhsValue, rhsCreatesNew) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue, lhsCreatesNew == rhsCreatesNew {
                     return true
@@ -160,60 +234,79 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
         }
     }
     
-    static func <(lhs: ProxySettingsControllerEntry, rhs: ProxySettingsControllerEntry) -> Bool {
-        switch lhs {
+    private var sortOrder: (Int32, Int) {
+        switch self {
+            case .serverAddressHeader:
+                return (0, 0)
+            case .serverAddressHost:
+                return (0, 1)
+            case .serverAddressPort:
+                return (0, 2)
+            case .serverAddressPrevIp:
+                return (0, 3)
+            case .serverAddressNextIp:
+                return (0, 4)
+            case .serverAddressApply:
+                return (0, 5)
+            case .serverAddressInfo:
+                return (0, 6)
             case .enabled:
-                switch rhs {
-                    case .enabled:
-                        return false
-                    default:
-                        return true
-                }
+                return (1, 0)
             case .serversHeader:
-                switch rhs {
-                    case .enabled, .serversHeader:
-                        return false
-                    default:
-                        return true
-                }
+                return (2, 0)
             case .addServer:
-                switch rhs {
-                    case .enabled, .serversHeader, .addServer:
-                        return false
-                    default:
-                        return true
-                }
-            case let .server(lhsIndex, _, _, _, _, _, _, _):
-                switch rhs {
-                    case .enabled, .serversHeader, .addServer:
-                        return false
-                    case let .server(rhsIndex, _, _, _, _, _, _, _):
-                        return lhsIndex < rhsIndex
-                    default:
-                        return true
-                }
+                return (2, 1)
+            case let .server(index, _, _, _, _, _, _, _):
+                return (2, 2 + index)
             case .shareProxyList:
-                switch rhs {
-                    case .enabled, .serversHeader, .addServer, .server, .shareProxyList:
-                        return false
-                    default:
-                        return true
-            }
+                return (3, 0)
             case .useForCalls:
-                switch rhs {
-                    case .enabled, .serversHeader, .addServer, .server, .shareProxyList, .useForCalls:
-                        return false
-                    default:
-                        return true
-                }
+                return (4, 0)
             case .useForCallsInfo:
-                return false
+                return (4, 1)
         }
+    }
+    
+    static func <(lhs: ProxySettingsControllerEntry, rhs: ProxySettingsControllerEntry) -> Bool {
+        let l = lhs.sortOrder
+        let r = rhs.sortOrder
+        if l.0 != r.0 {
+            return l.0 < r.0
+        }
+        return l.1 < r.1
     }
     
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let arguments = arguments as! ProxySettingsControllerArguments
         switch self {
+            case let .serverAddressHeader(_, text):
+                return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
+            case let .serverAddressHost(theme, title, placeholder, text):
+                return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: title, font: Font.regular(presentationData.fontSize.itemListBaseFontSize), textColor: theme.list.itemPrimaryTextColor), text: text, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, spacing: 12.0, clearType: .onFocus, sectionId: self.section, textUpdated: { value in
+                    arguments.updateServerHost(value)
+                }, action: {
+                    arguments.applyServerAddress()
+                })
+            case let .serverAddressPort(theme, title, placeholder, text):
+                return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: title, font: Font.regular(presentationData.fontSize.itemListBaseFontSize), textColor: theme.list.itemPrimaryTextColor), text: text, placeholder: placeholder, type: .number, returnKeyType: .done, spacing: 12.0, sectionId: self.section, textUpdated: { value in
+                    arguments.updateServerPort(value)
+                }, action: {
+                    arguments.applyServerAddress()
+                })
+            case let .serverAddressPrevIp(_, text):
+                return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: text, kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                    arguments.shiftServerOctet(-1)
+                })
+            case let .serverAddressNextIp(_, text):
+                return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: text, kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                    arguments.shiftServerOctet(1)
+                })
+            case let .serverAddressApply(_, text, enabled):
+                return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: text, kind: enabled ? .generic : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                    arguments.applyServerAddress()
+                })
+            case let .serverAddressInfo(_, text):
+                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
             case let .enabled(_, text, value, createsNew):
                 return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: text, value: value, enableInteractiveChanges: !createsNew, enabled: true, sectionId: self.section, style: .blocks, updated: { value in
                     if createsNew {
@@ -252,8 +345,57 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
     }
 }
 
-private func proxySettingsControllerEntries(theme: PresentationTheme, strings: PresentationStrings, state: ProxySettingsControllerState, proxySettings: ProxySettings, statuses: [ProxyServerSettings: ProxyServerStatus], connectionStatus: ConnectionStatus) -> [ProxySettingsControllerEntry] {
+private func proxySettingsControllerEntries(theme: PresentationTheme, strings: PresentationStrings, state: ProxySettingsControllerState, activeServerAddress: CustomServerAddress, proxySettings: ProxySettings, statuses: [ProxyServerSettings: ProxyServerStatus], connectionStatus: ConnectionStatus) -> [ProxySettingsControllerEntry] {
     var entries: [ProxySettingsControllerEntry] = []
+
+    let isRussian = isRussianLanguageCode(strings.primaryComponent.languageCode)
+    let normalizedDraftHost = CustomServerAddress.normalizedHost(state.serverHost)
+    let validDraftPort = Int32(state.serverPort.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { ($0 > 0 && $0 <= 65535) ? $0 : nil }
+    let draftPort = validDraftPort ?? activeServerAddress.port
+    let draftAddress = CustomServerAddress(host: normalizedDraftHost, port: draftPort)
+    let isApplyEnabled = !normalizedDraftHost.isEmpty && validDraftPort != nil
+
+    entries.append(.serverAddressHeader(theme, isRussian ? "СЕРВЕР ПОДКЛЮЧЕНИЯ" : "SERVER ADDRESS"))
+    entries.append(.serverAddressHost(theme, "IP", CustomServerAddress.defaultHost, state.serverHost))
+    entries.append(.serverAddressPort(theme, isRussian ? "Порт" : "Port", "\(CustomServerAddress.defaultPort)", state.serverPort))
+
+    if let prevIp = draftAddress.shiftedLastOctet(by: -1) {
+        entries.append(.serverAddressPrevIp(theme, "−1  →  \(prevIp.host)"))
+    }
+    if let nextIp = draftAddress.shiftedLastOctet(by: 1) {
+        entries.append(.serverAddressNextIp(theme, "+1  →  \(nextIp.host)"))
+    }
+
+    let applyTitle: String
+    if isApplyEnabled {
+        if draftAddress == activeServerAddress {
+            applyTitle = isRussian ? "Переподключиться к \(draftAddress.host):\(draftAddress.port)" : "Reconnect to \(draftAddress.host):\(draftAddress.port)"
+        } else {
+            applyTitle = isRussian ? "Подключиться к \(draftAddress.host):\(draftAddress.port)" : "Connect to \(draftAddress.host):\(draftAddress.port)"
+        }
+    } else {
+        applyTitle = isRussian ? "Применить IP и порт" : "Apply IP & Port"
+    }
+    entries.append(.serverAddressApply(theme, applyTitle, isApplyEnabled))
+
+    let connectionStatusText: String
+    switch connectionStatus {
+        case .waitingForNetwork:
+            connectionStatusText = isRussian ? "ожидание сети" : "waiting for network"
+        case .connecting:
+            connectionStatusText = isRussian ? "подключение..." : "connecting..."
+        case .updating:
+            connectionStatusText = isRussian ? "обновление..." : "updating..."
+        case .online:
+            connectionStatusText = isRussian ? "подключено" : "connected"
+    }
+    let serverInfoText: String
+    if isRussian {
+        serverInfoText = "Текущий сервер: \(activeServerAddress.host):\(activeServerAddress.port) (\(connectionStatusText)).\nМеняйте последнюю цифру кнопками −1 / +1 или введите любой IP вручную."
+    } else {
+        serverInfoText = "Current server: \(activeServerAddress.host):\(activeServerAddress.port) (\(connectionStatusText)).\nUse −1 / +1 to change the last IP digit or enter any IP manually."
+    }
+    entries.append(.serverAddressInfo(theme, serverInfoText))
 
     entries.append(.enabled(theme, strings.ChatSettings_ConnectionType_UseProxy, proxySettings.enabled, proxySettings.servers.isEmpty))
     entries.append(.serversHeader(theme, strings.SocksProxySetup_SavedProxies))
@@ -328,6 +470,8 @@ private func proxySettingsControllerEntries(theme: PresentationTheme, strings: P
 private struct ProxySettingsControllerState: Equatable {
     var editing: Bool = false
     var revealedServer: ProxyServerSettings? = nil
+    var serverHost: String = CustomServerAddressStore.current.host
+    var serverPort: String = "\(CustomServerAddressStore.current.port)"
 }
 
 public enum ProxySettingsControllerMode {
@@ -369,7 +513,58 @@ public func proxySettingsController(accountManager: AccountManager<TelegramAccou
     
     var shareProxyListImpl: (() -> Void)?
     
-    let arguments = ProxySettingsControllerArguments(toggleEnabled: { value in
+    let arguments = ProxySettingsControllerArguments(updateServerHost: { value in
+        updateState { state in
+            var state = state
+            state.serverHost = value
+            return state
+        }
+    }, updateServerPort: { value in
+        updateState { state in
+            var state = state
+            state.serverPort = value
+            return state
+        }
+    }, shiftServerOctet: { delta in
+        let currentState = stateValue.with { $0 }
+        let normalizedHost = CustomServerAddress.normalizedHost(currentState.serverHost)
+        let validPort = Int32(currentState.serverPort.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { ($0 > 0 && $0 <= 65535) ? $0 : nil }
+        let port = validPort ?? CustomServerAddressStore.current.port
+        guard let next = CustomServerAddress(host: normalizedHost, port: port).shiftedLastOctet(by: delta) else {
+            return
+        }
+        let previous = CustomServerAddressStore.current
+        let updated = CustomServerAddressStore.update(host: next.host, port: next.port)
+        updateState { state in
+            var state = state
+            state.serverHost = updated.host
+            state.serverPort = "\(updated.port)"
+            return state
+        }
+        if updated == previous {
+            network.applyCustomServerAddress(updated)
+        }
+    }, applyServerAddress: {
+        let currentState = stateValue.with { $0 }
+        let normalizedHost = CustomServerAddress.normalizedHost(currentState.serverHost)
+        guard !normalizedHost.isEmpty else {
+            return
+        }
+        guard let parsedPort = Int32(currentState.serverPort.trimmingCharacters(in: .whitespacesAndNewlines)), parsedPort > 0 && parsedPort <= 65535 else {
+            return
+        }
+        let previous = CustomServerAddressStore.current
+        let updated = CustomServerAddressStore.update(host: normalizedHost, port: parsedPort)
+        updateState { state in
+            var state = state
+            state.serverHost = updated.host
+            state.serverPort = "\(updated.port)"
+            return state
+        }
+        if updated == previous {
+            network.applyCustomServerAddress(updated)
+        }
+    }, toggleEnabled: { value in
         let _ = updateProxySettingsInteractively(accountManager: accountManager, { current in
             var current = current
             current.enabled = value
@@ -435,8 +630,8 @@ public func proxySettingsController(accountManager: AccountManager<TelegramAccou
         return proxySettings.servers
     })
     
-    let signal = combineLatest(updatedPresentationData, statePromise.get(), proxySettings.get(), statusesContext.statuses(), network.connectionStatus)
-    |> map { presentationData, state, proxySettings, statuses, connectionStatus -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    let signal = combineLatest(updatedPresentationData, statePromise.get(), CustomServerAddressStore.signal, proxySettings.get(), statusesContext.statuses(), network.connectionStatus)
+    |> map { presentationData, state, activeServerAddress, proxySettings, statuses, connectionStatus -> (ItemListControllerState, (ItemListNodeState, Any)) in
         var presentationData = presentationData
         let updatedTheme = presentationData.theme.withModalBlocksBackground()
         presentationData = presentationData.withUpdated(theme: updatedTheme)
@@ -470,7 +665,7 @@ public func proxySettingsController(accountManager: AccountManager<TelegramAccou
         }
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.SocksProxySetup_Title), leftNavigationButton: leftNavigationButton, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: proxySettingsControllerEntries(theme: presentationData.theme, strings: presentationData.strings, state: state, proxySettings: proxySettings, statuses: statuses, connectionStatus: connectionStatus), style: .blocks, ensureVisibleItemTag: focusOnItemTag)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: proxySettingsControllerEntries(theme: presentationData.theme, strings: presentationData.strings, state: state, activeServerAddress: activeServerAddress, proxySettings: proxySettings, statuses: statuses, connectionStatus: connectionStatus), style: .blocks, ensureVisibleItemTag: focusOnItemTag)
         
         return (controllerState, (listState, arguments))
     }

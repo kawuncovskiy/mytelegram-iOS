@@ -307,14 +307,14 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                 
                 let credibilityIcon: CredibilityIcon
                 if let peer = item.peer {
-                    if peer.isFake {
-                        credibilityIcon = .fake
-                    } else if peer.isScam {
-                        credibilityIcon = .scam
-                    } else if case let .user(user) = peer, let emojiStatus = user.emojiStatus {
+                    if case let .user(user) = peer, let emojiStatus = user.emojiStatus {
                         credibilityIcon = .emojiStatus(emojiStatus)
                     } else if case let .channel(channel) = peer, let emojiStatus = channel.emojiStatus {
                         credibilityIcon = .emojiStatus(emojiStatus)
+                    } else if peer.isFake {
+                        credibilityIcon = .fake
+                    } else if peer.isScam {
+                        credibilityIcon = .scam
                     } else if peer.isVerified {
                         credibilityIcon = .verified
                     } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {

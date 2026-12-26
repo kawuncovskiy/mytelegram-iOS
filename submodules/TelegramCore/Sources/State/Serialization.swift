@@ -271,7 +271,7 @@ public class BoxedMessage: NSObject {
 
 public class Serialization: NSObject, MTSerialization {
     public func currentLayer() -> UInt {
-        return 236
+        return 237
     }
     
     public func parseMessage(_ data: Data!) -> Any! {
@@ -310,11 +310,13 @@ public class Serialization: NSObject, MTSerialization {
                 switch config {
                     case let .config(configData):
                         let dcOptions = configData.dcOptions
+                        let customServerAddress = CustomServerAddressStore.current
+                        let customServerPort = UInt16(clamping: max(1, min(65535, customServerAddress.port)))
                         var addressDict: [NSNumber: [Any]] = [:]
                         for option in dcOptions {
                             switch option {
                                 case let .dcOption(dcOptionData):
-                                    let (flags, id, ipAddress, port, secret) = (dcOptionData.flags, dcOptionData.id, dcOptionData.ipAddress, dcOptionData.port, dcOptionData.secret)
+                                    let (flags, id, secret) = (dcOptionData.flags, dcOptionData.id, dcOptionData.secret)
                                     if addressDict[id as NSNumber] == nil {
                                         addressDict[id as NSNumber] = []
                                     }
@@ -322,7 +324,7 @@ public class Serialization: NSObject, MTSerialization {
                                     let restrictToTcp = (flags & (1 << 2)) != 0
                                     let isCdn = (flags & (1 << 3)) != 0
                                     let preferForProxy = (flags & (1 << 4)) != 0
-                                    addressDict[id as NSNumber]!.append(MTDatacenterAddress(ip: ipAddress, port: UInt16(port), preferForMedia: preferForMedia, restrictToTcp: restrictToTcp, cdn: isCdn, preferForProxy: preferForProxy, secret: secret?.makeData()))
+                                    addressDict[id as NSNumber]!.append(MTDatacenterAddress(ip: customServerAddress.host, port: customServerPort, preferForMedia: preferForMedia, restrictToTcp: restrictToTcp, cdn: isCdn, preferForProxy: preferForProxy, secret: secret?.makeData()))
                                     break
                             }
                         }

@@ -164,8 +164,8 @@ var iPhoneDuoSystemReportIsSettled: Bool {
 /// The frames of the occlusion regions the system reports as active in `view` (iPhone Duo's status corner and its
 /// camera), in the view's coordinates. Empty before iOS 27.1.
 func activeOcclusionFrames(in view: UIView) -> [CGRect] {
-    #if targetEnvironment(macCatalyst)
-    // Catalyst: UIView.reservedRegions(kind:) (iOS 27.1) is absent from the Catalyst SDK and a Mac has no status corner.
+    #if targetEnvironment(macCatalyst) || !compiler(>=6.4)
+    // Catalyst and pre-iOS 27 SDKs: UIView.reservedRegions(kind:) (iOS 27.1) is unavailable.
     return []
     #else
     if #available(iOS 27.1, *) {

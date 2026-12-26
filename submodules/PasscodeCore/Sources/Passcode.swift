@@ -69,10 +69,32 @@ public final class PasscodeEnvironment: @unchecked Sendable {
         return self.configuration?.processRole == .mainApp
     }
 
+    private func resolvePrivateAccessGroupLocked(_ configuration: PasscodeConfiguration) -> String? {
+        guard configuration.processRole == .mainApp else { return nil }
+        if let group = self.resolvedPrivateAccessGroup { return group }
+        guard let group = self.resolvePrivateAccessGroup?(), !group.isEmpty else {
+            return nil
+        }
+        #if !os(macOS)
+        guard !group.hasPrefix("group.") else {
+            return nil
+        }
+        #endif
+        self.resolvedPrivateAccessGroup = group
+        return group
+    }
+
     public func sharedAccessGroup() throws -> String {
         self.mutex.lock()
         defer { self.mutex.unlock() }
         guard let configuration = self.configuration else { throw PasscodeError.unavailable }
+        #if !os(macOS)
+        if configuration.processRole == .mainApp,
+           FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: configuration.appGroupIdentifier) == nil,
+           let privateGroup = self.resolvePrivateAccessGroupLocked(configuration) {
+            return privateGroup
+        }
+        #endif
         return configuration.appGroupIdentifier
     }
 
@@ -89,18 +111,10 @@ public final class PasscodeEnvironment: @unchecked Sendable {
     public func privateAccessGroup() throws -> String {
         self.mutex.lock()
         defer { self.mutex.unlock() }
-        guard let configuration = self.configuration, configuration.processRole == .mainApp else { throw PasscodeError.unavailable }
-        if let group = self.resolvedPrivateAccessGroup { return group }
-        guard let group = self.resolvePrivateAccessGroup?(), !group.isEmpty else {
+        guard let configuration = self.configuration,
+              let group = self.resolvePrivateAccessGroupLocked(configuration) else {
             throw PasscodeError.unavailable
         }
-        #if !os(macOS)
-        guard !group.hasPrefix("group."),
-              group.hasSuffix("." + configuration.appGroupIdentifier.dropFirst("group.".count)) else {
-            throw PasscodeError.unavailable
-        }
-        #endif
-        self.resolvedPrivateAccessGroup = group
         return group
     }
 }
@@ -124,7 +138,20 @@ final class PasscodeKeychain: PasscodeStorage {
             kSecAttrSynchronizable as String: false
         ]
         #if !os(macOS)
-        query[kSecAttrAccessGroup as String] = try account.hasPrefix("biometric.") ? self.environment.privateAccessGroup() : self.environment.sharedAccessGroup()
+        let accessGroup: String?
+        if account.hasPrefix("biometric.") {
+            accessGroup = try? self.environment.privateAccessGroup()
+        } else {
+            let sharedGroup = try self.environment.sharedAccessGroup()
+            if !sharedGroup.hasPrefix("group.") || FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: sharedGroup) != nil {
+                accessGroup = sharedGroup
+            } else {
+                accessGroup = try? self.environment.privateAccessGroup()
+            }
+        }
+        if let accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
         #endif
         return query
     }

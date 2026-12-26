@@ -61,14 +61,17 @@ public func profileBadges(isVerified: Bool, isFake: Bool, isScam: Bool, emojiSta
     var credibility: ProfileBadge?
     var emojiStatus: Int64?
     if isOwnPeer {
-    } else if isFake {
-        credibility = .fake
-    } else if isScam {
-        credibility = .scam
-    } else if let emojiStatusFileId, !isSuspiciousPeer {
-        emojiStatus = emojiStatusFileId
-    } else if isPremium && isPremiumEnabled {
-        credibility = .premium
+    } else {
+        if let emojiStatusFileId, !isSuspiciousPeer {
+            emojiStatus = emojiStatusFileId
+        }
+        if isFake {
+            credibility = .fake
+        } else if isScam {
+            credibility = .scam
+        } else if emojiStatus == nil && isPremium && isPremiumEnabled {
+            credibility = .premium
+        }
     }
     if isVerified {
         credibility = .verified

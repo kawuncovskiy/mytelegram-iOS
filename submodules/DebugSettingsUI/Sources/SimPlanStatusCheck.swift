@@ -1,6 +1,8 @@
 import Foundation
 import UIKit
+#if compiler(>=6.4)
 import CoreTelephony
+#endif
 import SwiftSignalKit
 import Display
 import TelegramCore
@@ -8,6 +10,8 @@ import ComponentFlow
 import AccountContext
 import AlertComponent
 import AlertInputFieldComponent
+
+#if compiler(>=6.4)
 
 // Debug Settings ▸ SIM Plan Check: asks iOS whether this iPhone has an active cellular plan for a phone number, the
 // check India's SIM binding needs (`CTCellularPlanStatus`'s phone-number API, iOS 27+).
@@ -289,3 +293,11 @@ func presentSimPlanStatusCheck(context: AccountContext, present: @escaping (View
         ))
     })
 }
+#else
+func presentSimPlanStatusCheck(context: AccountContext, present: @escaping (ViewController) -> Void) {
+    present(AlertScreen(context: context, content: [
+        AnyComponentWithIdentity(id: "title", component: AnyComponent(AlertTitleComponent(title: "SIM Plan Check"))),
+        AnyComponentWithIdentity(id: "text", component: AnyComponent(AlertTextComponent(content: .plain("Needs iOS 27 or later. This iPhone runs iOS \(UIDevice.current.systemVersion)."))))
+    ], actions: [.init(title: "OK", type: .default)]))
+}
+#endif

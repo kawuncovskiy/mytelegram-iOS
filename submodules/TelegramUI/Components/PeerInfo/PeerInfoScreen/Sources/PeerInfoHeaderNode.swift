@@ -625,13 +625,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             threadData = nil
         }
         
-        // A suspicious peer's emoji status is not shown, as in their chat's title: neither the icon nor
-        // the cover and colours a collectible status brings.
-        var peer = peer
-        if case let .user(user) = peer, user.emojiStatus != nil, (cachedData as? CachedUserData)?.isSuspiciousPeer == true {
-            peer = .user(user.withUpdatedEmojiStatus(nil))
-        }
-        
         self.state = state
         self.peer = peer
         self.threadData = threadData
@@ -714,21 +707,25 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if let peer {
             if peer.id == self.context.account.peerId && !self.isSettings && !self.isMyProfile {
                 credibilityIcon = .none
-            } else if peer.isFake {
-                credibilityIcon = .fake
-            } else if peer.isScam {
-                credibilityIcon = .scam
-            } else if let emojiStatus = peer.emojiStatus {
-                statusIcon = .emojiStatus(emojiStatus)
-            } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled && (peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile) {
-                credibilityIcon = .premium
             } else {
-                credibilityIcon = .none
+                if let emojiStatus = peer.emojiStatus {
+                    statusIcon = .emojiStatus(emojiStatus)
+                }
+                if peer.isFake {
+                    credibilityIcon = .fake
+                } else if peer.isScam {
+                    credibilityIcon = .scam
+                } else if statusIcon == .none && peer.isPremium && !premiumConfiguration.isPremiumDisabled && (peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile) {
+                    credibilityIcon = .premium
+                } else {
+                    credibilityIcon = .none
+                }
             }
             if peer.isVerified {
                 credibilityIcon = .verified
             }
-            if let verificationIconFileId = peer.verificationIconFileId {
+            let verificationIconFileId = peer.verificationIconFileId ?? (cachedData as? CachedUserData)?.verification?.iconFileId ?? (cachedData as? CachedChannelData)?.verification?.iconFileId
+            if let verificationIconFileId = verificationIconFileId {
                 verifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
             }
         }
@@ -1300,9 +1297,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 title = "" //"\u{00A0}"
             }
             if title.isEmpty {
-                if case let .user(user) = peer, let phone = user.phone {
+                if case let .user(user) = peer, !user.isDeleted, let phone = user.phone {
                     title = formatPhoneNumber(context: self.context, number: phone)
-                } else if let addressName = peer.addressName {
+                } else if !peer.isDeleted, let addressName = peer.addressName {
                     title = "@\(addressName)"
                 } else {
                     title = "_"
@@ -1439,7 +1436,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let textSideInset: CGFloat = 36.0
         let expandedAvatarHeight: CGFloat = expandedAvatarListSize.height
         
-        var titleConstrainedSize = CGSize(width: width - stripLeft - stripRight - textSideInset * 2.0 - (isPremium || isVerified || isFake ? 20.0 : 0.0), height: .greatestFiniteMagnitude)
+        var titleConstrainedSize = CGSize(width: width - stripLeft - stripRight - textSideInset * 2.0 - (isPremium || isVerified || isFake || statusIcon != .none ? 20.0 : 0.0) - (statusIcon != .none && credibilityIcon != .none ? 36.0 : 0.0) - (verifiedIcon != .none ? 30.0 : 0.0), height: .greatestFiniteMagnitude)
         if self.navigationRowRightButtonCount > 1 {
             titleConstrainedSize.width -= 60.0
         }

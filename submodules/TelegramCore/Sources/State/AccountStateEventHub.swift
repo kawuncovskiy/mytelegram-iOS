@@ -498,7 +498,7 @@ final class AccountStateEventHub {
         }
     }
 
-    private func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
+    func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
         for subscriber in self.updatedStarsBalanceContext.subscribers.copyItems() {
             subscriber(updatedStarsBalance)
         }
