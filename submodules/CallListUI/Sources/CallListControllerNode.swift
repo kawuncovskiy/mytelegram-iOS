@@ -295,6 +295,7 @@ final class CallListControllerNode: ASDisplayNode {
         self.emptyButtonIconNode.isUserInteractionEnabled = false
         
         self.edgeEffectView = EdgeEffectView()
+        self.edgeEffectView.isHidden = true
         
         super.init()
         

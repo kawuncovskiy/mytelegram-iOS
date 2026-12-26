@@ -124,7 +124,7 @@ private final class PeerInfoScreenAgentProviderItemNode: PeerInfoScreenItemNode 
                 return
             }
             if isExtracted {
-                self.extractedBackgroundImageNode.image = generateStretchableFilledCircleImage(diameter: 52.0, color: theme.list.plainBackgroundColor)
+                self.extractedBackgroundImageNode.image = generateStretchableFilledCircleImage(diameter: 28.0, color: theme.list.plainBackgroundColor)
             }
             transition.updateAlpha(node: self.extractedBackgroundImageNode, alpha: isExtracted ? 1.0 : 0.0)
         }

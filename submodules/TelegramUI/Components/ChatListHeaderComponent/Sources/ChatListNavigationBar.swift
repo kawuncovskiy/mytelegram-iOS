@@ -15,11 +15,11 @@ import SideColumnLayout
 import NavigationBarComponent
 
 private func searchScrollHeightValue() -> CGFloat {
-    return 54.0
+    return 52.0
 }
 
 private func storiesHeightValue() -> CGFloat {
-    return 96.0
+    return 83.0
 }
 
 public final class ChatListNavigationBar: Component {
@@ -331,10 +331,12 @@ public final class ChatListNavigationBar: Component {
         /// top of this.
         fileprivate var sideColumnIsVisible = false
         fileprivate var currentEdgeEffectColor: UIColor?
+        private let classicBackgroundNode = NavigationBackgroundNode(color: .clear, enableBlur: true)
         private let classicSeparatorLayer = SimpleLayer()
         
         override public init(frame: CGRect) {
             self.edgeEffectView = EdgeEffectView()
+            self.classicBackgroundNode.isUserInteractionEnabled = false
             
             self.headerBackgroundContainer = SparseContainerView()
             self.headerBackgroundContainer.layer.anchorPoint = CGPoint()
@@ -346,6 +348,7 @@ public final class ChatListNavigationBar: Component {
             
             self.addSubview(self.contentView)
             self.contentView.addSubview(self.edgeEffectView)
+            self.edgeEffectView.addSubview(self.classicBackgroundNode.view)
             self.edgeEffectView.layer.addSublayer(self.classicSeparatorLayer)
             self.contentView.addSubview(self.bottomContentsContainer)
 
@@ -586,9 +589,9 @@ public final class ChatListNavigationBar: Component {
                 let clippedSearchOffset = max(0.0, min(clippedScrollOffset, searchOffsetDistance))
                 let searchOffsetFraction = clippedSearchOffset / searchOffsetDistance
                 searchContentNode.expansionProgress = 1.0 - searchOffsetFraction
-                embeddedSearchBarExpansionHeight = 60.0 - floorToScreenPixels((1.0 - searchOffsetFraction) * searchSize.height)
+                embeddedSearchBarExpansionHeight = navigationBarSearchContentHeight - floorToScreenPixels((1.0 - searchOffsetFraction) * searchSize.height)
                 if searchOffsetFraction > 0.0 {
-                    searchFrame.origin.y -= (60.0 - 44.0) * 0.5 * searchOffsetFraction
+                    searchFrame.origin.y -= (navigationBarSearchContentHeight - 36.0) * 0.5 * searchOffsetFraction
                 }
                 
                 searchFrameValue = searchFrame
@@ -676,7 +679,12 @@ public final class ChatListNavigationBar: Component {
             edgeEffectHeight = max(0.0, edgeEffectHeight)
             let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: currentLayout.size.width, height: edgeEffectHeight))
             transition.setFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
-            self.edgeEffectView.update(content: nil, blur: false, alpha: 0.96, rect: edgeEffectFrame, edge: .top, edgeSize: 1.0, transition: transition)
+            self.edgeEffectView.update(content: .clear, blur: false, alpha: 0.0, rect: edgeEffectFrame, edge: .top, edgeSize: 1.0, transition: transition)
+            let bgTransition = transition.containedViewLayoutTransition
+            let classicNavColor = component.edgeEffectColor ?? component.theme.rootController.navigationBar.blurredBackgroundColor
+            self.classicBackgroundNode.updateColor(color: classicNavColor, transition: bgTransition)
+            bgTransition.updateFrame(node: self.classicBackgroundNode, frame: CGRect(origin: .zero, size: edgeEffectFrame.size))
+            self.classicBackgroundNode.update(size: edgeEffectFrame.size, transition: bgTransition)
             self.classicSeparatorLayer.backgroundColor = component.theme.rootController.navigationBar.separatorColor.cgColor
             transition.setFrame(layer: self.classicSeparatorLayer, frame: CGRect(x: 0.0, y: max(0.0, edgeEffectFrame.height - UIScreenPixel), width: edgeEffectFrame.width, height: UIScreenPixel))
             
@@ -766,9 +774,7 @@ public final class ChatListNavigationBar: Component {
             if component.activeSearch != nil {
                 headerContentY = -headerContentSize.height
             } else {
-                // Also without a status bar (iPhone landscape), matching the regular navigation bar's
-                // 10pt button inset there.
-                headerContentY = component.statusBarHeight + 10.0
+                headerContentY = component.statusBarHeight < 1.0 ? 0.0 : component.statusBarHeight + 3.0
             }
             let headerContentFrame = CGRect(origin: CGPoint(x: 0.0, y: headerContentY), size: headerContentSize)
             if let headerContentView = self.headerContent.view {
@@ -1076,10 +1082,9 @@ public final class ChatListNavigationBar: Component {
                 }
             } else {
                 contentHeight += 44.0
-                contentHeight += 9.0
                 
                 if component.search != nil {
-                    contentHeight += navigationBarSearchContentHeight + 2.0
+                    contentHeight += navigationBarSearchContentHeight
                     if component.searchAccessory != nil {
                         contentHeight += component.searchAccessoryHeight
                     }

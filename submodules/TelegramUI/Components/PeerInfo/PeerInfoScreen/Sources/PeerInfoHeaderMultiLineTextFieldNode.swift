@@ -122,7 +122,7 @@ final class PeerInfoHeaderMultiLineTextFieldNode: ASDisplayNode, PeerInfoHeaderT
         
         self.topSeparator.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
         
-        let separatorRightInset: CGFloat = 16.0
+        let separatorRightInset: CGFloat = 0.0
         
         let separatorX = leftInset + (hasPrevious ? 16.0 : 0.0)
         self.topSeparator.frame = CGRect(origin: CGPoint(x: separatorX, y: 0.0), size: CGSize(width: width - separatorX - rightInset - separatorRightInset, height: UIScreenPixel))
@@ -151,7 +151,7 @@ final class PeerInfoHeaderMultiLineTextFieldNode: ASDisplayNode, PeerInfoHeaderT
         self.measureTextNode.frame = CGRect(origin: CGPoint(), size: measureTextSize)
         self.currentMeasuredHeight = measureTextSize.height
         
-        let verticalInset: CGFloat = 15.0
+        let verticalInset: CGFloat = 11.0
         let height = measureTextSize.height + verticalInset * 2.0
         
         let buttonSize = CGSize(width: 38.0, height: height)
@@ -160,7 +160,7 @@ final class PeerInfoHeaderMultiLineTextFieldNode: ASDisplayNode, PeerInfoHeaderT
             self.clearIconNode.frame = CGRect(origin: CGPoint(x: width - rightInset - buttonSize.width + floor((buttonSize.width - image.size.width) / 2.0), y: floor((height - image.size.height) / 2.0)), size: image.size)
         }
         
-        let textNodeFrame = CGRect(origin: CGPoint(x: leftInset + 16.0, y: 15.0), size: CGSize(width: width - (leftInset + rightInset) - 16.0 * 2.0 - 38.0, height: max(height, 1000.0)))
+        let textNodeFrame = CGRect(origin: CGPoint(x: leftInset + 16.0, y: 11.0), size: CGSize(width: width - (leftInset + rightInset) - 16.0 * 2.0 - 38.0, height: max(height, 1000.0)))
         self.textNodeContainer.frame = textNodeFrame
         self.textNode.frame = CGRect(origin: CGPoint(), size: textNodeFrame.size)
         

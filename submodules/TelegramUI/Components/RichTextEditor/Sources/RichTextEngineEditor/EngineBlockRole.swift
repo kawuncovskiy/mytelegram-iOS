@@ -301,13 +301,17 @@ public struct EngineBlockRole: Equatable {
     }
 
     public var owningTable: TableShape? {
-        if case let .tableCell(table, _, _, _) = position { return table }
-        return nil
+        @inline(never) get {
+            if case let .tableCell(table, _, _, _) = position { return table }
+            return nil
+        }
     }
 
     public var tableCellCoordinates: (row: Int, column: Int)? {
-        if case let .tableCell(_, row, column, _) = position { return (row, column) }
-        return nil
+        @inline(never) get {
+            if case let .tableCell(_, row, column, _) = position { return (row, column) }
+            return nil
+        }
     }
 
     /// The container this block is DIRECTLY in, whatever kind it is.

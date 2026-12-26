@@ -66,14 +66,22 @@ extension RichTextEngineEditorView {
                     restoreStyleFlat(NSRange(location: offset, length: block.length), from: block)
                     offset += block.length + 1
                 }
-                let target = cell.flatMap { wanted in
-                    freshRoles.firstIndex { $0.tableCellCoordinates.map { $0 == wanted } ?? false }
-                } ?? 0
+                let target = cell.flatMap { self.findTableCellIndex(in: freshRoles, matching: $0) } ?? 0
                 engineSelectedRange = NSRange(
                     location: flatOffset(ofRoleAt: roles.lowerBound + target), length: 0)
             }
         }
         setNeedsLayout()
+    }
+
+    @inline(never)
+    private func findTableCellIndex(in roles: [EngineBlockRole], matching wanted: (row: Int, column: Int)) -> Int? {
+        for index in roles.indices {
+            if let coords = roles[index].tableCellCoordinates, coords.row == wanted.row && coords.column == wanted.column {
+                return index
+            }
+        }
+        return nil
     }
 
     /// The host's record of where each table's run is scrolled, reconciled against the engine.

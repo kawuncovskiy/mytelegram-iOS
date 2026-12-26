@@ -618,6 +618,8 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
     
     private let tabsBackgroundContainer: GlassBackgroundContainerView
     private let tabsBackgroundView: GlassBackgroundView
+    private let tabsStripBackgroundLayer: SimpleLayer
+    private let tabsStripSeparatorLayer: SimpleLayer
     private let tabsContainer = ComponentView<Empty>()
     private var didJustReorderTabs = false
     
@@ -758,7 +760,7 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
         guard let applied = self.appliedTabsBackground else {
             return
         }
-        self.tabsBackgroundView.update(size: applied.size, cornerRadius: applied.size.height * 0.5, isDark: applied.isDark, tintColor: tint ?? .init(kind: .panel), transition: .immediate)
+        self.tabsBackgroundView.update(size: applied.size, cornerRadius: applied.size.height * 0.5, isDark: applied.isDark, tintColor: tint ?? .init(kind: .panel), isVisible: false, transition: .immediate)
     }
 
     /// The tabs' own view (their titles) inside the strip's glass: v2 cross-fades it, never the glass.
@@ -787,11 +789,15 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
         
         self.tabsBackgroundContainer = GlassBackgroundContainerView()
         self.tabsBackgroundView = GlassBackgroundView()
+        self.tabsStripBackgroundLayer = SimpleLayer()
+        self.tabsStripSeparatorLayer = SimpleLayer()
         
         self.headerContainer = SparseContainerView()
         
         super.init()
         
+        self.headerContainer.layer.addSublayer(self.tabsStripBackgroundLayer)
+        self.headerContainer.layer.addSublayer(self.tabsStripSeparatorLayer)
         self.tabsBackgroundContainer.contentView.addSubview(self.tabsBackgroundView)
         self.headerContainer.addSubview(self.tabsBackgroundContainer)
     }
@@ -1115,8 +1121,8 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
 
         let isScrollingLockedAtTop = expansionFraction < 1.0 - CGFloat.ulpOfOne
 
-        let tabsHeight: CGFloat = 40.0
-        let effectiveTabsHeight: CGFloat = areTabsHidden ? 0.0 : (10.0 + tabsHeight + 10.0 + 6.0)
+        let tabsHeight: CGFloat = 44.0
+        let effectiveTabsHeight: CGFloat = areTabsHidden ? 0.0 : tabsHeight
         
         let paneFrame = CGRect(origin: CGPoint(x: self.stripInsets.left, y: -topInset), size: CGSize(width: size.width - self.stripInsets.left - self.stripInsets.right, height: topInset + size.height))
         
@@ -1426,7 +1432,7 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
             }
         }
         
-        let tabsSideInset: CGFloat = sideInset + 16.0
+        let tabsSideInset: CGFloat = sideInset
         
         let tabsContainerSize = CGSize(width: size.width - self.stripInsets.left - self.stripInsets.right - tabsSideInset * 2.0, height: tabsHeight)
         let tabsContainerEffectiveSize = self.tabsContainer.update(
@@ -1555,13 +1561,21 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
         )
         
         let tabContainerFrameOriginX = self.stripInsets.left + floorToScreenPixels((size.width - self.stripInsets.left - self.stripInsets.right - tabsContainerEffectiveSize.width) / 2.0)
-        let tabContainerFrame = CGRect(origin: CGPoint(x: tabContainerFrameOriginX, y: 10.0), size: tabsContainerEffectiveSize)
+        let tabContainerFrame = CGRect(origin: CGPoint(x: tabContainerFrameOriginX, y: 0.0), size: tabsContainerEffectiveSize)
+        
+        let stripFrame = CGRect(origin: CGPoint(x: self.stripInsets.left, y: 0.0), size: CGSize(width: size.width - self.stripInsets.left - self.stripInsets.right, height: tabsHeight))
+        self.tabsStripBackgroundLayer.backgroundColor = presentationData.theme.list.plainBackgroundColor.cgColor
+        self.tabsStripSeparatorLayer.backgroundColor = presentationData.theme.list.itemPlainSeparatorColor.cgColor
+        transition.updateFrame(layer: self.tabsStripBackgroundLayer, frame: stripFrame)
+        transition.updateFrame(layer: self.tabsStripSeparatorLayer, frame: CGRect(origin: CGPoint(x: stripFrame.minX, y: stripFrame.maxY - UIScreenPixel), size: CGSize(width: stripFrame.width, height: UIScreenPixel)))
+        transition.updateAlpha(layer: self.tabsStripBackgroundLayer, alpha: tabsAlpha)
+        transition.updateAlpha(layer: self.tabsStripSeparatorLayer, alpha: tabsAlpha)
         
         transition.updateFrame(view: self.tabsBackgroundContainer, frame: tabContainerFrame)
         self.tabsBackgroundContainer.update(size: tabContainerFrame.size, isDark: presentationData.theme.overallDarkAppearance, transition: ComponentTransition(transition))
         
         transition.updateFrame(view: self.tabsBackgroundView, frame: CGRect(origin: CGPoint(), size: tabContainerFrame.size))
-        self.tabsBackgroundView.update(size: tabContainerFrame.size, cornerRadius: tabContainerFrame.height * 0.5, isDark: presentationData.theme.overallDarkAppearance, tintColor: self.tabsBackgroundTint ?? .init(kind: .panel), transition: ComponentTransition(transition))
+        self.tabsBackgroundView.update(size: tabContainerFrame.size, cornerRadius: tabContainerFrame.height * 0.5, isDark: presentationData.theme.overallDarkAppearance, tintColor: self.tabsBackgroundTint ?? .init(kind: .panel), isVisible: false, transition: ComponentTransition(transition))
         self.appliedTabsBackground = (tabContainerFrame.size, presentationData.theme.overallDarkAppearance)
         
         ComponentTransition(transition).setAlpha(view: self.tabsBackgroundContainer, alpha: tabsAlpha)

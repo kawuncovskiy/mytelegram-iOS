@@ -128,7 +128,7 @@ final class PeerInfoHeaderSingleLineTextFieldNode: ASDisplayNode, PeerInfoHeader
             self.textNode.textField.text = updateText
         }
         
-        let separatorRightInset: CGFloat = 16.0
+        let separatorRightInset: CGFloat = 0.0
         
         if !hasPrevious {
             self.topSeparator.isHidden = true
@@ -142,7 +142,7 @@ final class PeerInfoHeaderSingleLineTextFieldNode: ASDisplayNode, PeerInfoHeader
         self.measureTextNode.attributedText = attributedMeasureText
         let measureTextSize = self.measureTextNode.updateLayout(CGSize(width: width - (leftInset + rightInset) - 16.0 * 2.0 - 38.0, height: .greatestFiniteMagnitude))
         
-        let verticalInset: CGFloat = 15.0
+        let verticalInset: CGFloat = 11.0
         let height = measureTextSize.height + verticalInset * 2.0
         
         let buttonSize = CGSize(width: 38.0, height: height)

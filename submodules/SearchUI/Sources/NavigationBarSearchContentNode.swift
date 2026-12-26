@@ -11,7 +11,7 @@ import AppBundle
 import ActivityIndicator
 
 private let searchBarFont = Font.regular(17.0)
-public let navigationBarSearchContentHeight: CGFloat = 60.0
+public let navigationBarSearchContentHeight: CGFloat = 54.0
 
 public class NavigationBarSearchContentNode: NavigationBarContentNode {
     private struct Params: Equatable {
@@ -51,7 +51,7 @@ public class NavigationBarSearchContentNode: NavigationBarContentNode {
         self.displayGlassBackgroundWhenInactive = displayGlassBackgroundWhenInactive
         self.alignPlaceholderToLeftWhenInactive = alignPlaceholderToLeftWhenInactive
         
-        self.placeholderNode = SearchBarPlaceholderNode(fieldStyle: .glass, hasOwnGlassContainer: hasOwnGlassContainer)
+        self.placeholderNode = SearchBarPlaceholderNode(fieldStyle: .modern, hasOwnGlassContainer: hasOwnGlassContainer)
         self.placeholderNode.labelNode.displaysAsynchronously = false
         
         super.init()
@@ -134,7 +134,7 @@ public class NavigationBarSearchContentNode: NavigationBarContentNode {
         let padding: CGFloat = 16.0
         let baseWidth = size.width - padding * 2.0 - leftInset - rightInset
         
-        let fieldHeight: CGFloat = 44.0
+        let fieldHeight: CGFloat = 36.0
         let fraction = fieldHeight / self.nominalHeight
         let fullFraction = navigationBarSearchContentHeight / self.nominalHeight
         
@@ -192,7 +192,7 @@ public class NavigationBarSearchContentNode: NavigationBarContentNode {
     }
     
     override public var nominalHeight: CGFloat {
-        return 60.0
+        return navigationBarSearchContentHeight
     }
     
     override public var mode: NavigationBarContentMode {

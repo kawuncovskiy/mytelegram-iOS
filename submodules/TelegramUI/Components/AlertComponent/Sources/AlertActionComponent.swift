@@ -16,7 +16,7 @@ private let boldTitleFont = Font.semibold(17.0)
 final class AlertActionComponent: Component {
     typealias EnvironmentType = AlertComponentEnvironment
     
-    static let actionHeight: CGFloat = 48.0
+    static let actionHeight: CGFloat = 44.0
     
     struct Theme: Equatable {
         enum Font {
@@ -206,7 +206,7 @@ final class AlertActionComponent: Component {
             
             transition.setBackgroundColor(view: self.backgroundView, color: component.theme.background)
             transition.setAlpha(view: self.backgroundView, alpha: buttonAlpha)
-            self.backgroundView.layer.cornerRadius = availableSize.height * 0.5
+            self.backgroundView.layer.cornerRadius = 10.0
             
             return CGSize(width: titleSize.width + titlePadding * 2.0, height: availableSize.height)
         }

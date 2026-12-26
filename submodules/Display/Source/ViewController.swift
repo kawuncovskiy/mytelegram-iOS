@@ -313,10 +313,10 @@ public protocol CustomViewControllerNavigationDataSummary: AnyObject {
         // Beside iPhone Duo's status island the bar stays near the top rather than below the island.
         let statusBarHeight: CGFloat = layout.navigationBarStatusBarHeight ?? 0.0
         var defaultNavigationBarHeight: CGFloat
-        if self._presentedInModal && self._hasGlassStyle {
-            defaultNavigationBarHeight = 68.0
+        if self._presentedInModal && layout.orientation == .portrait {
+            defaultNavigationBarHeight = 56.0
         } else {
-            defaultNavigationBarHeight = 60.0
+            defaultNavigationBarHeight = 44.0
         }
         let navigationBarHeight: CGFloat = statusBarHeight + (self.navigationBar?.contentHeight(defaultHeight: defaultNavigationBarHeight) ?? defaultNavigationBarHeight)
 

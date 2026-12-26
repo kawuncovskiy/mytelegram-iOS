@@ -135,8 +135,8 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     private let strings: PresentationStrings
     
     public let micButtonBackgroundView: GlassBackgroundView
-    /// The send capsule's width; 40 unless the host sets its own (the agent composer's is 42).
-    public var sendButtonWidth: CGFloat = 40.0
+    /// Classic 11.13 circular send button width (34pt circle inside 40pt slot).
+    public var sendButtonWidth: CGFloat = 34.0
     /// The mic sits inside a glass container (the agent composer) and draws no circle of its own.
     public var hidesMicBackground = false
     public let micButtonTintMaskView: UIImageView
@@ -249,6 +249,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         // The image is (re)generated in `updateLayout` for the frame's `min(width, height)`, so the capsule's
         // radius is always half its shorter side rather than a baked-in constant.
         self.sendButtonHighlightLayer = TintedGlassHighlightLayer()
+        self.sendButtonHighlightLayer.isHidden = true
         self.sendButtonBackgroundView.layer.addSublayer(self.sendButtonHighlightLayer)
         self.sendButton = HighlightTrackingButtonNode(pointerStyle: nil)
         
@@ -260,9 +261,10 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         self.expandMediaInputButtonIcon = GlassBackgroundView.ContentImageView()
         self.expandMediaInputButtonBackgroundView.contentView.addSubview(self.expandMediaInputButtonIcon)
         self.expandMediaInputButtonBackgroundView.contentView.addSubview(self.expandMediaInputButton)
+        let classicInputControlColor: UIColor = theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
         self.expandMediaInputButtonIcon.image = PresentationResourcesChat.chatInputPanelExpandButtonImage(presentationInterfaceState.theme)
-        self.expandMediaInputButtonIcon.tintColor = theme.chat.inputPanel.panelControlColor
-        self.expandMediaInputButtonIcon.setMonochromaticEffect(tintColor: theme.chat.inputPanel.panelControlColor)
+        self.expandMediaInputButtonIcon.tintColor = classicInputControlColor
+        self.expandMediaInputButtonIcon.setMonochromaticEffect(tintColor: classicInputControlColor)
         
         super.init()
         
@@ -355,8 +357,9 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
 
     public func updateTheme(theme: PresentationTheme, wallpaper: TelegramWallpaper) {
         self.micButton.updateTheme(theme: theme)
-        self.expandMediaInputButtonIcon.tintColor = theme.chat.inputPanel.panelControlColor
-        self.expandMediaInputButtonIcon.setMonochromaticEffect(tintColor: theme.chat.inputPanel.panelControlColor)
+        let classicInputControlColor: UIColor = theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
+        self.expandMediaInputButtonIcon.tintColor = classicInputControlColor
+        self.expandMediaInputButtonIcon.setMonochromaticEffect(tintColor: classicInputControlColor)
     }
     
     private var absoluteRect: (CGRect, CGSize)?
@@ -496,7 +499,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
             })?.withRenderingMode(.alwaysTemplate)
         }
         if let image = self.stopButtonIcon.image {
-            self.stopButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+            self.stopButtonIcon.tintColor = interfaceState.theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
             // This icon carries a scale transform: ChatTextInputPanelNode cross-fades it against the
             // mic button by scaling between 0.001 and 1.0. `frame` is a DERIVED property — UIKit
             // computes it from bounds, position, anchorPoint and transform — so writing it back while
@@ -591,8 +594,8 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         ComponentTransition(transition).setBounds(view: self.sendButtonBackgroundView, bounds: CGRect(origin: CGPoint(), size: sendButtonBackgroundFrame.size))
         transition.updateFrame(layer: self.sendButtonHighlightLayer, frame: CGRect(origin: CGPoint(), size: sendButtonBackgroundFrame.size))
         self.sendButtonHighlightLayer.update(size: sendButtonBackgroundFrame.size, transition: transition)
-        // A disabled button is a flat grey one, with no light on it.
-        transition.updateAlpha(layer: self.sendButtonHighlightLayer, alpha: self.isSendDisabled ? 0.0 : 1.0)
+        // Classic 11.13 flat send circle without glass rim highlight.
+        transition.updateAlpha(layer: self.sendButtonHighlightLayer, alpha: 0.0)
         var sendButtonBackgroundScale: CGFloat = 1.0
         if sendSlowmodeTimerTimestamp != nil, let image = self.sendButtonBackgroundView.image {
             sendButtonBackgroundScale = (image.size.height - slowmodeInset * 2.0) / image.size.height
@@ -693,7 +696,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         
         transition.updateFrame(view: self.expandMediaInputButton, frame: CGRect(origin: CGPoint(), size: size))
         transition.updateFrame(view: self.expandMediaInputButtonBackgroundView, frame: CGRect(origin: CGPoint(), size: size))
-        self.expandMediaInputButtonBackgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, transition: ComponentTransition(transition))
+        self.expandMediaInputButtonBackgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: false, isVisible: false, transition: ComponentTransition(transition))
         if let image = self.expandMediaInputButtonIcon.image {
             let expandIconFrame = CGRect(origin: CGPoint(x: floor((size.width - image.size.width) * 0.5), y: floor((size.height - image.size.height) * 0.5)), size: image.size)
             self.expandMediaInputButtonIcon.center = expandIconFrame.center

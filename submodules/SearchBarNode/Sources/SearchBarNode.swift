@@ -1050,12 +1050,13 @@ public class SearchBarNode: ASDisplayNode, UITextFieldDelegate {
         self.presentationTheme = presentationTheme
         self.preferClearGlass = preferClearGlass
         
-        self.fieldStyle = fieldStyle
+        let resolvedFieldStyle: SearchBarStyle = fieldStyle == .glass ? .modern : fieldStyle
+        self.fieldStyle = resolvedFieldStyle
         self.forceSeparator = forceSeparator
         self.cancelText = cancelText
         self.icon = icon
         
-        self.inlineSearchPlaceholder = SearchBarPlaceholderNode(fieldStyle: .glass, hasOwnGlassContainer: hasOwnGlassContainer)
+        self.inlineSearchPlaceholder = SearchBarPlaceholderNode(fieldStyle: .modern, hasOwnGlassContainer: hasOwnGlassContainer)
                 
         self.backgroundNode = NavigationBackgroundNode(color: theme.background)
         self.backgroundNode.isUserInteractionEnabled = false
@@ -1074,7 +1075,7 @@ public class SearchBarNode: ASDisplayNode, UITextFieldDelegate {
         self.iconNode.displaysAsynchronously = false
         self.iconNode.displayWithoutProcessing = true
         
-        self.textField = SearchBarTextField(theme: theme, style: fieldStyle)
+        self.textField = SearchBarTextField(theme: theme, style: resolvedFieldStyle)
         self.textField.accessibilityTraits = .searchField
         self.textField.autocorrectionType = .no
         self.textField.returnKeyType = .search
@@ -1323,6 +1324,26 @@ public class SearchBarNode: ASDisplayNode, UITextFieldDelegate {
         
         self.inlineSearchPlaceholder.isHidden = true
         
+        switch self.fieldStyle {
+        case .legacy, .modern:
+            let initialTextBackgroundFrame = node.view.convert(node.bounds, to: self.view)
+            let initialBackgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: self.bounds.size.width, height: max(0.0, initialTextBackgroundFrame.maxY + 8.0)))
+            self.backgroundNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: duration)
+            self.backgroundNode.layer.animateFrame(from: initialBackgroundFrame, to: self.backgroundNode.frame, duration: duration, timingFunction: timingFunction)
+            let initialSeparatorFrame = CGRect(origin: CGPoint(x: 0.0, y: max(0.0, initialTextBackgroundFrame.maxY + 8.0)), size: CGSize(width: self.bounds.size.width, height: UIScreenPixel))
+            self.separatorNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: duration)
+            self.separatorNode.layer.animateFrame(from: initialSeparatorFrame, to: self.separatorNode.frame, duration: duration, timingFunction: timingFunction)
+            if !initialTextBackgroundFrame.height.isZero {
+                self.textBackgroundNode.layer.animateFrame(from: initialTextBackgroundFrame, to: self.textBackgroundNode.frame, duration: duration, timingFunction: timingFunction)
+            }
+            let cancelButtonFrame = self.cancelButton.frame
+            self.cancelButton.layer.animatePosition(from: CGPoint(x: self.bounds.size.width + cancelButtonFrame.size.width / 2.0, y: self.textBackgroundNode.frame.midY), to: self.cancelButton.layer.position, duration: duration, timingFunction: timingFunction)
+            node.isHidden = true
+            return
+        case .glass, .inlineNavigation:
+            break
+        }
+        
         let takenSearchPlaceholderContentView = node.takeContents()
         takenSearchPlaceholderContentView.onCancel = { [weak self] in
             guard let self else {
@@ -1425,6 +1446,38 @@ public class SearchBarNode: ASDisplayNode, UITextFieldDelegate {
     
     public func transitionOut(to node: SearchBarPlaceholderNode, transition: ContainedViewLayoutTransition, completion: @escaping () -> Void) {
         self.isAnimatingOut = true
+        
+        if self.takenSearchPlaceholderContentView == nil {
+            let duration: Double = transition.isAnimated ? 0.25 : 0.0
+            let targetTextBackgroundFrame = node.view.convert(node.bounds, to: self.view)
+            node.isHidden = true
+            self.textField.isUserInteractionEnabled = false
+            if duration > 0.0 {
+                self.backgroundNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration, removeOnCompletion: false)
+                self.separatorNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration, removeOnCompletion: false)
+                self.cancelButton.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration, removeOnCompletion: false)
+                self.textField.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration * 0.6, removeOnCompletion: false)
+                self.iconNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration * 0.6, removeOnCompletion: false)
+                if !targetTextBackgroundFrame.height.isZero {
+                    self.textBackgroundNode.layer.animateFrame(from: self.textBackgroundNode.frame, to: targetTextBackgroundFrame, duration: duration, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false, completion: { [weak node, weak self] _ in
+                        node?.isHidden = false
+                        self?.textField.isUserInteractionEnabled = true
+                        completion()
+                    })
+                } else {
+                    self.textBackgroundNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration, removeOnCompletion: false, completion: { [weak node, weak self] _ in
+                        node?.isHidden = false
+                        self?.textField.isUserInteractionEnabled = true
+                        completion()
+                    })
+                }
+            } else {
+                node.isHidden = false
+                self.textField.isUserInteractionEnabled = true
+                completion()
+            }
+            return
+        }
         
         /*let targetTextBackgroundFrame = node.view.convert(node.backgroundView.frame, to: self.view)
         

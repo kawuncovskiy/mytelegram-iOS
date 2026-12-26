@@ -748,8 +748,8 @@ public final class ListActionItemComponent: Component {
             contentHeight += titleSize.height
             contentHeight += contentInsets.bottom
             
-            if case .glass = component.style, contentHeight < 52.0 {
-                contentHeight = 52.0
+            if case .glass = component.style, contentHeight < 44.0 {
+                contentHeight = 44.0
             }
             
             let titleY = floorToScreenPixels((contentHeight - titleSize.height) / 2.0)

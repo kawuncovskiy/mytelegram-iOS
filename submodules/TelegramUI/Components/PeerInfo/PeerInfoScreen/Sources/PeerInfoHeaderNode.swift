@@ -213,6 +213,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     }
     let headerEdgeEffectContainer: UIView
     let headerEdgeEffectView: EdgeEffectView
+    private let classicHeaderBackgroundNode: NavigationBackgroundNode
+    private let classicHeaderSeparatorLayer: SimpleLayer
     var navigationTitle: String?
     let searchContainer: ASDisplayNode
     var searchEdgeEffectView: EdgeEffectView?
@@ -374,12 +376,20 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         self.headerEdgeEffectView = EdgeEffectView()
         self.headerEdgeEffectView.isUserInteractionEnabled = false
+        self.headerEdgeEffectView.isHidden = true
+        
+        self.classicHeaderBackgroundNode = NavigationBackgroundNode(color: .clear, enableBlur: true)
+        self.classicHeaderBackgroundNode.isUserInteractionEnabled = false
+        self.classicHeaderSeparatorLayer = SimpleLayer()
         
         self.headerEdgeEffectContainer = UIView()
         self.headerEdgeEffectContainer.addSubview(self.headerEdgeEffectView)
+        self.headerEdgeEffectContainer.addSubview(self.classicHeaderBackgroundNode.view)
+        self.headerEdgeEffectContainer.layer.addSublayer(self.classicHeaderSeparatorLayer)
         
         self.editingEdgeEffectView = EdgeEffectView()
         self.editingEdgeEffectView.isUserInteractionEnabled = false
+        self.editingEdgeEffectView.isHidden = true
         
         self.animationCache = context.animationCache
         self.animationRenderer = context.animationRenderer
@@ -865,6 +875,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             } else {
                 searchEdgeEffectTransition = .immediate
                 searchEdgeEffectView = EdgeEffectView()
+                searchEdgeEffectView.isHidden = true
                 self.searchEdgeEffectView = searchEdgeEffectView
                 self.searchContainer.view.superview?.insertSubview(searchEdgeEffectView, aboveSubview: self.searchContainer.view)
                 if transition.isAnimated {
@@ -2592,7 +2603,24 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         self.headerEdgeEffectView.update(content: presentationData.theme.list.plainBackgroundColor, blur: true, rect: edgeEffectFrame, edge: .top, edgeSize: edgeEffectHeight, transition: ComponentTransition(transition))
         
-        navigationTransition.updateAlpha(layer: self.headerEdgeEffectView.layer, alpha: state.isEditing ? 0.0 : 1.0)
+        navigationTransition.updateAlpha(layer: self.headerEdgeEffectView.layer, alpha: 0.0)
+        
+        let classicHeaderFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: navigationHeight))
+        self.classicHeaderBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor, transition: transition)
+        transition.updateFrame(node: self.classicHeaderBackgroundNode, frame: classicHeaderFrame)
+        self.classicHeaderBackgroundNode.update(size: classicHeaderFrame.size, transition: transition)
+        self.classicHeaderSeparatorLayer.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor.cgColor
+        transition.updateFrame(layer: self.classicHeaderSeparatorLayer, frame: CGRect(origin: CGPoint(x: 0.0, y: navigationHeight - UIScreenPixel), size: CGSize(width: width, height: UIScreenPixel)))
+        let classicHeaderAlpha: CGFloat
+        if isSearching || isMediaOnly {
+            classicHeaderAlpha = 1.0
+        } else if state.isEditing {
+            classicHeaderAlpha = editingBackgroundAlpha
+        } else {
+            classicHeaderAlpha = max(0.0, min(1.0, titleCollapseFraction))
+        }
+        navigationTransition.updateAlpha(node: self.classicHeaderBackgroundNode, alpha: classicHeaderAlpha)
+        navigationTransition.updateAlpha(layer: self.classicHeaderSeparatorLayer, alpha: classicHeaderAlpha)
         
         if !state.isEditing {
             if !isSettings && !isMyProfile {

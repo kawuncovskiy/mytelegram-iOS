@@ -85,7 +85,8 @@ public final class SearchBarPlaceholderContentView: UIView {
     }
     
     init(fieldStyle: SearchBarStyle, hasOwnGlassContainer: Bool) {
-        self.fieldStyle = fieldStyle
+        let resolvedFieldStyle: SearchBarStyle = fieldStyle == .glass ? .modern : fieldStyle
+        self.fieldStyle = resolvedFieldStyle
         
         self.fillBackgroundColor = UIColor.white
         self.foregroundColor = UIColor(rgb: 0xededed)
@@ -93,7 +94,7 @@ public final class SearchBarPlaceholderContentView: UIView {
         
         self.plainBackgroundView = UIImageView()
         
-        switch fieldStyle {
+        switch resolvedFieldStyle {
         case .legacy, .modern:
             self.glassBackgroundContainerView = nil
             self.glassBackgroundView = nil

@@ -318,26 +318,23 @@ public final class NavigationSearchView: UIView {
     }
 }
 
-/// An unselected item's icon and title: UIKit's `labelColor` (iOS 27's `-[UITabBar _effectiveUnselectedLabelTintColor]`
-/// with the glass's monochromatic treatment), black in light mode and white in dark.
 private func tabBarUnselectedItemColor(theme: PresentationTheme) -> UIColor {
-    return theme.overallDarkAppearance ? .white : .black
+    return theme.rootController.tabBar.iconColor
 }
 
-/// An item's badge as iOS 27's `_UIBarBadgeView` draws it: a 12pt medium white label in a system red capsule that
-/// reaches 2pt above and below it and 4pt to its sides, at least as wide as it is tall.
 private final class TabBarBadgeView: UIView {
     private let label: UILabel
 
     override init(frame: CGRect) {
         self.label = UILabel()
-        self.label.font = Font.medium(12.0)
+        self.label.font = Font.regular(13.0)
         self.label.textColor = .white
 
         super.init(frame: frame)
 
         self.isUserInteractionEnabled = false
         self.layer.cornerCurve = .continuous
+        self.layer.borderWidth = 1.0
         self.addSubview(self.label)
     }
 
@@ -345,18 +342,21 @@ private final class TabBarBadgeView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The badge's size for `text`.
-    func update(text: String, isDark: Bool) -> CGSize {
+    /// Classic Telegram 11.13 tab bar badge (18pt pill, 13pt regular, 1pt stroke, theme colors).
+    func update(text: String, theme: PresentationTheme) -> CGSize {
         self.label.text = text
-        // UIKit's systemRed, resolved for light and dark.
-        self.backgroundColor = isDark ? UIColor(red: 1.0, green: 66.0 / 255.0, blue: 69.0 / 255.0, alpha: 1.0) : UIColor(red: 1.0, green: 56.0 / 255.0, blue: 60.0 / 255.0, alpha: 1.0)
+        self.backgroundColor = theme.rootController.tabBar.badgeBackgroundColor
+        self.label.textColor = theme.rootController.tabBar.badgeTextColor
+        self.layer.borderColor = theme.rootController.tabBar.badgeStrokeColor.cgColor
 
         let labelSize = self.label.sizeThatFits(CGSize(width: 1000.0, height: 1000.0))
         let labelWidth = ceilToScreenPixels(labelSize.width)
         let labelHeight = ceilToScreenPixels(labelSize.height)
-        let size = CGSize(width: max(labelHeight + 2.0 * 2.0, labelWidth + 4.0 * 2.0), height: labelHeight + 2.0 * 2.0)
-        self.label.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - labelWidth) * 0.5), y: 2.0), size: CGSize(width: labelWidth, height: labelHeight))
-        self.layer.cornerRadius = size.height * 0.5
+        let height: CGFloat = 18.0
+        let width: CGFloat = text.count <= 1 ? height : max(height, labelWidth + 11.0)
+        let size = CGSize(width: width, height: height)
+        self.label.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - labelWidth) * 0.5), y: floorToScreenPixels((size.height - labelHeight) * 0.5)), size: CGSize(width: labelWidth, height: labelHeight))
+        self.layer.cornerRadius = height * 0.5
         return size
     }
 }
@@ -903,12 +903,12 @@ public final class TabBarComponent: Component {
             
             self.overrideUserInterfaceStyle = component.theme.overallDarkAppearance ? .dark : .light
 
-            let isClassicDockedBar = isSystemLayout && search?.isActive != true
+            let isClassicDockedBar = component.axis == .horizontal && component.usesSystemLayout && search?.isActive != true
 
             // The search button is as tall as the bar.
             let barHeight: CGFloat
             if isClassicDockedBar {
-                barHeight = 49.0
+                barHeight = component.isCompact ? 34.0 : 49.0
             } else if isSystemLayout {
                 barHeight = tabBarSystemBarThickness
             } else if component.isCompact {
@@ -1263,6 +1263,8 @@ private final class ItemComponent: Component {
         private var setImageListener: Int?
         private var setSelectedImageListener: Int?
         private var setBadgeListener: Int?
+        private var selectionRingView: UIImageView?
+        private var selectionRingColor: UIColor?
 
         override init(frame: CGRect) {
             self.contextContainerView = ContextExtractedContentContainingView()
@@ -1355,8 +1357,9 @@ private final class ItemComponent: Component {
             self.component = component
             self.state = state
 
-            let unselectedColor = tabBarUnselectedItemColor(theme: component.theme)
-            let iconTintColor = (component.isSelected && component.tintSelectedItem && !component.isSearchActive) ? component.theme.rootController.tabBar.selectedTextColor : unselectedColor
+            let unselectedIconColor = tabBarUnselectedItemColor(theme: component.theme)
+            let unselectedTextColor = component.theme.rootController.tabBar.textColor
+            let iconTintColor = (component.isSelected && component.tintSelectedItem && !component.isSearchActive) ? component.theme.rootController.tabBar.selectedIconColor : unselectedIconColor
 
             let title: String
             let badgeValue: String?
@@ -1374,7 +1377,7 @@ private final class ItemComponent: Component {
             // A system item's image icon is centered 20pt below the item's top, as `_UITabButton` centers its
             // image's alignment rect.
             func imageIconY(regular: CGFloat, height: CGFloat) -> CGFloat {
-                return iconY(regular: component.isSystemLayout ? floorToScreenPixels(20.0 - height * 0.5) : regular, height: height)
+                return iconY(regular: regular, height: height)
             }
             // The right edge of the icon's alignment rect, which the badge hangs from. The animated tab icons draw
             // 27pt wide around their canvas's center, and an SF Symbol's alignment rect reaches 3pt past its drawing
@@ -1388,6 +1391,7 @@ private final class ItemComponent: Component {
                 badgeValue = tabBarItem.badgeValue
 
                 if let animationName = tabBarItem.animationName {
+                    self.selectionRingView?.isHidden = true
                     if let imageIcon = self.imageIcon {
                         self.imageIcon = nil
                         imageIcon.view?.removeFromSuperview()
@@ -1414,13 +1418,13 @@ private final class ItemComponent: Component {
                             color: iconTintColor,
                             placeholderColor: nil,
                             startingPosition: .end,
-                            size: CGSize(width: floor(48.0 * animationScale), height: floor(48.0 * animationScale)),
+                            size: CGSize(width: floor(51.0 * animationScale), height: floor(51.0 * animationScale)),
                             loop: false
                         )),
                         environment: {},
-                        containerSize: CGSize(width: floor(48.0 * animationScale), height: floor(48.0 * animationScale))
+                        containerSize: CGSize(width: floor(51.0 * animationScale), height: floor(51.0 * animationScale))
                     )
-                    let iconFrame = CGRect(origin: CGPoint(x: floor((availableSize.width - iconSize.width) * 0.5), y: iconY(regular: -4.0, height: iconSize.height)), size: iconSize).offsetBy(dx: tabBarItem.animationOffset.x, dy: tabBarItem.animationOffset.y)
+                    let iconFrame = CGRect(origin: CGPoint(x: floor((availableSize.width - iconSize.width) * 0.5), y: iconY(regular: -7.0 - UIScreenPixel, height: iconSize.height)), size: iconSize).offsetBy(dx: tabBarItem.animationOffset.x, dy: tabBarItem.animationOffset.y)
                     iconMaxX = iconFrame.midX + animationIconHalfWidth
                     if let animationIconView = animationIcon.view {
                         if animationIconView.superview == nil {
@@ -1471,8 +1475,34 @@ private final class ItemComponent: Component {
                         }
                         iconTransition.setFrame(view: imageIconView, frame: iconFrame)
                     }
+                    if tabBarItem.ringSelection && component.isSelected && !component.isSearchActive {
+                        let ringColor = component.theme.rootController.tabBar.selectedIconColor
+                        let ringView: UIImageView
+                        if let current = self.selectionRingView {
+                            ringView = current
+                        } else {
+                            ringView = UIImageView()
+                            ringView.isUserInteractionEnabled = false
+                            self.selectionRingView = ringView
+                            if let badgeView = self.badge {
+                                self.contextContainerView.contentView.insertSubview(ringView, belowSubview: badgeView)
+                            } else {
+                                self.contextContainerView.contentView.addSubview(ringView)
+                            }
+                        }
+                        if self.selectionRingColor != ringColor || ringView.image == nil {
+                            self.selectionRingColor = ringColor
+                            ringView.image = generateCircleImage(diameter: 29.0, lineWidth: 1.0, color: ringColor)
+                        }
+                        let ringSize = CGSize(width: 29.0, height: 29.0)
+                        iconTransition.setFrame(view: ringView, frame: CGRect(origin: CGPoint(x: floor(iconFrame.midX - ringSize.width * 0.5), y: floor(iconFrame.midY - ringSize.height * 0.5)), size: ringSize))
+                        ringView.isHidden = false
+                    } else if let ringView = self.selectionRingView {
+                        ringView.isHidden = true
+                    }
                 }
             case let .customItem(customItem):
+                self.selectionRingView?.isHidden = true
                 title = customItem.title
                 badgeValue = customItem.badge
 
@@ -1560,18 +1590,17 @@ private final class ItemComponent: Component {
                 }
             }
 
-            // `_UITabBarItemData`'s stacked title: 10pt medium, semibold when selected (its state 2).
-            let titleFont = component.isSelected ? Font.semibold(10.0) : Font.medium(10.0)
+            // Classic Telegram 11.13 tab title: 10pt medium for both selected and unselected.
+            let titleFont = Font.medium(10.0)
             let titleSize = self.title.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: title, font: titleFont, textColor: (component.isSelected && component.tintSelectedItem) ? component.theme.rootController.tabBar.selectedTextColor : unselectedColor))
+                    text: .plain(NSAttributedString(string: title, font: titleFont, textColor: (component.isSelected && component.tintSelectedItem) ? component.theme.rootController.tabBar.selectedTextColor : unselectedTextColor))
                 )),
                 environment: {},
                 containerSize: CGSize(width: availableSize.width, height: 100.0)
             )
-            // A system item's title starts 35pt below its top: 7pt above the bottom of a 54pt item, for a 12pt line.
-            let titleBottomInset: CGFloat = availableSize.height <= 50.0 ? 3.0 : (component.isSystemLayout ? 7.0 : 8.0)
+            let titleBottomInset: CGFloat = availableSize.height <= 50.0 ? 2.0 : (component.isSystemLayout ? 7.0 : 8.0)
             let titleFrame = CGRect(origin: CGPoint(x: floor((availableSize.width - titleSize.width) * 0.5), y: availableSize.height - titleBottomInset - titleSize.height), size: titleSize)
             if let titleView = self.title.view {
                 if titleView.superview == nil {
@@ -1592,8 +1621,7 @@ private final class ItemComponent: Component {
                     self.badge = badge
                     self.contextContainerView.contentView.addSubview(badge)
                 }
-                let badgeSize = badge.update(text: badgeText, isDark: component.theme.overallDarkAppearance)
-                // `_UIBarBadgeView` hangs 5pt into the icon's right edge, 2pt below the item's top.
+                let badgeSize = badge.update(text: badgeText, theme: component.theme)
                 let badgeFrame = CGRect(origin: CGPoint(x: iconMaxX - 5.0, y: 2.0 + badgeOffsetY), size: badgeSize)
                 badgeTransition.setFrame(view: badge, frame: badgeFrame)
                 alphaTransition.setAlpha(view: badge, alpha: component.isSearchActive ? 0.0 : 1.0)

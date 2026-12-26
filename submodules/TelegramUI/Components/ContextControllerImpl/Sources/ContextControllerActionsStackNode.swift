@@ -692,7 +692,7 @@ private final class ContextControllerActionsListSeparatorItemNode: ASDisplayNode
     
     func update(presentationData: PresentationData, constrainedSize: CGSize) -> (minSize: CGSize, apply: (_ size: CGSize, _ transition: ContainedViewLayoutTransition) -> Void) {
         return (minSize: CGSize(width: 0.0, height: 20.0), apply: { size, transition in
-            let sideInset: CGFloat = 18.0
+            let sideInset: CGFloat = 0.0
             self.separatorView.tintColor = presentationData.theme.contextMenu.itemSeparatorColor
             transition.updateFrame(view: self.separatorView, frame: CGRect(origin: CGPoint(x: sideInset, y: floorToScreenPixels((size.height - 1.0) * 0.5)), size: CGSize(width: max(0.0, size.width - sideInset * 2.0), height: 1.0)))
         })
@@ -1013,7 +1013,7 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
             
             var highlightedItemFrame: CGRect?
             
-            let verticalInset: CGFloat = 10.0
+            let verticalInset: CGFloat = 0.0
             
             var itemNodeLayouts: [(minSize: CGSize, apply: (_ size: CGSize, _ transition: ContainedViewLayoutTransition) -> Void)] = []
             var combinedSize = CGSize(width: 0.0, height: 0.0)
@@ -1151,9 +1151,9 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
                     }
                     animateIn = true
                 }
-                let highlightFrame = CGRect(origin: CGPoint(x: 10.0, y: highlightedItemFrame.minY), size: CGSize(width: combinedSize.width - 10.0 * 2.0, height: highlightedItemFrame.height))
+                let highlightFrame = CGRect(origin: CGPoint(x: 0.0, y: highlightedItemFrame.minY), size: CGSize(width: combinedSize.width, height: highlightedItemFrame.height))
                 highlightTransition.setFrame(view: self.highlightedItemBackgroundView, frame: highlightFrame)
-                highlightTransition.setCornerRadius(layer: self.highlightedItemBackgroundView.layer, cornerRadius: min(20.0, highlightFrame.height * 0.5))
+                highlightTransition.setCornerRadius(layer: self.highlightedItemBackgroundView.layer, cornerRadius: 0.0)
                 if animateIn {
                     var alphaTransition = transition
                     if transition.isAnimated {
@@ -1610,7 +1610,7 @@ public final class ContextControllerActionsStackNodeImpl: ASDisplayNode, Context
             transition.setBounds(view: self.contentContainer, bounds: CGRect(origin: CGPoint(), size: size))
             self.backgroundContainer.nativeBlurRadius = glassBlurRadius
             self.contentContainer.nativeBlurRadius = glassBlurRadius
-            self.contentContainer.update(size: size, cornerRadius: min(30.0, size.height * 0.5), isDark: presentationData.theme.overallDarkAppearance, tintColor: GlassBackgroundView.TintColor(kind: usesClearGlass ? .custom(style: .clear, color: .clear) : .panel), transition: transition)
+            self.contentContainer.update(size: size, cornerRadius: min(14.0, size.height * 0.5), isDark: presentationData.theme.overallDarkAppearance, tintColor: GlassBackgroundView.TintColor(kind: usesClearGlass ? .custom(style: .clear, color: .clear) : .panel), transition: transition)
         }
     }
     

@@ -236,7 +236,7 @@ final class NavigationButtonComponent: Component {
                 if title == "___done" {
                     iconSource = .bundle("Navigation/Done")
                 } else {
-                    textString = NSAttributedString(string: title, font: isBold ? Font.bold(17.0) : Font.medium(17.0), textColor: color)
+                    textString = NSAttributedString(string: title, font: isBold ? Font.bold(17.0) : Font.regular(17.0), textColor: color)
                 }
             case .more:
                 isMore = true
@@ -265,8 +265,8 @@ final class NavigationButtonComponent: Component {
 
                 textView.attributedText = textString
                 let textSize = textView.updateLayout(availableSize)
-                let textInset: CGFloat = 12.0
-                size.width = max(44.0, textSize.width + textInset * 2.0)
+                let textInset: CGFloat = 4.0
+                size.width = max(32.0, textSize.width + textInset * 2.0)
 
                 textView.frame = CGRect(origin: CGPoint(x: floor((size.width - textSize.width) / 2.0), y: floor((availableSize.height - textSize.height) / 2.0)), size: textSize)
             } else if let textView = self.textView {

@@ -205,8 +205,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     public let textPlaceholderNode: ImmediateTextNodeWithEntities
     
     let glassBackgroundContainer: GlassBackgroundContainerView
-    private let classicPanelBackgroundNode: NavigationBackgroundNode
-    private let classicPanelSeparatorLayer: SimpleLayer
     
     public var textLockIconNode: ASImageNode?
     public var contextPlaceholderNode: TextNode?
@@ -807,9 +805,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         self.glassBackgroundContainer = GlassBackgroundContainerView()
         self.glassBackgroundContainer.listsShownContentForAccessibility = true
-        self.classicPanelBackgroundNode = NavigationBackgroundNode(color: presentationInterfaceState.theme.chat.inputPanel.panelBackgroundColor, enableBlur: true)
-        self.classicPanelBackgroundNode.isUserInteractionEnabled = false
-        self.classicPanelSeparatorLayer = SimpleLayer()
         
         self.textInputContainerBackgroundView = GlassBackgroundView(frame: CGRect())
         self.textInputContainerBackgroundView.listsShownContentForAccessibility = true
@@ -858,7 +853,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.menuButtonIconNode.customColor = presentationInterfaceState.theme.chat.inputPanel.actionControlForegroundColor
         self.menuButtonTextNode = ImmediateTextNode()
         
-        self.startButton = SolidRoundedButtonNode(title: presentationInterfaceState.strings.Bot_Start, theme: SolidRoundedButtonTheme(theme: presentationInterfaceState.theme), glass: true, glassInset: true, height: 50.0, cornerRadius: 50.0 * 0.5, isShimmering: true)
+        self.startButton = SolidRoundedButtonNode(title: presentationInterfaceState.strings.Bot_Start, theme: SolidRoundedButtonTheme(theme: presentationInterfaceState.theme), glass: false, glassInset: false, height: 50.0, cornerRadius: 11.0, isShimmering: true)
         self.startButton.progressType = .embedded
         self.startButton.isHidden = true
         
@@ -908,8 +903,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         super.init()
         
-        self.view.addSubview(self.classicPanelBackgroundNode.view)
-        self.view.layer.addSublayer(self.classicPanelSeparatorLayer)
         self.view.addSubview(self.glassBackgroundContainer)
         
         self.slowModeButton.requestUpdate = { [weak self] in
@@ -2042,13 +2035,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.validLayout = (width, leftInset, rightInset, bottomInset, additionalSideInsets, maxHeight, maxOverlayHeight, metrics, isSecondary, isMediaInputExpanded, deviceMetrics)
         
         let defaultGlassTintColor: GlassBackgroundView.TintColor
-        let defaultGlassTintWithInnerColor: GlassBackgroundView.TintColor
         if case .clear = interfaceState.preferredGlassType {
             defaultGlassTintColor = .init(kind: .clear)
-            defaultGlassTintWithInnerColor = .init(kind: .clear, innerColor: interfaceState.theme.list.itemCheckColors.fillColor)
         } else {
             defaultGlassTintColor = .init(kind: .panel)
-            defaultGlassTintWithInnerColor = .init(kind: .panel, innerColor: interfaceState.theme.list.itemCheckColors.fillColor)
         }
         
         var leftInset = leftInset
@@ -2500,22 +2490,23 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 }
                 
                 self.theme = interfaceState.theme
+                let classicInputControlColor: UIColor = interfaceState.theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
                 
                 if let customLeftAction = self.customLeftAction {
                     switch customLeftAction {
                     case .empty, .toggleExpanded, .settings:
                         self.attachmentButtonIcon.image = nil
-                        self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                        self.attachmentButtonIcon.tintColor = classicInputControlColor
                     }
                 } else if interfaceState.interfaceState.mediaDraftState != nil {
                     self.attachmentButtonIcon.image = UIImage(bundleImageName: "Chat/Context Menu/Delete")?.withRenderingMode(.alwaysTemplate)
-                    self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                    self.attachmentButtonIcon.tintColor = classicInputControlColor
                 } else if isEditingMedia {
                     self.attachmentButtonIcon.image = PresentationResourcesChat.chatInputPanelEditAttachmentButtonImage(interfaceState.theme)
-                    self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                    self.attachmentButtonIcon.tintColor = classicInputControlColor
                 } else {
                     self.attachmentButtonIcon.image = PresentationResourcesChat.chatInputPanelAttachmentButtonImage(interfaceState.theme)
-                    self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                    self.attachmentButtonIcon.tintColor = classicInputControlColor
                 }
                
                 self.sendActionButtons.updateTheme(theme: interfaceState.theme, wallpaper: interfaceState.chatWallpaper)
@@ -2548,21 +2539,22 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                             self.animateAttachmentIconReplacement(previousImage: previousAttachmentImage)
                         }
                     }
+                    let classicInputControlColor: UIColor = interfaceState.theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
                     if let customLeftAction = self.customLeftAction {
                         switch customLeftAction {
                         case .empty, .toggleExpanded, .settings:
                             self.attachmentButtonIcon.image = nil
-                            self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                            self.attachmentButtonIcon.tintColor = classicInputControlColor
                         }
                     } else if interfaceState.interfaceState.mediaDraftState != nil {
                         self.attachmentButtonIcon.image = UIImage(bundleImageName: "Chat/Context Menu/Delete")?.withRenderingMode(.alwaysTemplate)
-                        self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                        self.attachmentButtonIcon.tintColor = classicInputControlColor
                     } else if isEditingMedia {
                         self.attachmentButtonIcon.image = PresentationResourcesChat.chatInputPanelEditAttachmentButtonImage(interfaceState.theme)
-                        self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                        self.attachmentButtonIcon.tintColor = classicInputControlColor
                     } else {
                         self.attachmentButtonIcon.image = PresentationResourcesChat.chatInputPanelAttachmentButtonImage(interfaceState.theme)
-                        self.attachmentButtonIcon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+                        self.attachmentButtonIcon.tintColor = classicInputControlColor
                     }
                 }
             }
@@ -3094,9 +3086,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         
         let menuButtonFrame = CGRect(x: leftInset + 8.0, y: menuButtonOriginY, width: menuButtonExpanded ? menuButtonWidth : menuCollapsedButtonWidth, height: menuButtonHeight)
+        self.menuButton.backgroundColor = interfaceState.theme.chat.inputPanel.actionControlFillColor
+        self.menuButton.cornerRadius = menuButtonFrame.height * 0.5
         transition.updateFrameAsPositionAndBounds(node: self.menuButton, frame: menuButtonFrame)
         transition.updateFrame(view: self.menuButtonBackgroundView, frame: CGRect(origin: CGPoint(), size: menuButtonFrame.size))
-        self.menuButtonBackgroundView.update(size: menuButtonFrame.size, cornerRadius: menuButtonFrame.height * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintWithInnerColor, transition: ComponentTransition(transition))
+        self.menuButtonBackgroundView.update(size: menuButtonFrame.size, cornerRadius: menuButtonFrame.height * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isVisible: false, transition: ComponentTransition(transition))
         transition.updateFrame(node: self.menuButtonClippingNode, frame: CGRect(origin: CGPoint(x: 19.0, y: 0.0), size: CGSize(width: menuButtonWidth - 19.0, height: menuButtonFrame.height)))
         var menuButtonTitleTransition = transition
         if buttonTitleUpdated {
@@ -3749,16 +3743,18 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // send button at its trailing end) moves on that curve, and would be cut off by a shape lagging behind.
         let textInputContainerBackgroundTransition = chatInputDictationComponentTransition(transition)
         let isTextInputGlassInteractive = !(isAgentLayout && self.isAgentMenuActive)
+        let textInputCornerRadius: CGFloat = (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5)
         let classicInputTintColor = GlassBackgroundView.TintColor(kind: .custom(style: .default, color: interfaceState.theme.chat.inputPanel.inputBackgroundColor))
-        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5), isDark: interfaceState.theme.overallDarkAppearance, tintColor: classicInputTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
+        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: textInputCornerRadius, isDark: interfaceState.theme.overallDarkAppearance, tintColor: classicInputTintColor, isInteractive: isTextInputGlassInteractive, isVisible: false, transition: textInputContainerBackgroundTransition)
         if isTextInputGlassInteractive != self.isTextInputGlassInteractive {
             self.isTextInputGlassInteractive = isTextInputGlassInteractive
-            // UIKit's stretch (`_UIFlexInteraction`) follows neither change of the effect on an effect view: it stays
-            // after the effect turns non-interactive, and does not come back when it turns interactive again. A new
-            // effect view, made with the effect as it now is, has it or not.
             self.textInputContainerBackgroundView.renewNativeView()
         }
         
+        self.textInputBackgroundNode.backgroundColor = interfaceState.theme.chat.inputPanel.inputBackgroundColor
+        self.textInputBackgroundNode.layer.borderWidth = UIScreenPixel
+        self.textInputBackgroundNode.layer.borderColor = interfaceState.theme.chat.inputPanel.inputStrokeColor.cgColor
+        transition.updateCornerRadius(node: self.textInputBackgroundNode, cornerRadius: textInputCornerRadius)
         transition.updateFrame(layer: self.textInputBackgroundNode.layer, frame: textInputContainerBackgroundFrame)
         transition.updateAlpha(node: self.textInputBackgroundNode, alpha: audioRecordingItemsAlpha)
         
@@ -4269,7 +4265,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         let attachmentButtonFrame = CGRect(origin: CGPoint(x: attachmentButtonX, y: textInputFrame.maxY - attachmentPillHeight), size: CGSize(width: 40.0, height: attachmentPillHeight))
         attachmentButtonX += 40.0 + 6.0
         // On the very curve its frame moves on (a custom spring stays that spring), as the field's glass.
-        self.attachmentButtonBackground.update(size: attachmentButtonFrame.size, cornerRadius: 40.0 * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: false, isVisible: isAIButtonVisible, transition: chatInputDictationComponentTransition(transition))
+        self.attachmentButtonBackground.update(size: attachmentButtonFrame.size, cornerRadius: 40.0 * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: false, isVisible: false, transition: chatInputDictationComponentTransition(transition))
 
         transition.updateFrame(layer: self.attachmentButtonBackground.layer, frame: attachmentButtonFrame)
         // + tap target + disabled overlay + icon are pinned to the BOTTOM 40x40 slot of the capsule.
@@ -4305,7 +4301,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 self.attachmentButtonBackground.contentView.addSubview(aiButton.icon)
                 self.attachmentButtonBackground.contentView.addSubview(aiButton.button)
             }
-            aiButton.icon.tintColor = interfaceState.theme.chat.inputPanel.panelControlColor
+            aiButton.icon.tintColor = interfaceState.theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
             let aiSlot = CGRect(origin: CGPoint(), size: CGSize(width: 40.0, height: 40.0))
             transition.updateFrame(view: aiButton.button, frame: aiSlot)
             if let image = aiButton.icon.image {
@@ -4645,13 +4641,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 self.heightDependentExpandButtonAlpha = 0.0
             }
         }
-
-        let classicPanelFrame = CGRect(x: 0.0, y: -6.0, width: width, height: contentHeight + 6.0 + max(bottomInset, 64.0))
-        self.classicPanelBackgroundNode.updateColor(color: interfaceState.theme.chat.inputPanel.panelBackgroundColor, transition: transition)
-        transition.updateFrame(node: self.classicPanelBackgroundNode, frame: classicPanelFrame)
-        self.classicPanelBackgroundNode.update(size: classicPanelFrame.size, transition: transition)
-        self.classicPanelSeparatorLayer.backgroundColor = interfaceState.theme.chat.inputPanel.panelSeparatorColor.cgColor
-        transition.updateFrame(layer: self.classicPanelSeparatorLayer, frame: CGRect(x: 0.0, y: classicPanelFrame.minY, width: width, height: UIScreenPixel))
 
         let containerFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: contentHeight + 64.0))
         transition.updateFrame(view: self.glassBackgroundContainer, frame: containerFrame)

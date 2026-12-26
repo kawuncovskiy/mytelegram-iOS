@@ -192,31 +192,14 @@ func navigationBarCapsuleCornerRadius(_ buttons: [NavigationBarComponent.Button]
 /// The glass of a capsule or circle with `tint`, as the old glass bar drew it: a generic one takes the theme's glass
 /// tint when it has one.
 func navigationBarGlassTintColor(_ tint: NavigationBarComponent.Button.Tint, theme: NavigationBarTheme) -> GlassBackgroundView.TintColor {
-    switch tint {
-    case .generic:
-        if let glassTintColor = theme.glassTintColor {
-            return .init(kind: .custom(style: theme.glassStyle == .clear ? .clear : .default, color: glassTintColor))
-        }
-        if theme.glassStyle == .clear {
-            return .init(kind: .clear)
-        }
-        return .init(kind: .custom(style: .default, color: .clear))
-    case .accent:
-        return .init(kind: .custom(style: theme.glassStyle == .clear ? .clear : .default, color: theme.accentButtonColor))
-    case .accentDisabled:
-        return .init(kind: .custom(style: theme.glassStyle == .clear ? .clear : .default, color: theme.accentDisabledButtonColor))
-    }
+    let _ = tint
+    let _ = theme
+    return .init(kind: .custom(style: .default, color: .clear))
 }
 
-/// A button's content color. Accent buttons draw on their accent capsule in the accent foreground color; a disabled
-/// text button takes the disabled color while images keep theirs, as the old bar drew them.
 func navigationButtonContentColor(theme: NavigationBarTheme, tint: NavigationBarComponent.Button.Tint, isEnabled: Bool, isText: Bool) -> UIColor {
-    switch tint {
-    case .generic:
-        return (isText && !isEnabled) ? theme.disabledButtonColor : theme.buttonColor
-    case .accent, .accentDisabled:
-        return (isText && !isEnabled) ? theme.accentForegroundColor.withMultipliedAlpha(0.5) : theme.accentForegroundColor
-    }
+    let _ = tint
+    return (isText && !isEnabled) ? theme.disabledButtonColor : theme.buttonColor
 }
 
 /// The width a centered title may take: the row narrowed symmetrically to clear the wider side's buttons.

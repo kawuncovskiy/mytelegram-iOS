@@ -118,17 +118,20 @@ public final class ItemListControllerSegmentedTitleView: UIView, NavigationBarTi
                 layout: .fit
             )),
             environment: {},
-            containerSize: CGSize(width: availableWidth, height: 44.0)
+            containerSize: CGSize(width: availableWidth, height: 32.0)
         )
         
         let size = containerSize ?? tabSelectorSize
         let tabSelectorFrame = CGRect(origin: CGPoint(x: floor((size.width - tabSelectorSize.width) / 2.0), y: floor((size.height - tabSelectorSize.height) / 2.0)), size: tabSelectorSize)
         
+        self.backgroundContainer.backgroundColor = self.theme.rootController.navigationBar.segmentedBackgroundColor
+        self.backgroundContainer.layer.cornerRadius = 9.0
+        self.backgroundContainer.clipsToBounds = true
         transition.setFrame(view: self.backgroundContainer, frame: tabSelectorFrame)
         self.backgroundContainer.update(size: tabSelectorFrame.size, isDark: self.theme.overallDarkAppearance, transition: transition)
         
         transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(), size: tabSelectorFrame.size))
-        self.backgroundView.update(size: tabSelectorFrame.size, cornerRadius: tabSelectorFrame.height * 0.5, isDark: theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: transition)
+        self.backgroundView.update(size: tabSelectorFrame.size, cornerRadius: 9.0, isDark: theme.overallDarkAppearance, tintColor: .init(kind: .panel), isVisible: false, transition: transition)
         
         if let tabSelectorView = self.tabSelector.view as? HorizontalTabsComponent.View {
             if tabSelectorView.superview == nil {

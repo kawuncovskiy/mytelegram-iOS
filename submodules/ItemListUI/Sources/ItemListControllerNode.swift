@@ -260,7 +260,7 @@ open class ItemListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var emptyStateItem: ItemListControllerEmptyStateItem?
     private var emptyStateNode: ItemListControllerEmptyStateItemNode?
     
-    private var toolbar: ComponentView<Empty>?
+    private var toolbarNode: ToolbarNode?
     
     private var searchItem: ItemListControllerSearch?
     private var searchNode: ItemListControllerSearchNode?
@@ -828,168 +828,63 @@ open class ItemListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             self.listNodeContainer.insertSubnode(self.leftOverlayNode, aboveSubnode: self.listNode)
         }
 
-        if let toolbarData = self.toolbarItem, let theme = self.theme {
-            var panelsBottomInset: CGFloat = layout.insets(options: []).bottom
-            if layout.metrics.widthClass == .regular, let inputHeight = layout.inputHeight, inputHeight != 0.0 {
-                panelsBottomInset = inputHeight + 8.0
-            }
-            if panelsBottomInset == 0.0 {
-                panelsBottomInset = 8.0
+        if let toolbarItem = self.toolbarItem {
+            let tabBarHeight: CGFloat
+            let bottomInset: CGFloat = insets.bottom
+            if !layout.safeInsets.left.isZero {
+                tabBarHeight = 34.0 + bottomInset
+                insets.bottom += 34.0
             } else {
-                panelsBottomInset = max(panelsBottomInset, 8.0)
+                tabBarHeight = 49.0 + bottomInset
+                insets.bottom += 49.0
             }
             
-            let sideInset: CGFloat = 20.0
-            let toolbarHeight = 44.0
-            let toolbarMinY = layout.size.height - panelsBottomInset - toolbarHeight
-            // iPhone Duo: the toolbar runs into a side strip where no corner block reaches its band.
-            let stripInsets = self.bottomPanelStripInsets(layout: layout, bandMinY: toolbarMinY, bandMaxY: toolbarMinY + toolbarHeight)
-            let toolbarFrame = CGRect(origin: CGPoint(x: sideInset + stripInsets.left, y: toolbarMinY), size: CGSize(width: layout.size.width - sideInset * 2.0 - stripInsets.left - stripInsets.right, height: toolbarHeight))
+            let toolbarFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - tabBarHeight), size: CGSize(width: layout.size.width, height: tabBarHeight))
             
-            let toolbar: ComponentView<Empty>
-            var toolbarTransition = ComponentTransition(transition)
-            if let current = self.toolbar {
-                toolbar = current
-            } else {
-                toolbar = ComponentView()
-                self.toolbar = toolbar
-                toolbarTransition = .immediate
-            }
-            
-            let _ = toolbar.update(
-                transition: toolbarTransition,
-                component: AnyComponent(GlassControlPanelComponent(
-                    theme: theme,
-                    leftItem: toolbarData.toolbar.leftAction.flatMap { value in
-                        return GlassControlPanelComponent.Item(
-                            items: [GlassControlGroupComponent.Item(
-                                id: "left_" + value.title,
-                                content: .text(value.title),
-                                action: value.isEnabled ? { [weak self] in
-                                    guard let self, let toolbarData = self.toolbarItem else {
-                                        return
-                                    }
-                                    toolbarData.actions[0].action()
-                                } : nil
-                            )],
-                            background: .panel
-                        )
-                    },
-                    centralItem: toolbarData.toolbar.middleAction.flatMap { value in
-                        return GlassControlPanelComponent.Item(
-                            items: [GlassControlGroupComponent.Item(
-                                id: "right_" + value.title,
-                                content: .text(value.title),
-                                action: value.isEnabled ? { [weak self] in
-                                    guard let self, let toolbarData = self.toolbarItem else {
-                                        return
-                                    }
-                                    if toolbarData.actions.count == 1 {
-                                        toolbarData.actions[0].action()
-                                    } else if toolbarData.actions.count == 3 {
-                                        toolbarData.actions[1].action()
-                                    }
-                                } : nil
-                            )],
-                            background: .panel
-                        )
-                    },
-                    rightItem: toolbarData.toolbar.rightAction.flatMap { value in
-                        return GlassControlPanelComponent.Item(
-                            items: [GlassControlGroupComponent.Item(
-                                id: "right_" + value.title,
-                                content: .text(value.title),
-                                action: value.isEnabled ? { [weak self] in
-                                    guard let self, let toolbarData = self.toolbarItem else {
-                                        return
-                                    }
-                                    if toolbarData.actions.count == 2 {
-                                        toolbarData.actions[1].action()
-                                    } else if toolbarData.actions.count == 3 {
-                                        toolbarData.actions[2].action()
-                                    }
-                                } : nil
-                            )],
-                            background: .panel
-                        )
-                    },
-                    centerAlignmentIfPossible: true
-                )),
-                environment: {},
-                containerSize: toolbarFrame.size
-            )
-            
-            if let toolbarView = toolbar.view {
-                if toolbarView.superview == nil {
-                    self.view.addSubview(toolbarView)
-                    toolbarView.alpha = 0.0
+            if let toolbarNode = self.toolbarNode {
+                if let theme = self.theme {
+                    toolbarNode.updateTheme(ToolbarTheme(rootControllerTheme: theme))
                 }
-                toolbarTransition.setFrame(view: toolbarView, frame: toolbarFrame)
-                ComponentTransition(transition).setAlpha(view: toolbarView, alpha: 1.0)
+                transition.updateFrame(node: toolbarNode, frame: toolbarFrame)
+                toolbarNode.updateLayout(size: toolbarFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, additionalSideInsets: layout.additionalInsets, bottomInset: layout.intrinsicInsets.bottom, toolbar: toolbarItem.toolbar, transition: transition)
+            } else if let theme = self.theme {
+                let toolbarNode = ToolbarNode(theme: ToolbarTheme(rootControllerTheme: theme), displaySeparator: true)
+                toolbarNode.frame = toolbarFrame
+                toolbarNode.updateLayout(size: toolbarFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, additionalSideInsets: layout.additionalInsets, bottomInset: layout.intrinsicInsets.bottom, toolbar: toolbarItem.toolbar, transition: .immediate)
+                self.addSubnode(toolbarNode)
+                self.toolbarNode = toolbarNode
+                if case let .animated(duration, curve) = transition {
+                    toolbarNode.layer.animatePosition(from: CGPoint(x: 0.0, y: toolbarFrame.height), to: CGPoint(), duration: duration, mediaTimingFunction: curve.mediaTimingFunction, additive: true)
+                }
             }
-        } else if let toolbar = self.toolbar {
-            self.toolbar = nil
-            if let toolbarView = toolbar.view {
-                ComponentTransition(transition).setAlpha(view: toolbarView, alpha: 0.0, completion: { [weak toolbarView] _ in
-                    toolbarView?.removeFromSuperview()
+                
+            self.toolbarNode?.left = {
+                toolbarItem.actions[0].action()
+            }
+            self.toolbarNode?.right = {
+                if toolbarItem.actions.count == 2 {
+                    toolbarItem.actions[1].action()
+                } else if toolbarItem.actions.count == 3 {
+                    toolbarItem.actions[2].action()
+                }
+            }
+            self.toolbarNode?.middle = {
+                if toolbarItem.actions.count == 1 {
+                    toolbarItem.actions[0].action()
+                } else if toolbarItem.actions.count == 3 {
+                    toolbarItem.actions[1].action()
+                }
+            }
+        } else if let toolbarNode = self.toolbarNode {
+            self.toolbarNode = nil
+            if case let .animated(duration, curve) = transition {
+                toolbarNode.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: toolbarNode.frame.size.height), duration: duration, mediaTimingFunction: curve.mediaTimingFunction, removeOnCompletion: false, additive: true, completion: { [weak toolbarNode] _ in
+                    toolbarNode?.removeFromSupernode()
                 })
+            } else {
+                toolbarNode.removeFromSupernode()
             }
         }
-        
-//        if let toolbarItem = self.toolbarItem {
-//            var tabBarHeight: CGFloat
-//            let bottomInset: CGFloat = insets.bottom
-//            if !layout.safeInsets.left.isZero {
-//                tabBarHeight = 34.0 + bottomInset
-//                insets.bottom += 34.0
-//            } else {
-//                tabBarHeight = 49.0 + bottomInset
-//                insets.bottom += 49.0
-//            }
-//            
-//            let toolbarFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - tabBarHeight), size: CGSize(width: layout.size.width, height: tabBarHeight))
-//            
-//            if let toolbarNode = self.toolbarNode {
-//                transition.updateFrame(node: toolbarNode, frame: toolbarFrame)
-//                toolbarNode.updateLayout(size: toolbarFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, additionalSideInsets: layout.additionalInsets, bottomInset: layout.intrinsicInsets.bottom, toolbar: toolbarItem.toolbar, transition: transition)
-//            } else if let theme = self.theme {
-//                let toolbarNode = ToolbarNode(theme: ToolbarTheme(rootControllerTheme: theme), displaySeparator: true)
-//                toolbarNode.frame = toolbarFrame
-//                toolbarNode.updateLayout(size: toolbarFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, additionalSideInsets: layout.additionalInsets, bottomInset: layout.intrinsicInsets.bottom, toolbar: toolbarItem.toolbar, transition: .immediate)
-//                self.addSubnode(toolbarNode)
-//                self.toolbarNode = toolbarNode
-//                if case let .animated(duration, curve) = transition {
-//                    toolbarNode.layer.animatePosition(from: CGPoint(x: 0.0, y: toolbarFrame.height), to: CGPoint(), duration: duration, mediaTimingFunction: curve.mediaTimingFunction, additive: true)
-//                }
-//            }
-//                
-//            self.toolbarNode?.left = {
-//                toolbarItem.actions[0].action()
-//            }
-//            self.toolbarNode?.right = {
-//                if toolbarItem.actions.count == 2 {
-//                    toolbarItem.actions[1].action()
-//                } else if toolbarItem.actions.count == 3 {
-//                    toolbarItem.actions[2].action()
-//                }
-//            }
-//            self.toolbarNode?.middle = {
-//                if toolbarItem.actions.count == 1 {
-//                    toolbarItem.actions[0].action()
-//                } else if toolbarItem.actions.count == 3 {
-//                    toolbarItem.actions[1].action()
-//                }
-//            }
-//        } else if let toolbarNode = self.toolbarNode {
-//            self.toolbarNode = nil
-//            if case let .animated(duration, curve) = transition {
-//                toolbarNode.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: toolbarNode.frame.size.height), duration: duration, mediaTimingFunction: curve.mediaTimingFunction, removeOnCompletion: false, additive: true, completion: { [weak toolbarNode] _ in
-//                    toolbarNode?.removeFromSupernode()
-//                })
-//            } else {
-//                toolbarNode.removeFromSupernode()
-//            }
-//        }
     
         if let headerItemNode = self.headerItemNode {
             let headerHeight = headerItemNode.updateLayout(layout: layout, transition: transition)

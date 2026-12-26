@@ -484,7 +484,8 @@ public final class ChatTextInputMediaRecordingButton: TGModernConversationInputM
                 animationName = "anim_micToVideo"
         }
 
-        let animationTintColor = self.useDarkTheme ? .white : self.theme.chat.inputPanel.panelControlColor
+        let classicControlColor: UIColor = self.theme.overallDarkAppearance ? UIColor(rgb: 0x808080) : UIColor(rgb: 0x858e99)
+        let animationTintColor = self.useDarkTheme ? .white : classicControlColor
         let _ = self.animationView.update(
             transition: .immediate,
             component: AnyComponent(LottieComponent(

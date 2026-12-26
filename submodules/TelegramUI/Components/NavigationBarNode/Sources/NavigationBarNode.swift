@@ -36,7 +36,7 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
     }
 
     /// The row band `NavigationBarImpl` centered its items in; the 44pt row sits in its middle.
-    private static let nominalHeight: CGFloat = 60.0
+    private static let nominalHeight: CGFloat = 44.0
 
     private var presentationData: NavigationBarPresentationData
     private var validLayout: Layout?
@@ -149,7 +149,7 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
 
         self.edgeEffectViewImpl = EdgeEffectView()
         self.edgeEffectViewImpl.isUserInteractionEnabled = false
-        let initialBgColor = (presentationData.theme.edgeEffectColor ?? (presentationData.theme.overallDarkAppearance ? UIColor(rgb: 0x1c1c1e) : UIColor(rgb: 0xf7f7f7))).withAlphaComponent(0.92)
+        let initialBgColor = presentationData.theme.edgeEffectColor ?? (presentationData.theme.overallDarkAppearance ? UIColor(rgb: 0x1d1d1d, alpha: 0.9) : UIColor(rgb: 0xf2f2f2, alpha: 0.9))
         self.classicBackgroundNode = NavigationBackgroundNode(color: initialBgColor, enableBlur: true)
         self.classicBackgroundNode.isUserInteractionEnabled = false
         self.classicSeparatorLayer = SimpleLayer()
@@ -421,7 +421,7 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         transition.updateFrame(node: self.contentNodeHost, frame: contentFrame)
 
         let theme = self.presentationData.theme
-        let contentVerticalOrigin = layout.additionalTopHeight + 2.0
+        let contentVerticalOrigin = layout.additionalTopHeight
 
         let backgroundFrame = CGRect(origin: CGPoint(), size: CGSize(width: size.width, height: size.height + layout.additionalBackgroundHeight))
 
@@ -440,15 +440,15 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         } else {
             self.classicBackgroundNode.isHidden = false
             self.classicSeparatorLayer.isHidden = false
-            let classicColor = (theme.edgeEffectColor ?? (theme.overallDarkAppearance ? UIColor(rgb: 0x1c1c1e) : UIColor(rgb: 0xf7f7f7))).withAlphaComponent(0.92)
+            let classicColor = theme.edgeEffectColor ?? (theme.overallDarkAppearance ? UIColor(rgb: 0x1d1d1d, alpha: 0.9) : UIColor(rgb: 0xf2f2f2, alpha: 0.9))
             self.classicBackgroundNode.updateColor(color: classicColor, transition: transition)
             transition.updateFrame(node: self.classicBackgroundNode, frame: backgroundFrame)
             self.classicBackgroundNode.update(size: backgroundFrame.size, transition: transition)
-            self.classicSeparatorLayer.backgroundColor = (theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.14) : UIColor(white: 0.0, alpha: 0.14)).cgColor
+            self.classicSeparatorLayer.backgroundColor = (theme.overallDarkAppearance ? UIColor(rgb: 0x545458, alpha: 0.55) : UIColor(rgb: 0xc8c7cc)).cgColor
             transition.updateFrame(layer: self.classicSeparatorLayer, frame: CGRect(x: 0.0, y: backgroundFrame.maxY - UIScreenPixel, width: backgroundFrame.width, height: UIScreenPixel))
         }
 
-        let rowFrame = CGRect(x: 0.0, y: contentVerticalOrigin + floor((NavigationBarNode.nominalHeight - 44.0) * 0.5), width: size.width, height: 44.0)
+        let rowFrame = CGRect(x: 0.0, y: contentVerticalOrigin + floor((layout.defaultHeight - 44.0) * 0.5), width: size.width, height: 44.0)
         #if targetEnvironment(macCatalyst)
         let placesLeadingButtonsOnRight = true
         let windowControlsInset = catalystWindowControlsInset(in: self.view, rowTop: rowFrame.minY)
@@ -511,8 +511,8 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
             component: AnyComponent(NavigationBarComponent(
                 theme: theme,
                 strings: self.presentationData.strings,
-                leftInset: layout.leftInset + 16.0,
-                rightInset: layout.rightInset + 16.0,
+                leftInset: layout.leftInset + 8.0,
+                rightInset: layout.rightInset + 12.0,
                 trailingButtonsInset: self.trailingButtonsInset,
                 placesLeadingButtonsOnRight: placesLeadingButtonsOnRight,
                 windowControlsInset: windowControlsInset,
@@ -561,7 +561,7 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
             return
         }
         let size = layout.size
-        let nominalHeight = NavigationBarNode.nominalHeight
+        let nominalHeight = layout.defaultHeight
 
         var leftTitleInset: CGFloat = layout.leftInset
         var rightTitleInset: CGFloat = layout.rightInset
