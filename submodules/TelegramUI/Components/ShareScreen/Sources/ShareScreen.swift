@@ -343,7 +343,13 @@ public final class ShareScreen: ViewControllerComponentContainer {
         }
         self.subject = subject
         self.mediaParameters = mediaParameters
-        self.segmentedValues = segmentedValues.flatMap { $0.isEmpty ? nil : $0 }
+        let resolvedSegmentedValues: [ShareScreenSegmentedValue]?
+        if let segmentedValues, !segmentedValues.isEmpty {
+            resolvedSegmentedValues = segmentedValues
+        } else {
+            resolvedSegmentedValues = nil
+        }
+        self.segmentedValues = resolvedSegmentedValues
         self.collectibleItemInfo = collectibleItemInfo
         self.forcedActionTitle = forcedActionTitle
         self.shareStory = shareStory
@@ -365,7 +371,13 @@ public final class ShareScreen: ViewControllerComponentContainer {
             contentReady.set(.single(true))
         }
         self.caption = NSAttributedString(string: presetText ?? "")
-        super.init(context: context, component: ShareScreenComponent(model: self.model, sender: self.sender, externalShare: externalShare, initialCaption: self.caption, hasStory: shareStory != nil, animateOut: self.animateOut), navigationBarAppearance: .none, statusBarStyle: .ignore, theme: forceTheme.map { .custom($0) } ?? .default, updatedPresentationData: updatedPresentationData)
+        let resolvedTheme: ViewControllerComponentContainer.Theme
+        if let forceTheme {
+            resolvedTheme = .custom(forceTheme)
+        } else {
+            resolvedTheme = .default
+        }
+        super.init(context: context, component: ShareScreenComponent(model: self.model, sender: self.sender, externalShare: externalShare, initialCaption: self.caption, hasStory: shareStory != nil, animateOut: self.animateOut), navigationBarAppearance: .none, statusBarStyle: .ignore, theme: resolvedTheme, updatedPresentationData: updatedPresentationData)
         self.navigationPresentation = .flatModal
         self.configureSender()
         if let externalConfiguration {
