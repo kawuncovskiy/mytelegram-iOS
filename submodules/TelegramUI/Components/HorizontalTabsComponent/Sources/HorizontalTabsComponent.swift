@@ -414,6 +414,7 @@ public final class HorizontalTabsComponent: Component {
         private let lensView: LiquidLensView
         private let scrollView: ScrollView
         private let selectedScrollView: UIView
+        private let selectionLineLayer = SimpleLayer()
         private var itemViews: [Tab.Id: ItemView] = [:]
         
         private var ignoreScrolling: Bool = false
@@ -473,6 +474,11 @@ public final class HorizontalTabsComponent: Component {
             self.accessibilityTraits = .tabBar
             
             self.addSubview(self.lensView)
+            self.layer.addSublayer(self.selectionLineLayer)
+            self.selectionLineLayer.cornerRadius = 2.0
+            if #available(iOS 11.0, *) {
+                self.selectionLineLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+            }
             
             self.lensView.contentView.addSubview(self.scrollView)
             self.lensView.selectedContentView.addSubview(self.selectedScrollView)
@@ -811,16 +817,22 @@ public final class HorizontalTabsComponent: Component {
             guard let component = self.component, let layoutData = self.layoutData else {
                 return
             }
-            var isLifted = self.temporaryLiftTimer != nil
-            if !component.liftWhileSwitching || layoutData.isSelectionHidden {
-                isLifted = false
-            }
-            if #available(iOS 26.0, *) {
-            } else {
-                isLifted = false
-            }
             let lensSize = layoutData.lensSize
-            self.lensView.update(size: lensSize, selectionOrigin: CGPoint(x:  -self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 0.0), selectionSize: CGSize(width: layoutData.selectedItemFrame.width, height: lensSize.height), inset: 0.0, liftedInset: 6.0, isDark: component.theme.overallDarkAppearance, isLifted: isLifted, isCollapsed: layoutData.isSelectionHidden, transition: transition)
+            let selectedOriginX = -self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX
+            self.lensView.update(size: lensSize, cornerRadius: 0.0, selectionOrigin: CGPoint(x: selectedOriginX, y: 0.0), selectionSize: CGSize(width: layoutData.selectedItemFrame.width, height: lensSize.height), inset: 0.0, liftedInset: 0.0, isDark: component.theme.overallDarkAppearance, isLifted: false, isCollapsed: layoutData.isSelectionHidden, transition: transition)
+            
+            self.selectionLineLayer.backgroundColor = component.theme.list.itemAccentColor.cgColor
+            let lineInset: CGFloat = 12.0
+            let lineWidth = max(0.0, layoutData.selectedItemFrame.width - lineInset * 2.0)
+            let lineHeight: CGFloat = 3.5
+            let lineFrame = CGRect(
+                x: lensInset + selectedOriginX + lineInset,
+                y: layoutData.size.height - lineHeight,
+                width: lineWidth,
+                height: lineHeight
+            )
+            transition.setFrame(layer: self.selectionLineLayer, frame: lineFrame)
+            transition.setAlpha(layer: self.selectionLineLayer, alpha: (layoutData.isSelectionHidden || lineWidth <= 0.0) ? 0.0 : 1.0)
             
             transition.setPosition(view: self.selectedScrollView, position: CGRect(origin: CGPoint(), size: lensSize).center)
             transition.setBounds(view: self.selectedScrollView, bounds: CGRect(origin: CGPoint(x: self.scrollView.contentOffset.x, y: 0.0), size: lensSize))
@@ -844,22 +856,8 @@ public final class HorizontalTabsComponent: Component {
             
             if self.component?.selectedTab != component.selectedTab {
                 self.tabSwitchFraction = 0.0
-                if !self.isDraggingTabs {
-                    self.temporaryLiftTimer?.invalidate()
-                    self.temporaryLiftTimer = nil
-                    
-                    if !transition.animation.isImmediate && self.didTapOnAnItem {
-                        self.temporaryLiftTimer = Foundation.Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false, block: { [weak self] _ in
-                            guard let self else {
-                                return
-                            }
-                            self.temporaryLiftTimer = nil
-                            if !self.isUpdating {
-                                self.state?.updated(transition: .easeInOut(duration: 0.2), isLocal: true)
-                            }
-                        })
-                    }
-                }
+                self.temporaryLiftTimer?.invalidate()
+                self.temporaryLiftTimer = nil
                 shouldFocusOnSelectedTab = true
             }
             
@@ -1127,12 +1125,12 @@ public final class HorizontalTabsComponent: Component {
                 transition.setBounds(view: self.scrollView, bounds: scrollViewBounds)
             }
             
-            self.scrollView.layer.cornerRadius = lensSize.height * 0.5
-            self.selectedScrollView.layer.cornerRadius = lensSize.height * 0.5
+            self.scrollView.layer.cornerRadius = 0.0
+            self.selectedScrollView.layer.cornerRadius = 0.0
             
             transition.setFrame(view: self.lensView, frame: CGRect(origin: CGPoint(x: lensInset, y: lensInset), size: lensSize))
             self.lensView.clipsToBounds = true
-            self.lensView.layer.cornerRadius = lensSize.height * 0.5
+            self.lensView.layer.cornerRadius = 0.0
             self.ignoreScrolling = false
             
             self.updateScrolling(transition: transition)
@@ -1347,10 +1345,11 @@ private final class ItemComponent: Component {
                     return nil
                 }).attributedText()
                 
+                let titleTextColor = component.isSelected ? component.theme.list.itemAccentColor : component.theme.list.itemSecondaryTextColor
                 let titleString = NSMutableAttributedString(attributedString: rawAttributedString)
                 titleString.addAttributes([
                     .font: font,
-                    .foregroundColor: component.theme.chat.inputPanel.panelControlColor
+                    .foregroundColor: titleTextColor
                 ], range: NSRange(location: 0, length: titleString.length))
                 
                 titleContentSize = titleContent.update(
@@ -1359,10 +1358,10 @@ private final class ItemComponent: Component {
                         context: component.context,
                         animationCache: component.context?.animationCache,
                         animationRenderer: component.context?.animationRenderer,
-                        placeholderColor: component.theme.chat.inputPanel.panelControlColor.withMultipliedAlpha(0.1),
+                        placeholderColor: titleTextColor.withMultipliedAlpha(0.1),
                         text: .plain(titleString),
                         displaysAsynchronously: false,
-                        tintColors: component.tintsTitles ? [component.theme.chat.inputPanel.panelControlColor] : nil
+                        tintColors: component.tintsTitles ? [titleTextColor] : nil
                     )),
                     environment: {},
                     containerSize: CGSize(width: 300.0, height: 100.0)

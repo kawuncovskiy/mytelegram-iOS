@@ -53,14 +53,7 @@ public final class WarpView: UIView {
         
         self.clippingView.clipsToBounds = true
         self.addSubview(self.clippingView)
-        self.addSubview(self.warpMaskContainer)
-        
-        for _ in 0 ..< 8 {
-            if let warpView = WarpPartView(contentView: self.contentView) {
-                self.warpViews.append(warpView)
-                self.warpMaskContainer.addSubview(warpView)
-            }
-        }
+        self.warpMaskContainer.isHidden = true
     }
     
     required init?(coder: NSCoder) {
@@ -68,68 +61,15 @@ public final class WarpView: UIView {
     }
     
     public func update(size: CGSize, topInset: CGFloat, bottomInset: CGFloat = 0.0, warpHeight: CGFloat, transition: ComponentTransition) {
+        let _ = warpHeight
         transition.setFrame(view: self.contentView, frame: CGRect(origin: CGPoint(), size: size))
         
         let visibleHeight = size.height - bottomInset
-        let allItemsHeight = warpHeight * 0.5
-        for i in 0 ..< self.warpViews.count {
-            let itemHeight = warpHeight / CGFloat(self.warpViews.count)
-            let itemFraction = CGFloat(i + 1) / CGFloat(self.warpViews.count)
-            let _ = itemHeight
-            
-            let da = CGFloat.pi * 0.5 / CGFloat(self.warpViews.count)
-            let alpha = CGFloat.pi * 0.5 - itemFraction * CGFloat.pi * 0.5
-            let endPoint = CGPoint(x: cos(alpha), y: sin(alpha))
-            let prevAngle = alpha + da
-            let prevPt = CGPoint(x: cos(prevAngle), y: sin(prevAngle))
-            var angle: CGFloat
-            angle = -atan2(endPoint.y - prevPt.y, endPoint.x - prevPt.x)
-            
-            let itemLengthVector = CGPoint(x: endPoint.x - prevPt.x, y: endPoint.y - prevPt.y)
-            let itemLength = sqrt(itemLengthVector.x * itemLengthVector.x + itemLengthVector.y * itemLengthVector.y) * warpHeight * 0.5
-            let _ = itemLength
-            
-            var transform: CATransform3D
-            transform = CATransform3DIdentity
-            transform.m34 = 1.0 / 240.0
-            
-            transform = CATransform3DTranslate(transform, 0.0, prevPt.x * allItemsHeight, (1.0 - prevPt.y) * allItemsHeight)
-            transform = CATransform3DRotate(transform, angle, 1.0, 0.0, 0.0)
-            
-            let positionY = visibleHeight - allItemsHeight + 4.0 + CGFloat(i) * itemLength
-            let rect = CGRect(origin: CGPoint(x: 0.0, y: positionY), size: CGSize(width: size.width, height: itemLength))
-            transition.setPosition(view: self.warpViews[i], position: CGPoint(x: rect.midX, y: 4.0))
-            transition.setBounds(view: self.warpViews[i], bounds: CGRect(origin: CGPoint(), size: CGSize(width: size.width, height: itemLength)))
-            transition.setTransform(view: self.warpViews[i], transform: transform)
-            self.warpViews[i].update(containerSize: size, rect: rect, transition: transition)
-        }
-        
         let clippingTopInset: CGFloat = topInset
-        let frame = CGRect(origin: CGPoint(x: 0.0, y: clippingTopInset), size: CGSize(width: size.width, height: -clippingTopInset + visibleHeight - 21.0))
+        let frame = CGRect(origin: CGPoint(x: 0.0, y: clippingTopInset), size: CGSize(width: size.width, height: max(0.0, visibleHeight - clippingTopInset)))
         transition.setPosition(view: self.clippingView, position: frame.center)
         transition.setBounds(view: self.clippingView, bounds: CGRect(origin: CGPoint(x: 0.0, y: clippingTopInset), size: frame.size))
         self.clippingView.clipsToBounds = true
-        
-        transition.setFrame(view: self.warpMaskContainer, frame: CGRect(origin: CGPoint(x: 0.0, y: visibleHeight - allItemsHeight), size: CGSize(width: size.width, height: allItemsHeight)))
-        
-        var locations: [NSNumber] = []
-        var colors: [CGColor] = []
-        let numStops = 6
-        for i in 0 ..< numStops {
-            let step = CGFloat(i) / CGFloat(numStops - 1)
-            locations.append(step as NSNumber)
-            colors.append(UIColor.black.withAlphaComponent(1.0 - step * step).cgColor)
-        }
-        
-        let gradientHeight: CGFloat = 6.0
-        self.warpMaskGradientLayer.startPoint = CGPoint(x: 0.0, y: (allItemsHeight - gradientHeight) / allItemsHeight)
-        self.warpMaskGradientLayer.endPoint = CGPoint(x: 0.0, y: 1.0)
-        
-        self.warpMaskGradientLayer.locations = locations
-        self.warpMaskGradientLayer.colors = colors
-        self.warpMaskGradientLayer.type = .axial
-        
-        transition.setFrame(layer: self.warpMaskGradientLayer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: allItemsHeight)))
     }
     
     public override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {

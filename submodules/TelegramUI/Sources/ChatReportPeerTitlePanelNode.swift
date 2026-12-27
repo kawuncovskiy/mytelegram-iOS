@@ -441,14 +441,14 @@ final class ChatReportPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
                     }
                 }
                 view.setTitle(button.title(strings: interfaceState.strings), for: [])
-                view.titleLabel?.font = Font.regular(17.0)
+                view.titleLabel?.font = Font.regular(16.0)
                 switch button {
                 case .block, .reportSpam, .reportUserSpam, .reportBotInviteSpam:
                     view.setTitleColor(interfaceState.theme.chat.inputPanel.panelControlDestructiveColor, for: [])
                     view.setTitleColor(interfaceState.theme.chat.inputPanel.panelControlDestructiveColor.withAlphaComponent(0.7), for: [.highlighted])
                 default:
-                    view.setTitleColor(interfaceState.theme.chat.inputPanel.panelControlColor, for: [])
-                    view.setTitleColor(interfaceState.theme.chat.inputPanel.panelControlColor.withAlphaComponent(0.7), for: [.highlighted])
+                    view.setTitleColor(interfaceState.theme.rootController.navigationBar.accentTextColor, for: [])
+                    view.setTitleColor(interfaceState.theme.rootController.navigationBar.accentTextColor.withAlphaComponent(0.7), for: [.highlighted])
                 }
                 view.addTarget(self, action: #selector(self.buttonPressed(_:)), for: [.touchUpInside])
                 self.view.addSubview(view)

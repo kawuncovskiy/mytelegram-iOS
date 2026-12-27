@@ -242,7 +242,7 @@ final class ChatHistoryNavigationButtons: ASDisplayNode {
     }
     
     func updateLayout(transition: ContainedViewLayoutTransition) -> CGSize {
-        let buttonSize = CGSize(width: 40.0, height: 40.0)
+        let buttonSize = CGSize(width: 38.0, height: 38.0)
         let completeSize = CGSize(width: buttonSize.width, height: buttonSize.height * 2.0 + 8.0)
         var upOffset: CGFloat = 0.0
         var mentionsOffset: CGFloat = 0.0

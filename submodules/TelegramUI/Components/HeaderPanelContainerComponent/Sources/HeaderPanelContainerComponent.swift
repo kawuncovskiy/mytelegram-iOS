@@ -2,8 +2,8 @@ import Foundation
 import UIKit
 import Display
 import ComponentFlow
+import ComponentDisplayAdapters
 import TelegramPresentationData
-import GlassBackgroundComponent
 
 public protocol HeaderPanelContainerChildView: UIView {
     func setOverlayContainerView(overlayContainerView: UIView)
@@ -82,8 +82,8 @@ public final class HeaderPanelContainerComponent: Component {
     }
     
     public final class View: UIView {
-        private let backgroundContainer: GlassBackgroundContainerView
-        private let backgroundView: GlassBackgroundView
+        private let backgroundNode: NavigationBackgroundNode
+        private let bottomSeparatorLayer: SimpleLayer
         private let contentContainer: UIView
         
         private var tabsView: ComponentView<Empty>?
@@ -101,17 +101,16 @@ public final class HeaderPanelContainerComponent: Component {
         }
         
         override init(frame: CGRect) {
-            self.backgroundContainer = GlassBackgroundContainerView()
-            self.backgroundView = GlassBackgroundView()
+            self.backgroundNode = NavigationBackgroundNode(color: .clear, enableBlur: true)
+            self.bottomSeparatorLayer = SimpleLayer()
             self.contentContainer = UIView()
             self.contentContainer.clipsToBounds = true
             
             super.init(frame: frame)
             
-            self.backgroundContainer.contentView.addSubview(self.backgroundView)
-            self.addSubview(self.backgroundContainer)
-            
-            self.backgroundView.contentView.addSubview(self.contentContainer)
+            self.addSubview(self.backgroundNode.view)
+            self.addSubview(self.contentContainer)
+            self.layer.addSublayer(self.bottomSeparatorLayer)
         }
         
         required public init?(coder: NSCoder) {
@@ -127,7 +126,7 @@ public final class HeaderPanelContainerComponent: Component {
             self.component = component
             self.state = state
             
-            let sideInset: CGFloat = 16.0
+            let sideInset: CGFloat = 0.0
             
             var size = CGSize(width: availableSize.width, height: 0.0)
             
@@ -154,7 +153,7 @@ public final class HeaderPanelContainerComponent: Component {
                     if tabsComponentView.superview == nil {
                         self.contentContainer.addSubview(tabsComponentView)
                         if let tabsComponentView = tabsComponentView as? HeaderPanelContainerChildView {
-                            tabsComponentView.setOverlayContainerView(overlayContainerView: self.backgroundContainer.contentView)
+                            tabsComponentView.setOverlayContainerView(overlayContainerView: self)
                         }
                         transition.animateAlpha(view: tabsComponentView, from: 0.0, to: 1.0)
                     }
@@ -245,33 +244,21 @@ public final class HeaderPanelContainerComponent: Component {
                 self.panelViews.removeValue(forKey: key)
             }
             
-            let backgroundSize = CGSize(width: size.width, height: max(40.0, size.height))
+            let hasContent = component.tabs != nil || !component.panels.isEmpty
+            let backgroundFrame = CGRect(origin: CGPoint(), size: size)
+            let bgTransition = transition.containedViewLayoutTransition
             
-            transition.setFrame(view: self.backgroundContainer, frame: CGRect(origin: CGPoint(), size: backgroundSize).insetBy(dx: -32.0, dy: -32.0))
-            self.backgroundContainer.update(size: CGSize(width: backgroundSize.width + 32.0 * 2.0, height: backgroundSize.height + 32.0 * 2.0), isDark: component.theme.overallDarkAppearance, transition: transition)
+            self.backgroundNode.updateColor(color: component.theme.rootController.navigationBar.blurredBackgroundColor, transition: bgTransition)
+            bgTransition.updateFrame(node: self.backgroundNode, frame: backgroundFrame)
+            self.backgroundNode.update(size: backgroundFrame.size, cornerRadius: 0.0, transition: bgTransition)
+            transition.setAlpha(view: self.backgroundNode.view, alpha: hasContent ? 1.0 : 0.0)
             
-            let backgroundFrame = CGRect(origin: CGPoint(x: 32.0 + sideInset, y: 32.0), size: CGSize(width: size.width - sideInset * 2.0, height: backgroundSize.height))
+            self.bottomSeparatorLayer.backgroundColor = component.theme.rootController.navigationBar.separatorColor.cgColor
+            transition.setFrame(layer: self.bottomSeparatorLayer, frame: CGRect(x: 0.0, y: max(0.0, backgroundFrame.height - UIScreenPixel), width: backgroundFrame.width, height: UIScreenPixel))
+            transition.setAlpha(layer: self.bottomSeparatorLayer, alpha: hasContent ? 1.0 : 0.0)
             
-            var panelCount = 0
-            if component.tabs != nil {
-                panelCount += 1
-            }
-            panelCount += component.panels.count
-            var cornerRadius: CGFloat = 0.0
-            if panelCount == 1 && backgroundFrame.height <= 50.0 {
-                cornerRadius = backgroundFrame.height * 0.5
-            } else {
-                cornerRadius = 20.0
-            }
-            
-            transition.setFrame(view: self.backgroundView, frame: backgroundFrame)
-            self.backgroundView.update(size: backgroundFrame.size, cornerRadius: cornerRadius, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: true, transition: transition)
-            
-            transition.setAlpha(view: self.backgroundContainer, alpha: (component.tabs != nil || !component.panels.isEmpty) ? 1.0 : 0.0)
-            
-            transition.setFrame(view: self.contentContainer, frame: CGRect(origin: CGPoint(), size: backgroundFrame.size))
-            
-            transition.setCornerRadius(layer: self.contentContainer.layer, cornerRadius: min(cornerRadius, backgroundFrame.height * 0.5))
+            transition.setFrame(view: self.contentContainer, frame: backgroundFrame)
+            transition.setCornerRadius(layer: self.contentContainer.layer, cornerRadius: 0.0)
             
             return size
         }

@@ -651,7 +651,13 @@ public class GlassBackgroundView: UIView {
     /// The shape the legacy shadow image was drawn for (the clamped radii for a custom one).
     private var shadowImageShape: Shape?
 
-    public static var useCustomGlassImpl: Bool = true
+    public static var useCustomGlassImpl: Bool = true {
+        didSet {
+            if !self.useCustomGlassImpl {
+                self.useCustomGlassImpl = true
+            }
+        }
+    }
 
     /// The backdrop luminance native glass sees (`EffectSettingsContainerView`'s limits, applied to every luma UIKit
     /// reports by the `backdropLayer:didChangeLuma:` override in UIKitRuntimeUtils): the whole range on the theme's
@@ -930,7 +936,7 @@ public class GlassBackgroundView: UIView {
                         shadowView.image = Self.generateLegacyShadowImage(cornerRadii: cornerRadii, shadowInset: shadowInset)
                     }
                 }
-                transition.setAlpha(view: shadowView, alpha: effectiveVisible ? 1.0 : 0.0)
+                transition.setAlpha(view: shadowView, alpha: 0.0)
             }
             
             if let foregroundView = self.foregroundView {
@@ -970,7 +976,7 @@ public class GlassBackgroundView: UIView {
                     if #available(iOS 26.0, *) {
                         var glassEffect: UIGlassEffect?
                         
-                        if isVisible {
+                        if effectiveVisible {
                             let nativeTint = tintColor.nativeEffect(isDark: isDark)
                             let glassEffectValue = UIGlassEffect(style: nativeTint.isClear ? .clear : .regular)
                             glassEffectValue.tintColor = nativeTint.color
@@ -1323,61 +1329,17 @@ private func legacyResizableImageMetrics(cornerRadii: GlassBackgroundView.Corner
 
 public extension GlassBackgroundView {
     static func generateLegacyShadowImage(cornerRadius: CGFloat, shadowInset: CGFloat = 32.0, shadowIntensity: CGFloat = 0.025, shadowBlur: CGFloat = 8.0) -> UIImage? {
-        let shadowInnerInset: CGFloat = 0.5
-        let diameter = max(1.0, cornerRadius * 2.0)
-        let size = CGSize(width: shadowInset * 2.0 + diameter, height: shadowInset * 2.0 + diameter)
-        
-        return generateImage(size, rotatedContext: { size, context in
-            context.clear(CGRect(origin: CGPoint(), size: size))
-            
-            let shadowRect = CGRect(
-                origin: CGPoint(x: shadowInset + shadowInnerInset, y: shadowInset + shadowInnerInset),
-                size: CGSize(
-                    width: size.width - shadowInset * 2.0 - shadowInnerInset * 2.0,
-                    height: size.height - shadowInset * 2.0 - shadowInnerInset * 2.0
-                )
-            )
-            
-            context.setFillColor(UIColor.black.cgColor)
-            context.setShadow(offset: CGSize(width: 0.0, height: 1.0), blur: shadowBlur, color: UIColor(white: 0.0, alpha: shadowIntensity).cgColor)
-            context.fillEllipse(in: shadowRect)
-            
-            context.setFillColor(UIColor.clear.cgColor)
-            context.setBlendMode(.copy)
-            context.fillEllipse(in: shadowRect)
-        })?.stretchableImage(
-            withLeftCapWidth: Int(shadowInset + cornerRadius),
-            topCapHeight: Int(shadowInset + cornerRadius)
-        )
+        let _ = (cornerRadius, shadowInset, shadowIntensity, shadowBlur)
+        return nil
     }
 
     static func generateLegacyShadowImage(cornerRadii: CornerRadii, shadowInset: CGFloat = 32.0, shadowIntensity: CGFloat = 0.025, shadowBlur: CGFloat = 8.0) -> UIImage? {
-        let shadowInnerInset: CGFloat = 0.5
-        let metrics = legacyResizableImageMetrics(cornerRadii: cornerRadii, inset: shadowInset)
-
-        return generateImage(metrics.imageSize, rotatedContext: { _, context in
-            context.clear(CGRect(origin: CGPoint(), size: metrics.imageSize))
-
-            let shadowRect = metrics.innerRect.insetBy(dx: shadowInnerInset, dy: shadowInnerInset)
-            let shadowPath = GlassBackgroundView.generateRoundedRectPath(rect: shadowRect, cornerRadii: cornerRadii)
-
-            context.setFillColor(UIColor.black.cgColor)
-            context.setShadow(offset: CGSize(width: 0.0, height: 1.0), blur: shadowBlur, color: UIColor(white: 0.0, alpha: shadowIntensity).cgColor)
-            context.addPath(shadowPath)
-            context.fillPath()
-
-            context.setFillColor(UIColor.clear.cgColor)
-            context.setBlendMode(.copy)
-            context.addPath(shadowPath)
-            context.fillPath()
-        })?.stretchableImage(
-            withLeftCapWidth: metrics.leftCapWidth,
-            topCapHeight: metrics.topCapHeight
-        )
+        let _ = (cornerRadii, shadowInset, shadowIntensity, shadowBlur)
+        return nil
     }
     
     static func generateLegacyGlassImage(size: CGSize, inset: CGFloat, borderWidthFactor: CGFloat = 1.0, isDark: Bool, fillColor: UIColor) -> UIImage {
-        let _ = borderWidthFactor
+        let _ = (borderWidthFactor, isDark)
         var size = size
         if size == .zero {
             size = CGSize(width: 2.0, height: 2.0)
@@ -1392,19 +1354,11 @@ public extension GlassBackgroundView {
             let ellipseRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset)
             context.setFillColor(fillColor.cgColor)
             context.fillEllipse(in: ellipseRect)
-            
-            if fillColor.alpha > 0.01 {
-                let lineWidth: CGFloat = UIScreenPixel
-                let strokeColor = UIColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.12 : 0.08)
-                context.setStrokeColor(strokeColor.cgColor)
-                context.setLineWidth(lineWidth)
-                context.strokeEllipse(in: ellipseRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-            }
         }.stretchableImage(withLeftCapWidth: Int(size.width * 0.5), topCapHeight: Int(size.height * 0.5))
     }
     
     static func generateLegacyGlassImage(cornerRadii: CornerRadii, inset: CGFloat, borderWidthFactor: CGFloat = 1.0, isDark: Bool, fillColor: UIColor) -> UIImage {
-        let _ = borderWidthFactor
+        let _ = (borderWidthFactor, isDark)
         let metrics = legacyResizableImageMetrics(cornerRadii: cornerRadii, inset: inset)
         let size = metrics.imageSize
         let innerRect = metrics.innerRect
@@ -1416,19 +1370,11 @@ public extension GlassBackgroundView {
             context.setFillColor(fillColor.cgColor)
             context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect, cornerRadii: cornerRadii))
             context.fillPath()
-
-            if fillColor.alpha > 0.01 {
-                let lineWidth: CGFloat = UIScreenPixel
-                let strokeColor = UIColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.12 : 0.08)
-                context.setLineWidth(lineWidth)
-                context.setStrokeColor(strokeColor.cgColor)
-                context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect.insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadii: cornerRadii.insetBy(lineWidth * 0.5)))
-                context.strokePath()
-            }
         }.stretchableImage(withLeftCapWidth: metrics.leftCapWidth, topCapHeight: metrics.topCapHeight)
     }
 
     static func generateForegroundImage(size: CGSize, isDark: Bool, fillColor: UIColor) -> UIImage {
+        let _ = isDark
         var size = size
         if size == .zero {
             size = CGSize(width: 1.0, height: 1.0)
@@ -1436,75 +1382,8 @@ public extension GlassBackgroundView {
         
         return generateImage(size, rotatedContext: { size, context in
             context.clear(CGRect(origin: CGPoint(), size: size))
-            
-            let maxColor = UIColor(white: 1.0, alpha: isDark ? 0.2 : 0.9)
-            let minColor = UIColor(white: 1.0, alpha: 0.0)
-            
             context.setFillColor(fillColor.cgColor)
             context.fillEllipse(in: CGRect(origin: CGPoint(), size: size))
-            
-            let lineWidth: CGFloat = isDark ? 0.33 : 0.66
-            
-            context.saveGState()
-            
-            let darkShadeColor = UIColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.0 : 0.035)
-            let lightShadeColor = UIColor(white: isDark ? 0.0 : 1.0, alpha: isDark ? 0.0 : 0.035)
-            let innerShadowBlur: CGFloat = 24.0
-            
-            context.resetClip()
-            context.addEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-            context.clip()
-            context.addRect(CGRect(origin: CGPoint(), size: size).insetBy(dx: -100.0, dy: -100.0))
-            context.addEllipse(in: CGRect(origin: CGPoint(), size: size))
-            context.setFillColor(UIColor.black.cgColor)
-            context.setShadow(offset: CGSize(width: 10.0, height: -10.0), blur: innerShadowBlur, color: darkShadeColor.cgColor)
-            context.fillPath(using: .evenOdd)
-            
-            context.resetClip()
-            context.addEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-            context.clip()
-            context.addRect(CGRect(origin: CGPoint(), size: size).insetBy(dx: -100.0, dy: -100.0))
-            context.addEllipse(in: CGRect(origin: CGPoint(), size: size))
-            context.setFillColor(UIColor.black.cgColor)
-            context.setShadow(offset: CGSize(width: -10.0, height: 10.0), blur: innerShadowBlur, color: lightShadeColor.cgColor)
-            context.fillPath(using: .evenOdd)
-            
-            context.restoreGState()
-            
-            context.setLineWidth(lineWidth)
-            
-            context.addRect(CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width * 0.5, height: size.height)))
-            context.clip()
-            context.addEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-            context.replacePathWithStrokedPath()
-            context.clip()
-            
-            do {
-                var locations: [CGFloat] = [0.0, 0.5, 0.5 + 0.2, 1.0 - 0.1, 1.0]
-                let colors: [CGColor] = [maxColor.cgColor, maxColor.cgColor, minColor.cgColor, minColor.cgColor, maxColor.cgColor]
-                
-                let colorSpace = CGColorSpaceCreateDeviceRGB()
-                let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: &locations)!
-                
-                context.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: 0.0), end: CGPoint(x: 0.0, y: size.height), options: CGGradientDrawingOptions())
-            }
-            
-            context.resetClip()
-            context.addRect(CGRect(origin: CGPoint(x: size.width - size.width * 0.5, y: 0.0), size: CGSize(width: size.width * 0.5, height: size.height)))
-            context.clip()
-            context.addEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-            context.replacePathWithStrokedPath()
-            context.clip()
-            
-            do {
-                var locations: [CGFloat] = [0.0, 0.1, 0.5 - 0.2, 0.5, 1.0]
-                let colors: [CGColor] = [maxColor.cgColor, minColor.cgColor, minColor.cgColor, maxColor.cgColor, maxColor.cgColor]
-                
-                let colorSpace = CGColorSpaceCreateDeviceRGB()
-                let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: &locations)!
-                
-                context.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: 0.0), end: CGPoint(x: 0.0, y: size.height), options: CGGradientDrawingOptions())
-            }
         })!.stretchableImage(withLeftCapWidth: Int(size.width * 0.5), topCapHeight: Int(size.height * 0.5))
     }
 }
@@ -1822,54 +1701,15 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
                     completion?(completed)
                 })
                 
-                if case let .curve(duration, curve) = mappedTransition.animation, case .spring = curve, let previousState, case let .extracted(_, previousCornerRadius, previousExtractedState) = previousState, case .animatedOut = previousExtractedState {
-                    self.glassView.update(
-                        size: size,
-                        cornerRadius: previousCornerRadius,
-                        isDark: normalParams.isDark,
-                        tintColor: normalParams.tintColor,
-                        isInteractive: normalParams.isInteractive,
-                        isVisible: normalParams.isVisible,
-                        transition: mappedTransition
-                    )
-                    let firstPartDuration: Double = 0.35
-                    self.glassView.update(
-                        size: size,
-                        cornerRadius: min(size.width, size.height) * 0.5,
-                        isDark: normalParams.isDark,
-                        tintColor: normalParams.tintColor,
-                        isInteractive: normalParams.isInteractive,
-                        isVisible: normalParams.isVisible,
-                        transition: .easeInOut(duration: duration * firstPartDuration)
-                    )
-                    DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + UIView.animationDurationFactor() * duration * firstPartDuration, execute: { [weak self] in
-                        guard let self, let normalParams = self.normalParams else {
-                            return
-                        }
-                        guard case let .extracted(newSize, newCornerRadius, newExtractionState) = self.state, newSize == size, newCornerRadius == cornerRadius, newExtractionState == extractionState else {
-                            return
-                        }
-                        self.glassView.update(
-                            size: size,
-                            cornerRadius: cornerRadius,
-                            isDark: normalParams.isDark,
-                            tintColor: normalParams.tintColor,
-                            isInteractive: normalParams.isInteractive,
-                            isVisible: normalParams.isVisible,
-                            transition: .spring(duration: duration * (1.0 - firstPartDuration))
-                        )
-                    })
-                } else {
-                    self.glassView.update(
-                        size: size,
-                        cornerRadius: cornerRadius,
-                        isDark: normalParams.isDark,
-                        tintColor: normalParams.tintColor,
-                        isInteractive: normalParams.isInteractive,
-                        isVisible: normalParams.isVisible,
-                        transition: mappedTransition
-                    )
-                }
+                self.glassView.update(
+                    size: size,
+                    cornerRadius: cornerRadius,
+                    isDark: normalParams.isDark,
+                    tintColor: normalParams.tintColor,
+                    isInteractive: false,
+                    isVisible: normalParams.isVisible,
+                    transition: mappedTransition
+                )
             }
         }
     }

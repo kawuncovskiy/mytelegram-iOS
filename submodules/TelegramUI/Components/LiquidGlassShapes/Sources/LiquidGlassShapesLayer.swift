@@ -4,6 +4,8 @@ import Metal
 import Display
 import MetalEngine
 
+private let enableLiquidGlassShapes = false
+
 /// What a `LiquidGlassShapesLayer` draws, supplied by the component that owns it.
 public protocol LiquidGlassShapesSource: AnyObject {
     /// Moves the shapes on. Called on each display link tick while the layer animates.
@@ -230,11 +232,7 @@ public final class LiquidGlassShapesLayer: SimpleLayer, MetalEngineSubject {
     private func updateStyle() {
         let bounds = CGRect(origin: CGPoint(), size: self.bounds.size)
 
-        var wantsGlass = false
-        if #available(iOS 26.0, *) {
-            wantsGlass = !self.isFlat
-        }
-        if wantsGlass {
+        if enableLiquidGlassShapes {
             if self.backdropLayers == nil, let backdropLayers = LiquidGlassBackdropLayers(blurRadius: Constants.glassBlurRadius, scale: Constants.backdropScale) {
                 backdropLayers.updateFrame(bounds)
                 self.insertSublayer(backdropLayers.containerLayer, at: 0)

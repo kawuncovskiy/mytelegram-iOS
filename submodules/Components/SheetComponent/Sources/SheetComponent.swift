@@ -432,28 +432,10 @@ public final class SheetComponent<ChildEnvironmentType: Sendable & Equatable>: C
                 return availableSize
             }
             
-            var glassInset: CGFloat = 0.0
-            var topCornerRadius: CGFloat
-            var bottomCornerRadius: CGFloat
-            switch component.style {
-            case .glass:
-                topCornerRadius = 38.0
-                if availableSize.width < availableSize.height {
-                    glassInset = 6.0
-                }
-                let containerCornerRadius = max(24.0, sheetEnvironment.deviceMetrics.screenCornerRadius)
-                bottomCornerRadius = containerCornerRadius - 2.0
-            case .legacy:
-                topCornerRadius = 12.0
-                bottomCornerRadius = 12.0
-            }
-            // iPhone Duo's cover screen: a glass sheet at the bottom edge rounds each bottom corner by its own screen
-            // corner (8pt on the hinge side, 59pt outside), 2pt inside it like the single radius above. Nil wherever the
-            // screen's corners are uniform, which keeps that radius.
-            var bottomCornerRadii: (left: CGFloat, right: CGFloat)?
-            if case .glass = component.style, !sheetEnvironment.isCentered, let controllerEnvironment = environment[ChildEnvironmentType.self].value as? ViewControllerComponentContainer.Environment {
-                bottomCornerRadii = controllerEnvironment.screenCornerRadii.sheetBottomCornerRadii(inset: 2.0)
-            }
+            let glassInset: CGFloat = 0.0
+            let topCornerRadius: CGFloat = 12.0
+            let bottomCornerRadius: CGFloat = 12.0
+            let bottomCornerRadii: (left: CGFloat, right: CGFloat)? = nil
             
             var backgroundColor: UIColor = .clear
             var blurEffectStyle: UIBlurEffect.Style?
@@ -537,27 +519,14 @@ public final class SheetComponent<ChildEnvironmentType: Sendable & Equatable>: C
                     }
                     self.backgroundView.update(size: contentSize, color: backgroundColor, topCornerRadius: topCornerRadius, bottomCornerRadius: topCornerRadius, transition: transition)
                 } else {
-                    switch component.style {
-                    case .glass:
-                        let clipFrame = CGRect(origin: CGPoint(x: sheetMinX + glassInset, y: -glassInset), size: contentSize)
-                        self.clipView.update(size: clipFrame.size, color: .clear, topCornerRadius: topCornerRadius - 1.5, bottomCornerRadius: bottomCornerRadius, bottomCornerRadii: bottomCornerRadii, transition: transition)
-                        transition.setFrame(view: self.clipView, frame: clipFrame)
-                        transition.setFrame(view: contentView, frame: CGRect(origin: .zero, size: CGSize(width: contentSize.width, height: contentSize.height)), completion: nil)
-                        transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: sheetMinX + glassInset, y: -glassInset), size: contentSize), completion: nil)
-                        if let effectView = self.effectView, let blurEffectStyle = blurEffectStyle {
-                            transition.setFrame(view: effectView, frame: CGRect(origin: CGPoint(x: sheetMinX + glassInset, y: -glassInset), size: contentSize), completion: nil)
-                            effectView.update(style: blurEffectStyle, size: contentSize, topCornerRadius: topCornerRadius + 1.5, bottomCornerRadius: bottomCornerRadius, bottomCornerRadii: bottomCornerRadii, transition: transition)
-                        }
-                    case .legacy:
-                        let clipFrame = CGRect(origin: CGPoint(x: sheetMinX, y: 0.0), size: CGSize(width: contentSize.width, height: contentSize.height + 100.0))
-                        self.clipView.update(size: clipFrame.size, color: .clear, topCornerRadius: topCornerRadius, bottomCornerRadius: bottomCornerRadius, transition: transition)
-                        transition.setFrame(view: self.clipView, frame: clipFrame)
-                        transition.setFrame(view: contentView, frame: CGRect(origin: .zero, size: clipFrame.size), completion: nil)
-                        transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: sheetMinX, y: 0.0), size: CGSize(width: contentSize.width, height: contentSize.height + 1000.0)), completion: nil)
-                        if let effectView = self.effectView, let blurEffectStyle = blurEffectStyle {
-                            transition.setFrame(view: effectView, frame: CGRect(origin: CGPoint(x: sheetMinX, y: 0.0), size: CGSize(width: contentSize.width, height: contentSize.height + 1000.0)), completion: nil)
-                            effectView.update(style: blurEffectStyle, size: CGSize(width: contentSize.width, height: contentSize.height + 1000.0), topCornerRadius: topCornerRadius + 1.5, bottomCornerRadius: bottomCornerRadius, transition: transition)
-                        }
+                    let clipFrame = CGRect(origin: CGPoint(x: sheetMinX, y: 0.0), size: CGSize(width: contentSize.width, height: contentSize.height + 100.0))
+                    self.clipView.update(size: clipFrame.size, color: .clear, topCornerRadius: topCornerRadius, bottomCornerRadius: bottomCornerRadius, transition: transition)
+                    transition.setFrame(view: self.clipView, frame: clipFrame)
+                    transition.setFrame(view: contentView, frame: CGRect(origin: .zero, size: clipFrame.size), completion: nil)
+                    transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: sheetMinX, y: 0.0), size: CGSize(width: contentSize.width, height: contentSize.height + 1000.0)), completion: nil)
+                    if let effectView = self.effectView, let blurEffectStyle = blurEffectStyle {
+                        transition.setFrame(view: effectView, frame: CGRect(origin: CGPoint(x: sheetMinX, y: 0.0), size: CGSize(width: contentSize.width, height: contentSize.height + 1000.0)), completion: nil)
+                        effectView.update(style: blurEffectStyle, size: CGSize(width: contentSize.width, height: contentSize.height + 1000.0), topCornerRadius: topCornerRadius + 1.5, bottomCornerRadius: bottomCornerRadius, transition: transition)
                     }
                     self.backgroundView.update(size: contentSize, color: backgroundColor, topCornerRadius: topCornerRadius + 1.5, bottomCornerRadius: bottomCornerRadius, bottomCornerRadii: bottomCornerRadii, transition: transition)
                 }

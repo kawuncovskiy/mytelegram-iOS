@@ -1139,12 +1139,13 @@ public final class SolidRoundedButtonView: UIView {
     
     public var progressType: SolidRoundedButtonProgressType = .fullSize
     
-    public init(title: String? = nil, label: String? = nil, badge: String? = nil, icon: UIImage? = nil, theme: SolidRoundedButtonTheme, font: SolidRoundedButtonFont = .bold, fontSize: CGFloat = 17.0, height: CGFloat = 48.0, cornerRadius: CGFloat = 24.0, gloss: Bool = false) {
+    public init(title: String? = nil, label: String? = nil, badge: String? = nil, icon: UIImage? = nil, theme: SolidRoundedButtonTheme, font: SolidRoundedButtonFont = .bold, fontSize: CGFloat = 17.0, height: CGFloat = 48.0, cornerRadius: CGFloat = 11.0, gloss: Bool = false) {
+        let resolvedCornerRadius: CGFloat = (cornerRadius >= height * 0.45 && height >= 44.0) ? 11.0 : cornerRadius
         self.theme = theme
         self.font = font
         self.fontSize = fontSize
         self.buttonHeight = height
-        self.buttonCornerRadius = cornerRadius
+        self.buttonCornerRadius = resolvedCornerRadius
         self.title = title
         self.label = label
         self.badge = badge
@@ -1152,7 +1153,7 @@ public final class SolidRoundedButtonView: UIView {
         
         self.buttonBackgroundNode = UIImageView()
         self.buttonBackgroundNode.clipsToBounds = true
-        self.buttonBackgroundNode.layer.cornerRadius = cornerRadius
+        self.buttonBackgroundNode.layer.cornerRadius = resolvedCornerRadius
         if #available(iOS 13.0, *) {
             self.buttonBackgroundNode.layer.cornerCurve = .continuous
         }

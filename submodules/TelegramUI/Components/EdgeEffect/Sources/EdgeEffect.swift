@@ -44,6 +44,8 @@ public class EdgeEffectView: UIView {
         
         super.init(frame: frame)
         
+        self.contentView.isHidden = true
+        self.contentView.alpha = 0.0
         self.addSubview(self.contentView)
     }
     
@@ -61,97 +63,13 @@ public class EdgeEffectView: UIView {
     }
     
     public func update(content: UIColor?, blur: Bool = false, blurRadius: CGFloat = 1.0, alpha: CGFloat = 0.75, contentGradient: [GradientStop]? = nil, rect: CGRect, edge: Edge, edgeSize: CGFloat, transition: ComponentTransition) {
-        #if DEBUG && false
-        let content: UIColor = .blue
-        //let blur: Bool = !"".isEmpty
-        #endif
-        
-        if let content {
-            transition.setBackgroundColor(view: self.contentView, color: content)
-        }
-        transition.setAlpha(view: self.contentView, alpha: alpha)
-        
+        let _ = (content, blur, blurRadius, alpha, contentGradient, edge, edgeSize)
+        self.contentView.isHidden = true
+        self.contentView.alpha = 0.0
         let bounds = CGRect(origin: CGPoint(), size: rect.size)
         transition.setFrame(view: self.contentView, frame: bounds)
         transition.setFrame(view: self.contentMaskView, frame: bounds)
-        
-        if self.contentMaskEdgeSize != edgeSize || self.currentContentGradient != contentGradient {
-            self.contentMaskEdgeSize = edgeSize
-            self.currentContentGradient = contentGradient
-            if edgeSize <= 0.0 {
-                self.contentMaskGradientView.image = nil
-            } else if let contentGradient {
-                // The caller's stops over exactly `edgeSize`: the content's alpha follows them and nothing else.
-                self.contentMaskGradientView.image = generateGradientImage(
-                    size: CGSize(width: 1.0, height: edgeSize),
-                    colors: contentGradient.map { UIColor(white: 0.0, alpha: $0.alpha) },
-                    locations: contentGradient.map(\.location),
-                    isInverted: edge == .bottom
-                )
-            } else {
-                self.contentMaskGradientView.image = EdgeEffectView.generateEdgeGradient(baseHeight: edgeSize, isInverted: edge == .bottom).resizableImage(withCapInsets: .zero, resizingMode: .stretch)
-            }
-        }
-        let gradientFrame: CGRect
-        let fillFrame: CGRect
-        if edgeSize <= 0.0 {
-            gradientFrame = CGRect(origin: .zero, size: CGSize(width: bounds.width, height: 0.0))
-            fillFrame = bounds
-        } else if contentGradient != nil {
-            gradientFrame = bounds
-            fillFrame = CGRect(origin: CGPoint(x: 0.0, y: edge == .bottom ? bounds.height : 0.0), size: CGSize(width: bounds.width, height: 0.0))
-        } else {
-            let gradientHeight = min(edgeSize, bounds.height)
-            if edge == .bottom {
-                gradientFrame = CGRect(x: 0.0, y: 0.0, width: bounds.width, height: gradientHeight)
-                fillFrame = CGRect(x: 0.0, y: gradientHeight, width: bounds.width, height: bounds.height - gradientHeight)
-            } else {
-                gradientFrame = CGRect(x: 0.0, y: bounds.height - gradientHeight, width: bounds.width, height: gradientHeight)
-                fillFrame = CGRect(x: 0.0, y: 0.0, width: bounds.width, height: bounds.height - gradientHeight)
-            }
-        }
-        transition.setFrame(view: self.contentMaskGradientView, frame: gradientFrame)
-        transition.setFrame(view: self.contentMaskFillView, frame: fillFrame)
-        self.contentMaskFillView.isHidden = edgeSize <= 0.0 || contentGradient != nil
-
-        if blur {
-            // Clamp to the effect's own bounds: the `max(edgeSize, ...)` floor below would
-            // otherwise let the blur spill past `rect` whenever the caller asks for a gradient
-            // longer than the region it is painting into, blurring unrelated content underneath.
-            let blurHeight: CGFloat = min(bounds.height, max(edgeSize, bounds.height - 14.0))
-            let blurFrame = CGRect(origin: CGPoint(x: 0.0, y: edge == .bottom ? (bounds.height - blurHeight) : 0.0), size: CGSize(width: bounds.width, height: blurHeight))
-            
-            let blurView: VariableBlurView
-            var blurTransition = transition
-            if let current = self.blurView, current.maxBlurRadius == blurRadius {
-                blurView = current
-            } else {
-                blurTransition = .immediate
-                blurView = VariableBlurView(maxBlurRadius: blurRadius)
-                blurView.frame = blurFrame
-                if let previous = self.blurView {
-                    self.insertSubview(blurView, aboveSubview: previous)
-                    blurView.alpha = 0.0
-                    transition.setAlpha(view: blurView, alpha: 1.0)
-                    transition.setAlpha(view: previous, alpha: 0.0, completion: { [weak previous] _ in
-                        previous?.removeFromSuperview()
-                    })
-                } else {
-                    self.insertSubview(blurView, at: 0)
-                }
-                self.blurView = blurView
-            }
-            
-            blurView.update(
-                size: blurFrame.size,
-                constantHeight: max(1.0, edgeSize - 4.0),
-                isInverted: edge == .bottom,
-                gradient: EdgeEffectView.generateEdgeGradientData(baseHeight: max(1.0, edgeSize - 4.0)),
-                transition: blurTransition.containedViewLayoutTransition
-            )
-            blurTransition.setFrame(view: blurView, frame: blurFrame)
-            blurView.transform = self.contentMaskView.transform
-        } else if let blurView = self.blurView {
+        if let blurView = self.blurView {
             self.blurView = nil
             blurView.removeFromSuperview()
         }

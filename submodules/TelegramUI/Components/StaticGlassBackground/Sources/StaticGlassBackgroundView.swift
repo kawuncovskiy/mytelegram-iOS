@@ -27,24 +27,25 @@ public final class StaticGlassBackgroundView: UIView {
     /// `updateFrame` sets the frames of the image and the content as the caller animates this view's own frame (they
     /// are set at once without it). `animateImageChange` crossfades to a new image (a tint chosen or cleared).
     public func update(size: CGSize, cornerRadius: CGFloat, isDark: Bool, tint: StaticGlassTint, animateImageChange: Bool = false, updateFrame: ((UIView, CGRect) -> Void)? = nil) {
+        let _ = animateImageChange
         let setFrame: (UIView, CGRect) -> Void = updateFrame ?? { view, frame in
             view.frame = frame
         }
         setFrame(self.contentView, CGRect(origin: CGPoint(), size: size))
-        guard let (image, margins) = StaticGlassImageCache.shared.image(size: size, cornerRadius: cornerRadius, isDark: isDark, tint: tint) else {
-            self.imageView.image = nil
-            return
+        self.imageView.image = nil
+        let fillColor: UIColor
+        switch tint {
+        case .panel:
+            fillColor = isDark ? UIColor(white: 0.14, alpha: 0.82) : UIColor(white: 0.96, alpha: 0.88)
+        case .media:
+            fillColor = UIColor(white: 0.0, alpha: 0.5)
+        case let .color(color):
+            fillColor = color
         }
-        if self.imageView.image !== image {
-            if animateImageChange && self.imageView.image != nil {
-                let fade = CATransition()
-                fade.type = .fade
-                fade.duration = 0.2
-                self.imageView.layer.add(fade, forKey: "contents")
-            }
-            self.imageView.image = image
-        }
-        setFrame(self.imageView, CGRect(x: -margins.left, y: -margins.top, width: size.width + margins.left + margins.right, height: size.height + margins.top + margins.bottom))
+        self.imageView.backgroundColor = fillColor
+        self.imageView.layer.cornerRadius = min(cornerRadius, min(size.width, size.height) * 0.5)
+        self.imageView.clipsToBounds = true
+        setFrame(self.imageView, CGRect(origin: CGPoint(), size: size))
     }
 }
 

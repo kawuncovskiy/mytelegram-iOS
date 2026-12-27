@@ -776,7 +776,7 @@ public final class LiquidLensView: UIView {
 
         
         let baseLensFrame = CGRect(origin: params.selectionOrigin, size: params.selectionSize)
-        self.updateLens(params: LensParams(baseFrame: baseLensFrame, inset: params.inset, liftedInset: params.liftedInset, isLifted: params.isLifted), transition: transition)
+        self.updateLens(params: LensParams(baseFrame: baseLensFrame, inset: params.inset, liftedInset: 0.0, isLifted: false), transition: transition)
         
         if let legacyContentMaskView = self.legacyContentMaskView {
             transition.setFrame(view: legacyContentMaskView, frame: CGRect(origin: CGPoint(), size: params.size))
@@ -799,18 +799,14 @@ public final class LiquidLensView: UIView {
             transition.setAlpha(view: legacySelectionView, alpha: 0.0)
         }
 
-        transition.setFrame(view: self.restingBackgroundView, frame: CGRect(origin: CGPoint(), size: params.size))
-        self.restingBackgroundView.update(isDark: params.isDark)
-        self.updateRestingBackgroundAlpha(transition: transition)
+        self.restingBackgroundView.isHidden = true
+        self.restingBackgroundView.alpha = 0.0
     }
 
-    /// The resting selection shows while the lens rests: hidden while it is lifted, which on iOS 26 and later lasts
-    /// until the lens actually unlifts, after its hang time.
+    /// The resting selection shows while the lens rests: disabled in classic 11.13 mode.
     private func updateRestingBackgroundAlpha(transition: ComponentTransition) {
-        guard let params = self.params else {
-            return
-        }
-        let isLifted = self.lensView != nil ? self.isLensLifted : params.isLifted
-        transition.setAlpha(view: self.restingBackgroundView, alpha: (isLifted || params.isCollapsed) ? 0.0 : 1.0)
+        let _ = transition
+        self.restingBackgroundView.isHidden = true
+        self.restingBackgroundView.alpha = 0.0
     }
 }

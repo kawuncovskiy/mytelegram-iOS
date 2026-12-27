@@ -507,7 +507,13 @@ public final class ChatListNavigationBar: Component {
                 minContentOffset = 0.0
             }
             
-            let clippedScrollOffset = min(minContentOffset, offset)
+            let hasExpandableStories = allowAvatarsExpansion && (component.storySubscriptions.map { $0.accountItem != nil || !$0.items.isEmpty } ?? false)
+            let clippedScrollOffset: CGFloat
+            if hasExpandableStories {
+                clippedScrollOffset = min(minContentOffset, offset)
+            } else {
+                clippedScrollOffset = max(0.0, min(minContentOffset, offset))
+            }
             if self.clippedScrollOffset == clippedScrollOffset
                 && !self.hasDeferredScrollOffset
                 && !forceUpdate
@@ -668,15 +674,8 @@ public final class ChatListNavigationBar: Component {
                 }
             }
             
-            var edgeEffectHeight: CGFloat = currentLayout.size.height
-            if component.search != nil {
-                if component.activeSearch != nil {
-                } else {
-                    edgeEffectHeight -= embeddedSearchBarExpansionHeight
-                }
-            } else if component.activeSearch != nil {
-            }
-            edgeEffectHeight = max(0.0, edgeEffectHeight)
+            let _ = embeddedSearchBarExpansionHeight
+            let edgeEffectHeight: CGFloat = max(0.0, visibleSize.height)
             let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: currentLayout.size.width, height: edgeEffectHeight))
             transition.setFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
             self.edgeEffectView.update(content: .clear, blur: false, alpha: 0.0, rect: edgeEffectFrame, edge: .top, edgeSize: 1.0, transition: transition)

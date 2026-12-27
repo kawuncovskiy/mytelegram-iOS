@@ -38,7 +38,7 @@ public final class SolidRoundedButtonComponent: Component {
         font: SolidRoundedButtonFont = .bold,
         fontSize: CGFloat = 17.0,
         height: CGFloat = 48.0,
-        cornerRadius: CGFloat = 24.0,
+        cornerRadius: CGFloat = 11.0,
         gloss: Bool = false,
         glass: Bool = false,
         isEnabled: Bool = true,
@@ -49,6 +49,8 @@ public final class SolidRoundedButtonComponent: Component {
         isLoading: Bool = false,
         action: @escaping () -> Void
     ) {
+        let _ = glass
+        let resolvedCornerRadius: CGFloat = (cornerRadius >= height * 0.45 && height >= 44.0) ? 11.0 : cornerRadius
         self.title = title
         self.subtitle = subtitle
         self.label = label
@@ -58,9 +60,9 @@ public final class SolidRoundedButtonComponent: Component {
         self.font = font
         self.fontSize = fontSize
         self.height = height
-        self.cornerRadius = cornerRadius
+        self.cornerRadius = resolvedCornerRadius
         self.gloss = gloss
-        self.glass = glass
+        self.glass = false
         self.isEnabled = isEnabled
         self.iconName = iconName
         self.animationName = animationName

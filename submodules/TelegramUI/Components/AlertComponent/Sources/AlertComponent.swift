@@ -197,10 +197,10 @@ private final class AlertScreenComponent: Component {
         
         func animateIn() {
             let alphaTransition = ComponentTransition(animation: .curve(duration: 0.2, curve: .linear))
-            let scaleTransition = ComponentTransition(animation: .curve(duration: 0.4, curve: .spring))
+            let scaleTransition = ComponentTransition(animation: .curve(duration: 0.5, curve: .spring))
             alphaTransition.setAlpha(view: self.dimView, alpha: 1.0)
             
-            scaleTransition.animateScale(view: self.backgroundView, from: 1.15, to: 1.0)
+            scaleTransition.animateScale(view: self.backgroundView, from: 0.8, to: 1.0)
             alphaTransition.animateAlpha(view: self.containerView, from: 0.0, to: 1.0)
         }
         
@@ -599,7 +599,7 @@ private final class AlertScreenComponent: Component {
             let sideInsets = centeredAlertSideInsets(alertWidth: alertSize.width, alertMinY: alertY, alertMaxY: alertY + alertSize.height, containerSize: availableSize, safeInsets: environment.safeInsets, reservedCorners: environment.reservedCorners)
             let alertX = sideInsets.left + floorToScreenPixels((availableSize.width - sideInsets.left - sideInsets.right - alertSize.width) / 2.0)
             transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: alertX, y: alertY), size: alertSize))
-            self.backgroundView.update(size: alertSize, cornerRadius: 14.0, isDark: environment.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: alertSize, cornerRadius: 14.0, isDark: environment.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
             
             return availableSize
         }

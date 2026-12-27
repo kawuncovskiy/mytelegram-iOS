@@ -360,12 +360,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         defaultNavigationBarImpl = { presentationData in
             return NavigationBarNode(presentationData: presentationData)
         }
-        defaultNavigationBarTransitionRenderer = { bottom, top in
-            return makeNavigationBarTransitionRenderer(bottom: bottom, top: top)
-        }
-        defaultNavigationExpansionRenderer = { source, destination, operation in
-            return NavigationExpansionRendererImpl.make(source: source, destination: destination, operation: operation)
-        }
+        defaultNavigationBarTransitionRenderer = nil
+        defaultNavigationExpansionRenderer = nil
         makeContextControllerImpl = { context, presentationData, configuration, recognizer, gesture, workaroundUseLegacyImplementation, disableScreenshots, hideReactionPanelTail in
             return ContextControllerImpl(
                 context: context,
@@ -445,10 +441,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.nativeWindow = window
         
         hostView.containerView.layer.addSublayer(MetalEngine.shared.rootLayer)
-        // On the first start after an update, compile the pipelines that would otherwise stall their first use.
-        if MetalEngine.shared.pipelineCache.isFresh {
-            prewarmLiquidGlassShapes([.crest], qos: .utility)
-        }
+        // Classic 11.13 mode: no Liquid Glass shape pipeline prewarm needed.
         
         if !UIDevice.current.isBatteryMonitoringEnabled {
             UIDevice.current.isBatteryMonitoringEnabled = true

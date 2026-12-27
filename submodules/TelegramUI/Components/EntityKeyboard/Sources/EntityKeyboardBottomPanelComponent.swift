@@ -183,9 +183,12 @@ final class EntityKeyboardBottomPanelComponent: Component {
                                     
             super.init(frame: frame)
             
+            self.addSubview(self.backgroundView)
+            self.addSubview(self.separatorView)
             self.addSubview(self.edgeEffectView)
             
             self.addSubview(self.backgroundContainer)
+            self.liquidLensView.hidesBackground = true
             self.backgroundContainer.contentView.addSubview(self.liquidLensView)
             
             let tabSelectionRecognizer = TabSelectionRecognizer(target: self, action: #selector(self.onTabSelectionGesture(_:)))
@@ -226,7 +229,7 @@ final class EntityKeyboardBottomPanelComponent: Component {
                 if let itemId = self.item(at: location), let itemView = self.itemViews[itemId] {
                     let startX = itemView.frame.minX - 4.0
                     self.selectionGestureState = (startX, startX, itemId)
-                    self.state?.updated(transition: .spring(duration: 0.4), isLocal: true)
+                    self.state?.updated(transition: .immediate, isLocal: true)
                 }
             case .changed:
                 if var selectionGestureState = self.selectionGestureState {
@@ -246,7 +249,7 @@ final class EntityKeyboardBottomPanelComponent: Component {
                         }
                         environment.navigateToContentId(item.id)
                     }
-                    self.state?.updated(transition: .spring(duration: 0.4), isLocal: true)
+                    self.state?.updated(transition: .immediate, isLocal: true)
                 }
             default:
                 break
@@ -516,8 +519,9 @@ final class EntityKeyboardBottomPanelComponent: Component {
             
             // Centred on the band, on the grid's axis, between the accessory buttons (iPhone Duo's side strip makes the
             // side insets differ).
+            self.liquidLensView.hidesBackground = true
             transition.setFrame(view: self.liquidLensView, frame: CGRect(origin: CGPoint(x: floor(entityKeyboardBandCenteredX(width: tabsSize.width, containerWidth: availableSize.width, leftInset: component.containerInsets.left, rightInset: component.containerInsets.right)), y: 0.0), size: tabsSize))
-            self.liquidLensView.update(size: CGSize(width: tabsSize.width, height: tabsSize.height), selectionOrigin: CGPoint(x: max(0.0, min(tabsSize.width - lensSelection.width, lensSelection.x)), y: 0.0), selectionSize: CGSize(width: lensSelection.width, height: tabsSize.height), inset: 3.0, isDark: component.theme.overallDarkAppearance, isLifted: self.selectionGestureState != nil, isCollapsed: activeContentId == nil, transition: transition)
+            self.liquidLensView.update(size: CGSize(width: tabsSize.width, height: tabsSize.height), cornerRadius: 0.0, selectionOrigin: CGPoint(x: max(0.0, min(tabsSize.width - lensSelection.width, lensSelection.x)), y: 0.0), selectionSize: CGSize(width: lensSelection.width, height: tabsSize.height), inset: 0.0, isDark: component.theme.overallDarkAppearance, isLifted: false, isCollapsed: activeContentId == nil, transition: .immediate)
             
             var removedIconViewIds: [AnyHashable] = []
             for (id, iconView) in self.itemViews {
@@ -535,7 +539,7 @@ final class EntityKeyboardBottomPanelComponent: Component {
             transition.setFrame(view: self.tintSeparatorView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: availableSize.width, height: UIScreenPixel)))
             
             transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: availableSize.width, height: height)))
-            //self.backgroundView.update(size: CGSize(width: availableSize.width, height: height), transition: transition.containedViewLayoutTransition)
+            self.backgroundView.update(size: CGSize(width: availableSize.width, height: height), transition: transition.containedViewLayoutTransition)
                         
             let edgeEffectHeight: CGFloat = 80.0
             let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: height - edgeEffectHeight), size: CGSize(width: availableSize.width, height: edgeEffectHeight))

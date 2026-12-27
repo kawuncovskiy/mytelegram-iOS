@@ -106,8 +106,8 @@ public struct ItemListRevealOptionsAnimationSettings: Equatable {
     public static let defaultSettings = ItemListRevealOptionsAnimationSettings(
         revealStartOverlap: 10.0,
         revealEndDistance: 10.0,
-        revealProgressResponse: 2.7,
-        minimumContentScale: 0.3,
+        revealProgressResponse: 1.0,
+        minimumContentScale: 1.0,
         visualRevealSpring: 420.0,
         visualRevealDamping: 40.0,
         visualRevealSnapDistance: 0.25,

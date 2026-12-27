@@ -6,6 +6,8 @@ import TelegramPresentationData
 import LegacyComponents
 import ComponentFlow
 
+private let enableNativeGlassSlider = false
+
 public final class SliderComponent: Component {
     public final class Discrete: Equatable {
         public let valueCount: Int
@@ -295,7 +297,7 @@ public final class SliderComponent: Component {
             
             let size = CGSize(width: availableSize.width, height: 44.0)
             
-            if #available(iOS 26.0, *), component.useNative {
+            if #available(iOS 26.0, *), enableNativeGlassSlider, component.useNative {
                 if let sliderView = self.sliderView {
                     self.sliderView = nil
                     sliderView.removeFromSuperview()

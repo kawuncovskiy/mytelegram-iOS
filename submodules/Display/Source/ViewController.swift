@@ -494,7 +494,7 @@ public protocol CustomViewControllerNavigationDataSummary: AnyObject {
                 navigationBarFrame.origin.y -= navigationLayout.defaultContentHeight + statusBarHeight
                 navigationBarFrame.size.height += contentNode.height + navigationLayout.defaultContentHeight + statusBarHeight * 2.0
                 if self._presentedInModal && self._hasGlassStyle {
-                    navigationBarFrame.size.height += 8.0
+                    // Classic 11.13 modal navigation bar height (no extra +8pt glass inset).
                 }
             }
             //navigationBar.backgroundColor = .blue
@@ -510,7 +510,7 @@ public protocol CustomViewControllerNavigationDataSummary: AnyObject {
                 }
             }
             if self._presentedInModal && self._hasGlassStyle {
-                additionalTopHeight += 8.0
+                // Classic 11.13 modal top inset (no extra +8pt glass inset).
             }
             
             navigationBar.trailingButtonsInset = layout.navigationBarTrailingButtonsInset

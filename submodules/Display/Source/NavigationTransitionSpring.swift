@@ -25,12 +25,12 @@ public struct NavigationTransitionSpring: Equatable {
         }
     }
 
-    /// A tap push or pop: critically damped, 99% there after about 0.32 s.
-    public static let noninteractive = NavigationTransitionSpring(dampingRatio: 1.0, response: 0.3)
-    /// A released swipe finishing or cancelling; it carries the finger's velocity.
-    public static let interactive = NavigationTransitionSpring(dampingRatio: 0.85, response: 0.3)
-    /// Follows the finger while it drags.
-    public static let tracking = NavigationTransitionSpring(dampingRatio: 0.85, response: 0.08)
+    /// A tap push or pop: critically damped classic 11.13 feel.
+    public static let noninteractive = NavigationTransitionSpring(dampingRatio: 1.0, response: 0.35)
+    /// A released swipe finishing or cancelling: critically damped (no Liquid Glass bounce).
+    public static let interactive = NavigationTransitionSpring(dampingRatio: 1.0, response: 0.25)
+    /// Follows the finger while it drags without elastic bounce.
+    public static let tracking = NavigationTransitionSpring(dampingRatio: 1.0, response: 0.08)
 
     /// As UIKit hands it to Core Animation, with mass 1.
     public var stiffness: CGFloat {

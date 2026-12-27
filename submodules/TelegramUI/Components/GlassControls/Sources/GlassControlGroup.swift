@@ -88,6 +88,7 @@ public final class GlassControlGroupComponent: Component {
     public let textHorizontalInset: CGFloat
     /// Blurs what shows through the glass (`GlassBackgroundView.nativeBlurRadius`); clear glass over a busy backdrop.
     public let glassBlurRadius: CGFloat?
+    public let showsPanelBackground: Bool
 
     public init(
         theme: PresentationTheme,
@@ -96,7 +97,8 @@ public final class GlassControlGroupComponent: Component {
         items: [Item],
         minWidth: CGFloat,
         textHorizontalInset: CGFloat = 10.0,
-        glassBlurRadius: CGFloat? = nil
+        glassBlurRadius: CGFloat? = nil,
+        showsPanelBackground: Bool = true
     ) {
         self.theme = theme
         self.preferClearGlass = preferClearGlass
@@ -105,6 +107,7 @@ public final class GlassControlGroupComponent: Component {
         self.minWidth = minWidth
         self.textHorizontalInset = textHorizontalInset
         self.glassBlurRadius = glassBlurRadius
+        self.showsPanelBackground = showsPanelBackground
     }
 
     public static func ==(lhs: GlassControlGroupComponent, rhs: GlassControlGroupComponent) -> Bool {
@@ -127,6 +130,9 @@ public final class GlassControlGroupComponent: Component {
             return false
         }
         if lhs.glassBlurRadius != rhs.glassBlurRadius {
+            return false
+        }
+        if lhs.showsPanelBackground != rhs.showsPanelBackground {
             return false
         }
         return true
@@ -157,7 +163,7 @@ public final class GlassControlGroupComponent: Component {
             guard let params = self.lastGlassParams else {
                 return
             }
-            self.backgroundView.update(size: params.size, cornerRadius: params.size.height * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: true, isVisible: !isHidden, transition: transition)
+            self.backgroundView.update(size: params.size, cornerRadius: params.size.height * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: false, isVisible: !isHidden, transition: transition)
         }
 
         /// The source for a context menu one of the group's items opens: the group's glass, which morphs into the menu
@@ -168,7 +174,7 @@ public final class GlassControlGroupComponent: Component {
 
         override public init(frame: CGRect) {
             self.backgroundView = GlassBackgroundView()
-            self.backgroundView.morphsIntoContextMenu = true
+            self.backgroundView.morphsIntoContextMenu = false
             
             super.init(frame: frame)
             
@@ -199,7 +205,7 @@ public final class GlassControlGroupComponent: Component {
             switch component.background {
             case .panel:
                 foregroundColor = component.theme.chat.inputPanel.panelControlColor
-                tintColor = .init(kind: component.preferClearGlass ? .clear : .panel)
+                tintColor = component.showsPanelBackground ? .init(kind: component.preferClearGlass ? .clear : .panel) : .init(kind: .custom(style: .default, color: .clear))
             case let .activeTint(inset):
                 foregroundColor = component.theme.list.itemCheckColors.foregroundColor
                 if inset {
@@ -307,10 +313,7 @@ public final class GlassControlGroupComponent: Component {
                     }
                     itemTransition.setFrame(view: itemComponentView, frame: itemFrame)
                     alphaTransition.setAlpha(view: itemComponentView, alpha: item.action != nil ? 1.0 : 0.5)
-                    
-                    if animateIn {
-                        alphaTransition.animateBlur(layer: itemComponentView.layer, fromRadius: 8.0, toRadius: 0.0)
-                    }
+                    let _ = animateIn
                 }
                 
                 contentsWidth += itemSize.width
@@ -324,7 +327,6 @@ public final class GlassControlGroupComponent: Component {
                         alphaTransition.setAlpha(view: itemComponentView, alpha: 0.0, completion: { [weak itemComponentView] _ in
                             itemComponentView?.removeFromSuperview()
                         })
-                        alphaTransition.animateBlur(layer: itemComponentView.layer, fromRadius: 0.0, toRadius: 8.0, removeOnCompletion: false)
                     }
                     self.animations[id] = nil
                 }
@@ -338,7 +340,13 @@ public final class GlassControlGroupComponent: Component {
             
             self.lastGlassParams = (size, tintColor, component.theme.overallDarkAppearance)
             self.backgroundView.nativeBlurRadius = component.glassBlurRadius
-            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, isInteractive: true, isVisible: !self.isGlassHidden, transition: transition)
+            let isBackgroundVisible: Bool
+            if case .panel = component.background, !component.showsPanelBackground {
+                isBackgroundVisible = false
+            } else {
+                isBackgroundVisible = !self.isGlassHidden
+            }
+            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, isInteractive: false, isVisible: isBackgroundVisible, transition: transition)
             self.backgroundView.isUserInteractionEnabled = isInteractive
             
             return size

@@ -328,7 +328,7 @@ public final class SearchBarPlaceholderContentView: UIView {
         }
         
         let outerAlpha = min(0.3, params.expansionProgress) / 0.3
-        let cornerRadius = height * 0.5
+        let cornerRadius = min(10.0, height * 0.5)
         
         if self.plainBackgroundView.layer.cornerRadius != cornerRadius {
             if !transition.isAnimated {
@@ -338,7 +338,7 @@ public final class SearchBarPlaceholderContentView: UIView {
         }
         
         var plainBackgroundAlpha = outerAlpha
-        if params.isActive || params.displayGlassBackgroundWhenInactive {
+        if params.isActive {
             plainBackgroundAlpha = 0.0
         }
         if self.plainBackgroundView.alpha != plainBackgroundAlpha {
@@ -378,14 +378,14 @@ public final class SearchBarPlaceholderContentView: UIView {
             if backgroundFrame.height < 16.0 {
                 backgroundAlpha = max(0.0, min(1.0, backgroundFrame.height / 16.0))
             }
-            if !params.isActive && !params.displayGlassBackgroundWhenInactive {
+            if !params.isActive {
                 backgroundAlpha = 0.0
             }
             ComponentTransition(transition).setAlpha(view: backgroundAlphaView, alpha: backgroundAlpha)
             let isDark = params.backgroundColor.hsb.b < 0.5
-            if params.isActive || params.displayGlassBackgroundWhenInactive {
+            if params.isActive {
                 self.glassBackgroundContainerView?.update(size: backgroundFrame.size, isDark: isDark, transition: ComponentTransition(transition))
-                glassBackgroundView.update(size: backgroundFrame.size, cornerRadius: backgroundFrame.height * 0.5, isDark: isDark, tintColor: .init(kind: params.preferClearGlass ? .clear : .panel), isInteractive: true, transition: ComponentTransition(transition))
+                glassBackgroundView.update(size: backgroundFrame.size, cornerRadius: min(10.0, backgroundFrame.height * 0.5), isDark: isDark, tintColor: .init(kind: .custom(style: .default, color: params.foregroundColor)), isInteractive: false, transition: ComponentTransition(transition))
             }
             
             if params.isActive {
@@ -431,7 +431,7 @@ public final class SearchBarPlaceholderContentView: UIView {
                     
                     close.background.frame = closeFrame.offsetBy(dx: closeFrame.width + 40.0, dy: 0.0)
                     let isDark = params.backgroundColor.hsb.b < 0.5
-                    close.background.update(size: close.background.bounds.size, cornerRadius: close.background.bounds.height * 0.5, isDark: isDark, tintColor: .init(kind: params.preferClearGlass ? .clear : .panel), isInteractive: true, transition: .immediate)
+                    close.background.update(size: close.background.bounds.size, cornerRadius: close.background.bounds.height * 0.5, isDark: isDark, tintColor: .init(kind: .custom(style: .default, color: .clear)), isInteractive: false, isVisible: false, transition: .immediate)
                     ComponentTransition.immediate.setScale(view: close.background, scale: 0.001)
                 }
                 
@@ -446,7 +446,7 @@ public final class SearchBarPlaceholderContentView: UIView {
                 }
                 
                 let isDark = params.backgroundColor.hsb.b < 0.5
-                close.background.update(size: closeFrame.size, cornerRadius: closeFrame.height * 0.5, isDark: isDark, tintColor: .init(kind: params.preferClearGlass ? .clear : .panel), isInteractive: true, transition: closeTransition)
+                close.background.update(size: closeFrame.size, cornerRadius: closeFrame.height * 0.5, isDark: isDark, tintColor: .init(kind: .custom(style: .default, color: .clear)), isInteractive: false, isVisible: false, transition: closeTransition)
             } else {
                 let transition = ComponentTransition(transition)
                 
@@ -457,7 +457,7 @@ public final class SearchBarPlaceholderContentView: UIView {
                     transition.setPosition(view: closeBackground, position: closeFrame.center)
                     transition.setBounds(view: closeBackground, bounds: CGRect(origin: CGPoint(), size: closeFrame.size))
                     let isDark = params.backgroundColor.hsb.b < 0.5
-                    closeBackground.update(size: closeFrame.size, cornerRadius: closeFrame.height * 0.5, isDark: isDark, tintColor: .init(kind: params.preferClearGlass ? .clear : .panel), isInteractive: true, transition: transition)
+                    closeBackground.update(size: closeFrame.size, cornerRadius: closeFrame.height * 0.5, isDark: isDark, tintColor: .init(kind: .custom(style: .default, color: .clear)), isInteractive: false, isVisible: false, transition: transition)
                     transition.setScale(view: closeBackground, scale: 0.001, completion: { [weak closeBackground] _ in
                         closeBackground?.removeFromSuperview()
                     })

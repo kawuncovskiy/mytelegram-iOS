@@ -21,9 +21,10 @@ enum ChatHistoryNavigationButtonType {
 
 class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
     let containerNode: ContextExtractedContentContainingNode
-    private let backgroundView: GlassBackgroundView
+    private let backgroundNode: NavigationBackgroundNode
+    private let backgroundImageNode: ASImageNode
     let imageView: GlassBackgroundView.ContentImageView
-    private let badgeBackgroundView: GlassBackgroundView
+    private let badgeBackgroundNode: ASImageNode
     private let badgeTextNode: ImmediateAnimatedCountLabelNode
     private var tapRecognizer: UITapGestureRecognizer?
     
@@ -59,7 +60,12 @@ class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
         
         self.containerNode = ContextExtractedContentContainingNode()
 
-        self.backgroundView = GlassBackgroundView()
+        self.backgroundNode = NavigationBackgroundNode(color: theme.chat.inputPanel.panelBackgroundColor)
+        
+        self.backgroundImageNode = ASImageNode()
+        self.backgroundImageNode.image = PresentationResourcesChat.chatHistoryNavigationButtonBackground(theme)
+        self.backgroundImageNode.isLayerBacked = true
+        self.backgroundImageNode.displayWithoutProcessing = true
         
         self.imageView = GlassBackgroundView.ContentImageView()
         switch type {
@@ -75,9 +81,12 @@ class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
             self.imageView.image = PresentationResourcesChat.chatHistoryPollVotesButtonImage(theme)
         }
         
-        self.badgeBackgroundView = GlassBackgroundView()
-        self.badgeBackgroundView.isUserInteractionEnabled = false
-        self.badgeBackgroundView.alpha = 0.0
+        self.badgeBackgroundNode = ASImageNode()
+        self.badgeBackgroundNode.displayWithoutProcessing = true
+        self.badgeBackgroundNode.displaysAsynchronously = false
+        self.badgeBackgroundNode.image = PresentationResourcesChat.chatHistoryNavigationButtonBadgeImage(theme)
+        self.badgeBackgroundNode.isUserInteractionEnabled = false
+        self.badgeBackgroundNode.alpha = 0.0
         
         self.badgeTextNode = ImmediateAnimatedCountLabelNode()
         self.badgeTextNode.isUserInteractionEnabled = false
@@ -88,27 +97,29 @@ class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
         
         let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.onTapGesture(_:)))
         self.tapRecognizer = tapRecognizer
-        self.backgroundView.contentView.addGestureRecognizer(tapRecognizer)
+        self.containerNode.contentNode.view.addGestureRecognizer(tapRecognizer)
         tapRecognizer.isEnabled = false
         
         self.addSubnode(self.containerNode)
         
-        let size = CGSize(width: 40.0, height: 40.0)
+        let size = CGSize(width: 38.0, height: 38.0)
         
         self.containerNode.contentNode.frame = CGRect(origin: CGPoint(), size: size)
         self.containerNode.contentRect = CGRect(origin: CGPoint(), size: size)
         
-        self.containerNode.contentNode.view.addSubview(self.backgroundView)
-
-        self.backgroundView.frame = CGRect(origin: CGPoint(), size: size)
-        self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: theme.overallDarkAppearance, tintColor: .init(kind: self.preferClearGlass ? .clear : .panel), isInteractive: true, transition: .immediate)
+        self.containerNode.contentNode.addSubnode(self.backgroundNode)
+        self.backgroundNode.frame = CGRect(origin: CGPoint(), size: size)
+        self.backgroundNode.update(size: size, cornerRadius: size.width * 0.5, transition: .immediate)
+        
+        self.containerNode.contentNode.addSubnode(self.backgroundImageNode)
+        self.backgroundImageNode.frame = CGRect(origin: CGPoint(), size: size)
+        
         self.imageView.tintColor = theme.chat.inputPanel.panelControlColor
-
-        self.backgroundView.contentView.addSubview(self.imageView)
+        self.containerNode.contentNode.view.addSubview(self.imageView)
         self.imageView.frame = CGRect(origin: CGPoint(), size: size)
         
-        self.containerNode.contentNode.view.addSubview(self.badgeBackgroundView)
-        self.badgeBackgroundView.contentView.addSubview(self.badgeTextNode.view)
+        self.containerNode.contentNode.addSubnode(self.badgeBackgroundNode)
+        self.badgeBackgroundNode.addSubnode(self.badgeTextNode)
         
         self.frame = CGRect(origin: CGPoint(), size: size)
         
@@ -130,7 +141,8 @@ class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
             self.theme = theme
             self.preferClearGlass = preferClearGlass
 
-            self.backgroundView.update(size: self.backgroundView.bounds.size, cornerRadius: self.backgroundView.bounds.size.height * 0.5, isDark: theme.overallDarkAppearance, tintColor: .init(kind: self.preferClearGlass ? .clear : .panel), transition: .immediate)
+            self.backgroundNode.updateColor(color: theme.chat.inputPanel.panelBackgroundColor, transition: .immediate)
+            self.backgroundImageNode.image = PresentationResourcesChat.chatHistoryNavigationButtonBackground(theme)
             self.imageView.tintColor = theme.chat.inputPanel.panelControlColor
             
             switch self.type {
@@ -146,7 +158,7 @@ class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
                 self.imageView.image = PresentationResourcesChat.chatHistoryPollVotesButtonImage(theme)
             }
             
-            self.badgeBackgroundView.update(size: self.badgeBackgroundView.bounds.size, cornerRadius: self.badgeBackgroundView.bounds.height * 0.5, isDark: theme.overallDarkAppearance, tintColor: .init(kind: .custom(style: .default, color: theme.chat.inputPanel.actionControlFillColor)), transition: .immediate)
+            self.badgeBackgroundNode.image = PresentationResourcesChat.chatHistoryNavigationButtonBadgeImage(theme)
             
             var segments: [AnimatedCountLabelNode.Segment] = []
             if let value = Int(self.badge) {
@@ -188,47 +200,44 @@ class ChatHistoryNavigationButtonNode: ContextControllerSourceNode {
             self.badgeTextNode.segments = segments
             
             let badgeSize = self.badgeTextNode.updateLayout(size: CGSize(width: 200.0, height: 100.0), animated: true)
-            let backgroundSize = CGSize(width: self.badge.count == 1 ? 20.0 : max(20.0, badgeSize.width + 10.0 + 1.0), height: 20.0)
-            let backgroundFrame = CGRect(origin: CGPoint(x: floor((40.0 - backgroundSize.width) / 2.0), y: -7.0), size: backgroundSize)
-            if backgroundFrame.width < self.badgeBackgroundView.frame.width {
-                self.badgeBackgroundView.layer.animateFrame(from: self.badgeBackgroundView.frame, to: backgroundFrame, duration: 0.2)
-                self.badgeBackgroundView.frame = backgroundFrame
+            let backgroundSize = CGSize(width: self.badge.count == 1 ? 18.0 : max(18.0, badgeSize.width + 10.0 + 1.0), height: 18.0)
+            let backgroundFrame = CGRect(origin: CGPoint(x: floor((38.0 - backgroundSize.width) / 2.0), y: -9.0), size: backgroundSize)
+            if backgroundFrame.width < self.badgeBackgroundNode.frame.width {
+                self.badgeBackgroundNode.layer.animateFrame(from: self.badgeBackgroundNode.frame, to: backgroundFrame, duration: 0.2)
+                self.badgeBackgroundNode.frame = backgroundFrame
             } else {
-                self.badgeBackgroundView.frame = backgroundFrame
+                self.badgeBackgroundNode.frame = backgroundFrame
             }
             
-            let transition: ContainedViewLayoutTransition = .animated(duration: 0.2, curve: .easeInOut)
-            self.badgeBackgroundView.update(size: backgroundFrame.size, cornerRadius: backgroundFrame.height * 0.5, isDark: theme.overallDarkAppearance, tintColor: .init(kind: .custom(style: .default, color: self.theme.chat.inputPanel.actionControlFillColor)), transition: ComponentTransition(transition))
+            self.badgeTextNode.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((backgroundFrame.width - badgeSize.width) / 2.0), y: 1.0), size: badgeSize)
             
-            self.badgeTextNode.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((backgroundFrame.width - badgeSize.width) / 2.0), y: 2.0), size: badgeSize)
-            
-            if self.badgeBackgroundView.alpha < 1.0 {
-                self.badgeBackgroundView.alpha = 1.0
+            if self.badgeBackgroundNode.alpha < 1.0 {
+                self.badgeBackgroundNode.alpha = 1.0
                 
-                self.badgeBackgroundView.layer.animateScale(from: 0.01, to: 1.2, duration: 0.2, removeOnCompletion: false, completion: { [weak self] _ in
+                self.badgeBackgroundNode.layer.animateScale(from: 0.01, to: 1.2, duration: 0.2, removeOnCompletion: false, completion: { [weak self] _ in
                     if let strongSelf = self {
-                        strongSelf.badgeBackgroundView.layer.animateScale(from: 1.15, to: 1.0, duration: 0.12, removeOnCompletion: false, completion: { _ in
-                            strongSelf.badgeBackgroundView.layer.removeAllAnimations()
+                        strongSelf.badgeBackgroundNode.layer.animateScale(from: 1.15, to: 1.0, duration: 0.12, removeOnCompletion: false, completion: { _ in
+                            strongSelf.badgeBackgroundNode.layer.removeAllAnimations()
                         })
                     }
                 })
-                self.badgeBackgroundView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
+                self.badgeBackgroundNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
             } else if previousValue < self.currentValue {
-                self.badgeBackgroundView.layer.animateScale(from: 1.0, to: 1.2, duration: 0.12, removeOnCompletion: false, completion: { [weak self] finished in
+                self.badgeBackgroundNode.layer.animateScale(from: 1.0, to: 1.2, duration: 0.12, removeOnCompletion: false, completion: { [weak self] finished in
                     if let strongSelf = self {
-                        strongSelf.badgeBackgroundView.layer.animateScale(from: 1.2, to: 1.0, duration: 0.12, removeOnCompletion: false, completion: { _ in
-                            strongSelf.badgeBackgroundView.layer.removeAllAnimations()
+                        strongSelf.badgeBackgroundNode.layer.animateScale(from: 1.2, to: 1.0, duration: 0.12, removeOnCompletion: false, completion: { _ in
+                            strongSelf.badgeBackgroundNode.layer.removeAllAnimations()
                         })
                     }
                 })
             }
         } else {
             self.currentValue = 0
-            if self.badgeBackgroundView.alpha > 0.0 {
-                self.badgeBackgroundView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2)
-                self.badgeBackgroundView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2)
+            if self.badgeBackgroundNode.alpha > 0.0 {
+                self.badgeBackgroundNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2)
+                self.badgeBackgroundNode.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2)
             }
-            self.badgeBackgroundView.alpha = 0.0
+            self.badgeBackgroundNode.alpha = 0.0
         }
     }
 }

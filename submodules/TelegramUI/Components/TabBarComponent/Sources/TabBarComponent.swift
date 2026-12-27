@@ -725,7 +725,7 @@ public final class TabBarComponent: Component {
                         itemLength = itemView.bounds.height
                     }
                     self.selectionGestureState = (start, start, itemLength, itemId)
-                    self.state?.updated(transition: .spring(duration: 0.4), isLocal: true)
+                    self.state?.updated(transition: .immediate, isLocal: true)
                 }
             case .changed:
                 if let search = component.search, search.isActive {
@@ -773,7 +773,7 @@ public final class TabBarComponent: Component {
                                             item.action(false)
                                         }
                                         
-                                        self.state?.updated(transition: .spring(duration: 0.4), isLocal: true)
+                                        self.state?.updated(transition: .immediate, isLocal: true)
                                     }
                                 })
                                 self.overrideSelectedItemId = selectionGestureState.itemId
@@ -785,7 +785,7 @@ public final class TabBarComponent: Component {
                             }
                         }
                     }
-                    self.state?.updated(transition: .spring(duration: 0.4), isLocal: true)
+                    self.state?.updated(transition: .immediate, isLocal: true)
                 }
             default:
                 break
@@ -800,7 +800,7 @@ public final class TabBarComponent: Component {
         private func select(item: Item) {
             self.overrideSelectedItemId = item.id
             item.action(false)
-            self.state?.updated(transition: .spring(duration: 0.4), isLocal: true)
+            self.state?.updated(transition: .immediate, isLocal: true)
         }
         
         override public var accessibilityElements: [Any]? {
@@ -1116,7 +1116,7 @@ public final class TabBarComponent: Component {
                 axis: component.axis,
                 barSize: tabsSize,
                 selectedItemFrame: selectedItemFrame,
-                drag: self.selectionGestureState.map { (origin: $0.current, itemLength: $0.itemLength) }
+                drag: nil
             )
             var isLensCollapsed = false
             if let search, search.isActive {
@@ -1126,7 +1126,7 @@ public final class TabBarComponent: Component {
             }
             
             self.liquidLensView.hidesBackground = isClassicDockedBar
-            self.liquidLensView.update(size: lensSize, cornerRadius: isClassicDockedBar ? 0.0 : (component.axis == .vertical ? lensSize.width * 0.5 : nil), selectionOrigin: lensSelectionFrame.origin, selectionSize: lensSelectionFrame.size, inset: isClassicDockedBar ? 0.0 : 4.0, isDark: component.theme.overallDarkAppearance, isLifted: false, isCollapsed: isLensCollapsed, transition: transition)
+            self.liquidLensView.update(size: lensSize, cornerRadius: isClassicDockedBar ? 0.0 : (component.axis == .vertical ? lensSize.width * 0.5 : nil), selectionOrigin: lensSelectionFrame.origin, selectionSize: lensSelectionFrame.size, inset: isClassicDockedBar ? 0.0 : 4.0, isDark: component.theme.overallDarkAppearance, isLifted: false, isCollapsed: isLensCollapsed, transition: isClassicDockedBar ? .immediate : transition)
 
             var size = tabsSize
 

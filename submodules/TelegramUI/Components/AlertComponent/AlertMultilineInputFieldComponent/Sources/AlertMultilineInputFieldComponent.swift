@@ -335,7 +335,7 @@ public final class AlertMultilineInputFieldComponent: Component {
             let backgroundSize = self.background.update(
                 transition: transition,
                 component: AnyComponent(
-                    FilledRoundedRectangleComponent(color: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.1), cornerRadius: .value(25.0), smoothCorners: false)
+                    FilledRoundedRectangleComponent(color: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.1), cornerRadius: .value(10.0), smoothCorners: false)
                 ),
                 environment: {},
                 containerSize: CGSize(width: size.width + backgroundPadding * 2.0, height: size.height)

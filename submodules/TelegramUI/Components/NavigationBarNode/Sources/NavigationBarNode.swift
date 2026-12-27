@@ -948,7 +948,7 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         // views): no fade, no drift. The capsules leave the hierarchy because alpha does not hide native glass; the
         // column's container can be faded because it is a glass container itself.
         self.transitionRole = role
-        self.backdropHost.alpha = role != nil ? 0.0 : 1.0
+        self.backdropHost.alpha = 1.0
         self.applyGlassVisibility()
     }
 

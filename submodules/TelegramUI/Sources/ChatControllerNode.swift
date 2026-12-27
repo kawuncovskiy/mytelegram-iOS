@@ -2117,7 +2117,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         } else if let headerPanelsView = self.headerPanelsView {
             self.headerPanelsView = nil
             if let headerPanelsComponentView = headerPanelsView.view {
-                transition.updateTransformScale(layer: headerPanelsComponentView.layer, scale: 0.001)
+                transition.updatePosition(layer: headerPanelsComponentView.layer, position: CGPoint(x: headerPanelsComponentView.center.x, y: headerPanelsComponentView.center.y - headerPanelsComponentView.bounds.height))
                 transition.updateAlpha(layer: headerPanelsComponentView.layer, alpha: 0.0, completion: { [weak headerPanelsComponentView] _ in
                     headerPanelsComponentView?.removeFromSuperview()
                 })
@@ -3151,17 +3151,16 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         transition.updateFrame(node: self.inputPanelBackgroundSeparatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: apparentInputBackgroundFrame.origin.y), size: CGSize(width: apparentInputBackgroundFrame.size.width, height: UIScreenPixel)), beginWithCurrentState: true)
         
         if let headerPanelsComponentView = self.headerPanelsView?.view, let headerPanelsSize {
-            sidePanelTopInset += 8.0
-            let headerPanelsFrame = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: sidePanelTopInset), size: headerPanelsSize)
+            let headerPanelsFrame = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: insets.top), size: headerPanelsSize)
             var headerPanelsTransition = ComponentTransition(transition)
             if headerPanelsComponentView.superview == nil {
                 headerPanelsTransition.animateAlpha(view: headerPanelsComponentView, from: 0.0, to: 1.0)
-                headerPanelsTransition.animateScale(view: headerPanelsComponentView, from: 0.001, to: 1.0)
+                headerPanelsTransition.animatePosition(view: headerPanelsComponentView, from: CGPoint(x: 0.0, y: -headerPanelsSize.height), to: CGPoint(), additive: true)
                 headerPanelsTransition = headerPanelsTransition.withAnimation(.none)
                 self.floatingTopicsPanelContainer.view.addSubview(headerPanelsComponentView)
             }
             headerPanelsTransition.setFrame(view: headerPanelsComponentView, frame: headerPanelsFrame)
-            sidePanelTopInset += headerPanelsSize.height + 2.0
+            sidePanelTopInset = insets.top + headerPanelsSize.height + 4.0
         }
         
         if let footerPanelsComponentView = self.footerPanelsView?.view, let footerPanelsSize {

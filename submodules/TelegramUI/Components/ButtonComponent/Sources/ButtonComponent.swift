@@ -9,6 +9,8 @@ import BundleIconComponent
 import ShimmerEffect
 import GlassBackgroundComponent
 
+private let enableGlassChrome = false
+
 public final class ButtonBadgeComponent: Component {
     let fillColor: UIColor
     let style: ButtonTextContentComponent.BadgeStyle
@@ -590,17 +592,12 @@ public final class ButtonComponent: Component {
 
             self.button.highligthedChanged = { [weak self] highlighted in
                 if let self, let component = self.component, component.isEnabled {
-                    switch component.background.style {
-                    case .legacy:
-                        if highlighted {
-                            self.containerView.layer.removeAnimation(forKey: "opacity")
-                            self.containerView.alpha = 0.7
-                        } else {
-                            self.containerView.alpha = 1.0
-                            self.containerView.layer.animateAlpha(from: 0.7, to: 1.0, duration: 0.2)
-                        }
-                    default:
-                        break
+                    if highlighted {
+                        self.containerView.layer.removeAnimation(forKey: "opacity")
+                        self.containerView.alpha = 0.7
+                    } else {
+                        self.containerView.alpha = 1.0
+                        self.containerView.layer.animateAlpha(from: 0.7, to: 1.0, duration: 0.2)
                     }
                 }
             }
@@ -778,10 +775,7 @@ public final class ButtonComponent: Component {
                 self.contentItem = contentItem
             }
             
-            var cornerRadius: CGFloat = component.background.cornerRadius
-            if [.glass, .actualGlass].contains(component.background.style), component.background.cornerRadius == 10.0 {
-                cornerRadius = availableSize.height * 0.5
-            }
+            let cornerRadius: CGFloat = (component.background.cornerRadius >= availableSize.height * 0.45 && availableSize.height >= 44.0) ? 10.0 : component.background.cornerRadius
             
             var maxContentWidth = availableSize.width - cornerRadius
             if let contentInsets = component.contentInsets {
@@ -803,50 +797,24 @@ public final class ButtonComponent: Component {
             }
             
             let contentContainerView: UIView
-            switch component.background.style {
-            case .actualGlass:
-                let glassContainerView: GlassBackgroundView
-                if let current = self.glassContainerView {
-                    glassContainerView = current
-                } else {
-                    self.containerView.removeFromSuperview()
-                    
-                    glassContainerView = GlassBackgroundView()
-                    self.glassContainerView = glassContainerView
-                    self.insertSubview(glassContainerView, at: 0)
-                    
-                    glassContainerView.contentView.addSubview(self.button)
-                }
-                let tintColor: GlassBackgroundView.TintColor
-                if component.background.color.alpha < 0.1 {
-                    tintColor = .init(kind: .panel)
-                } else {
-                    tintColor = .init(kind: .panel, innerColor: component.background.color, innerInset: 0.0)
-                }
-                glassContainerView.update(size: size, cornerRadius: cornerRadius, isDark: component.background.color.brightness < 0.2, tintColor: tintColor, isInteractive: true, transition: transition)
-                contentContainerView = glassContainerView.contentView
-                                
-                transition.setFrame(view: glassContainerView, frame: CGRect(origin: .zero, size: size))
-            case .glass, .legacy:
-                if self.containerView.superview == nil {
-                    self.insertSubview(self.containerView, at: 0)
-                    self.addSubview(self.button)
-                }
-                contentContainerView = self.containerView
-                
-                if self.backgroundReveal == nil {
-                    transition.setBackgroundColor(view: self.containerView, color: component.background.color)
-                }
-                transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: cornerRadius)
+            if let glassContainerView = self.glassContainerView {
+                self.glassContainerView = nil
+                glassContainerView.removeFromSuperview()
             }
+            if self.containerView.superview == nil {
+                self.insertSubview(self.containerView, at: 0)
+                self.addSubview(self.button)
+            }
+            contentContainerView = self.containerView
+            
+            if self.backgroundReveal == nil {
+                transition.setBackgroundColor(view: self.containerView, color: component.background.color)
+            }
+            transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: cornerRadius)
             
             self.updateGradientBackground(component: component, contentContainerView: contentContainerView, size: size, cornerRadius: cornerRadius, transition: transition)
 
-            if component.background.style == .glass, component.background.color.alpha > 1.0 - .ulpOfOne {
-                self.updateGlassEffect(component: component, size: size, cornerRadius: cornerRadius, transition: transition)
-            } else {
-                self.removeGlassEffect(transition: transition)
-            }
+            self.removeGlassEffect(transition: transition)
             
             if let contentView = contentItem.view.view {
                 var animateIn = false
@@ -936,7 +904,7 @@ public final class ButtonComponent: Component {
                 })
             }
             
-            if component.background.style == .glass, component.background.color.alpha > 0.9 {
+            if enableGlassChrome, component.background.style == .glass, component.background.color.alpha > 0.9 {
                 let chromeView: UIImageView
                 var chromeTransition = transition
                 if let current = self.chromeView {

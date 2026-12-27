@@ -51,18 +51,7 @@ public final class GlassHighlightGestureRecognizer: UIGestureRecognizer, UIGestu
     }
     
     override public func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let view = self.touchEffectView ?? self.view, let touch = touches.first {
-            let touchLocation = touch.location(in: view)
-            let touchEffect = TouchEffect(view: view, highlightContainerView: self.highlightContainerView)
-            touchEffect.setParameters(self.parameters, animated: false)
-            if let highlightContainerView = self.highlightContainerView {
-                touchEffect.setTouchLocation(touch.location(in: highlightContainerView), animated: false)
-            }
-            touchEffect.setStretchVector(.zero, animated: false)
-            self.touchEffect = touchEffect
-            self.initialTouchLocation = touchLocation
-            touchEffect.setIsTracking(true)
-        }
+        let _ = (touches, event)
     }
     
     override public func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {

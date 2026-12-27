@@ -853,10 +853,8 @@ public enum SearchBarStyle {
     
     var cornerDiameter: CGFloat {
         switch self {
-        case .modern, .inlineNavigation:
-            return 21.0
-        case .glass:
-            return 22.0
+        case .modern, .inlineNavigation, .glass:
+            return 20.0
         case .legacy:
             return 14.0
         }

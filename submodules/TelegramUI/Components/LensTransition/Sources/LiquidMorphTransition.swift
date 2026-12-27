@@ -10,7 +10,7 @@ public final class LiquidMorphTransition {
     }
 
     public static var isSupported: Bool {
-        return LTTransitionDriver.isSupported()
+        return false
     }
 
     public static func sourcePreview(for view: UIView, parameters: UIPreviewParameters, usePresentationTransform: Bool = false) -> UITargetedPreview? {

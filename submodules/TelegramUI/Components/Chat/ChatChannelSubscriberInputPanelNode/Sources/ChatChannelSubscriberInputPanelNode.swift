@@ -1012,7 +1012,8 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
                 rightItem: rightPanelItems.isEmpty ? nil : GlassControlPanelComponent.Item(
                     items: rightPanelItems,
                     background: .panel
-                )
+                ),
+                showsPanelBackground: false
             )),
             environment: {},
             containerSize: panelFrame.size

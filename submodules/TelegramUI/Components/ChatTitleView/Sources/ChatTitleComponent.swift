@@ -473,10 +473,7 @@ public final class ChatTitleComponent: Component {
 
         /// The pill's frame in this view, nil without one.
         public var glassPillFrame: CGRect? {
-            guard let backgroundView = self.backgroundView, !backgroundView.frame.isEmpty else {
-                return nil
-            }
-            return backgroundView.frame
+            return nil
         }
 
         /// What the pill shows (the title, its icons, the status line), live, in a wrapper the transition places and
@@ -1610,47 +1607,18 @@ public final class ChatTitleComponent: Component {
                 nextRightIconX += rightTitleIconSpacing + rightIconSize.width
             }
             
-            if component.displayBackground {
-                let backgroundView: GlassBackgroundView
-                if let current = self.backgroundView {
-                    backgroundView = current
-                } else {
-                    backgroundView = GlassBackgroundView()
-                    self.backgroundView = backgroundView
-                    self.addSubview(backgroundView)
-                    if self.lentContentWrapper == nil && self.lentExpansionLabels == nil {
-                        backgroundView.contentView.addSubview(self.contentContainer)
-                    }
-                    backgroundView.isHidden = self.isGlassPillDetached || self.lentExpansionLabels != nil
-                }
-                let _ = hidesGlass
-                transition.setFrame(view: backgroundView, frame: containerFrame)
-                backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: isEnabled, isVisible: false, transition: transition)
-                // Not while an expansion has it (`lendExpansionLabels`): the expansion places it. Lent to a navigation
-                // transition (`lendGlassPillContent`), whose wrapper the transition places and may resize (the wrapper
-                // keeps it on its centre), it takes the pill's new size about the wrapper's centre: a pill that changes
-                // width while the transition draws it is neither clipped nor moved sideways, whatever the change's
-                // animation.
-                if let lentContentWrapper = self.lentContentWrapper, self.lentExpansionLabels == nil {
-                    transition.setPosition(view: self.contentContainer, position: CGPoint(x: lentContentWrapper.bounds.midX, y: lentContentWrapper.bounds.midY))
-                    transition.setBounds(view: self.contentContainer, bounds: CGRect(origin: CGPoint(), size: containerFrame.size))
-                } else if self.lentExpansionLabels == nil {
-                    transition.setFrame(view: self.contentContainer, frame: CGRect(origin: CGPoint(), size: containerFrame.size))
-                }
-                self.contentContainer.layer.cornerRadius = containerFrame.height * 0.5
-            } else {
-                if let backgroundView = self.backgroundView {
-                    self.backgroundView = nil
-                    backgroundView.removeFromSuperview()
-                }
-                if self.lentContentWrapper == nil && self.lentExpansionLabels == nil {
-                    if self.contentContainer.superview !== self {
-                        self.addSubview(self.contentContainer)
-                    }
-                    transition.setFrame(view: self.contentContainer, frame: containerFrame)
-                }
-                self.contentContainer.layer.cornerRadius = 0.0
+            let _ = (component.displayBackground, hidesGlass, isEnabled)
+            if let backgroundView = self.backgroundView {
+                self.backgroundView = nil
+                backgroundView.removeFromSuperview()
             }
+            if self.lentContentWrapper == nil && self.lentExpansionLabels == nil {
+                if self.contentContainer.superview !== self {
+                    self.addSubview(self.contentContainer)
+                }
+                transition.setFrame(view: self.contentContainer, frame: containerFrame)
+            }
+            self.contentContainer.layer.cornerRadius = 0.0
             
             return CGSize(width: containerSize.width, height: availableSize.height)
         }

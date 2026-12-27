@@ -4086,15 +4086,16 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
             transition: folderTabTransition,
             component: AnyComponent(TabSelectorComponent(
                 colors: TabSelectorComponent.Colors(
-                    foreground: bandTheme.list.itemPrimaryTextColor,
-                    selection: bandTheme.list.itemPrimaryTextColor.withMultipliedAlpha(0.05),
-                    normal: bandTheme.list.itemPrimaryTextColor,
+                    foreground: bandTheme.list.itemAccentColor,
+                    selection: bandTheme.list.itemAccentColor,
+                    normal: bandTheme.list.itemSecondaryTextColor,
                     simple: true
                 ),
                 theme: bandTheme,
                 customLayout: TabSelectorComponent.CustomLayout(
                     font: Font.medium(15.0),
                     spacing: 9.0,
+                    lineSelection: true,
                     verticalInset: 11.0,
                     height: 44.0 - 5.0 * 2.0
                 ),

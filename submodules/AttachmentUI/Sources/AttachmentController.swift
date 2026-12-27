@@ -1774,9 +1774,10 @@ public class AttachmentController: ViewController, MinimizableController {
         makeEntityInputView: @escaping () -> UIView? = { return nil },
         customEmojiAvailable: Bool = true)
     {
+        let _ = style
         self.context = context
         self.updatedPresentationData = updatedPresentationData
-        self.style = style
+        self.style = .legacy
         self.chatLocation = chatLocation
         self.isScheduledMessages = isScheduledMessages
         self.isEditingMessage = isEditingMessage
@@ -1790,7 +1791,7 @@ public class AttachmentController: ViewController, MinimizableController {
 
         super.init(navigationBarPresentationData: nil)
 
-        self._hasGlassStyle = true //style == .glass
+        self._hasGlassStyle = false
 
         self.statusBar.statusBarStyle = .Ignore
         self.blocksBackgroundWhenInOverlay = true

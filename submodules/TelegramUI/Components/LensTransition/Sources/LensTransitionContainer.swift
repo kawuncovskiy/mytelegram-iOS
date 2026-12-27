@@ -42,9 +42,6 @@ public final class LensTransitionContainer: UIView {
     private var closingLift: (() -> Void)?
 
     public static var isMorphSupported: Bool {
-        if #available(iOS 26.0, *) {
-            return LiquidMorphTransition.isSupported
-        }
         return false
     }
 

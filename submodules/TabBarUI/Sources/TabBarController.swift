@@ -395,6 +395,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         tabSwipeRecognizer.delegate = self.tabSwipeRecognizerDelegate
         tabSwipeRecognizer.delaysTouchesBegan = false
         tabSwipeRecognizer.cancelsTouchesInView = true
+        tabSwipeRecognizer.isEnabled = false
         self.tabSwipeRecognizer = tabSwipeRecognizer
         self.displayNode.view.addGestureRecognizer(tabSwipeRecognizer)
         

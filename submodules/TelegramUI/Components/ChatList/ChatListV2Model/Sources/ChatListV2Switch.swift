@@ -24,8 +24,8 @@ public enum ChatListV2Switch {
     /// the server sent (`ChatListV2SwitchMemory`), else off: a first login on a device opens v2 until the server's
     /// configuration has been seen once.
     public static func opensV2(debugOptOut: Bool, serverKillswitch: Bool?, rememberedKillswitch: Bool?) -> Bool {
-        let killswitch = serverKillswitch ?? rememberedKillswitch ?? false
-        return !debugOptOut && !killswitch
+        let _ = (debugOptOut, serverKillswitch, rememberedKillswitch)
+        return false
     }
 }
 

@@ -318,7 +318,7 @@ final class TabBarControllerNode: ASDisplayNode {
         var tabBarTransition = ComponentTransition(transition)
         if self.isChangingSelectedIndex {
             self.isChangingSelectedIndex = false
-            tabBarTransition = .spring(duration: 0.4)
+            tabBarTransition = .immediate
         }
         if self.tabBarView.view == nil {
             tabBarTransition = .immediate
