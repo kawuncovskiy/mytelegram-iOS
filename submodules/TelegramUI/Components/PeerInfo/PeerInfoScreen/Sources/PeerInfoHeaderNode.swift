@@ -220,6 +220,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var searchEdgeEffectView: EdgeEffectView?
     let searchBarContainer: SparseNode
     let editingEdgeEffectView: EdgeEffectView
+    private let classicEditingHeaderBackgroundNode: NavigationBackgroundNode
+    private let classicEditingHeaderSeparatorLayer: SimpleLayer
     
     var musicBackground: UIView?
     var music: ComponentView<Empty>?
@@ -391,6 +393,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.editingEdgeEffectView.isUserInteractionEnabled = false
         self.editingEdgeEffectView.isHidden = true
         
+        self.classicEditingHeaderBackgroundNode = NavigationBackgroundNode(color: .clear, enableBlur: true)
+        self.classicEditingHeaderBackgroundNode.isUserInteractionEnabled = false
+        self.classicEditingHeaderBackgroundNode.alpha = 0.0
+        self.classicEditingHeaderSeparatorLayer = SimpleLayer()
+        self.classicEditingHeaderSeparatorLayer.opacity = 0.0
+        
         self.animationCache = context.animationCache
         self.animationRenderer = context.animationRenderer
         
@@ -426,6 +434,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.addSubnode(self.editingContentNode)
         self.addSubnode(self.avatarOverlayNode)
         self.view.addSubview(self.editingEdgeEffectView)
+        self.view.addSubview(self.classicEditingHeaderBackgroundNode.view)
+        self.view.layer.addSublayer(self.classicEditingHeaderSeparatorLayer)
         
         self.addSubnode(self.searchContainer)
         self.addSubnode(self.searchBarContainer)
@@ -851,11 +861,19 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.editingEdgeEffectView.update(content: presentationData.theme.list.blocksBackgroundColor, blur: true, rect: editingEdgeEffectFrame, edge: .top, edgeSize: editingEdgeEffectHeight, transition: ComponentTransition(transition))
         let editingBackgroundAlpha: CGFloat
         if state.isEditing {
-            editingBackgroundAlpha = max(0.0, min(1.0, contentOffset / 20.0))
+            editingBackgroundAlpha = max(0.0, min(1.0, contentOffset / 8.0))
         } else {
             editingBackgroundAlpha = 0.0
         }
         ComponentTransition(transition).setAlpha(view: self.editingEdgeEffectView, alpha: editingBackgroundAlpha)
+        let classicEditingHeaderFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: navigationHeight))
+        self.classicEditingHeaderBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: transition)
+        transition.updateFrame(node: self.classicEditingHeaderBackgroundNode, frame: classicEditingHeaderFrame)
+        self.classicEditingHeaderBackgroundNode.update(size: classicEditingHeaderFrame.size, transition: transition)
+        self.classicEditingHeaderSeparatorLayer.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor.cgColor
+        transition.updateFrame(layer: self.classicEditingHeaderSeparatorLayer, frame: CGRect(origin: CGPoint(x: 0.0, y: navigationHeight - UIScreenPixel), size: CGSize(width: width, height: UIScreenPixel)))
+        transition.updateAlpha(node: self.classicEditingHeaderBackgroundNode, alpha: editingBackgroundAlpha)
+        transition.updateAlpha(layer: self.classicEditingHeaderSeparatorLayer, alpha: editingBackgroundAlpha)
         
         if isSearching {
             let searchNavigationHeight: CGFloat
@@ -2617,8 +2635,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             classicHeaderAlpha = 1.0
             classicSeparatorAlpha = 1.0
         } else if state.isEditing {
-            classicHeaderAlpha = editingBackgroundAlpha
-            classicSeparatorAlpha = editingBackgroundAlpha
+            classicHeaderAlpha = 0.0
+            classicSeparatorAlpha = 0.0
         } else {
             classicHeaderAlpha = max(0.0, min(1.0, (titleCollapseFraction - 0.92) / 0.08))
             let dockedFraction = max(0.0, min(1.0, 1.0 - max(0.0, apparentHeight - navigationHeight) / 16.0))

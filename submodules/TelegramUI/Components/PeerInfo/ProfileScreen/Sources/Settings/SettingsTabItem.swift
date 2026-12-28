@@ -182,7 +182,8 @@ func settingsTabItemSignal(context: AccountContext, accountsAndPeers: Signal<((A
         case let .count(count):
             badgeValue = compactNumericCountString(Int(count), decimalSeparator: presentationData.dateTimeFormat.decimalSeparator)
         }
-        return SettingsTabItemValue(title: presentationData.strings.Settings_Title, image: accountTabBarAvatar?.0 ?? icon, selectedImage: accountTabBarAvatar?.1 ?? icon, badgeValue: badgeValue, badgeAccessibilityValue: badgeAccessibilityValue, isAvatar: accountTabBarAvatar != nil, reduceMotion: presentationData.reduceMotion)
+        let _ = accountTabBarAvatar
+        return SettingsTabItemValue(title: presentationData.strings.Settings_Title, image: icon, selectedImage: icon, badgeValue: badgeValue, badgeAccessibilityValue: badgeAccessibilityValue, isAvatar: false, reduceMotion: presentationData.reduceMotion)
     }
 }
 

@@ -778,8 +778,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.selectedFilterPromise.set(.single(self.selectedFilter))
         self.transitionFraction = transitionFraction
         
-        if let (layout, _) = self.validLayout {
-            self.updateFilterContainerNode(layout: layout, transition: transition)
+        if let (layout, navigationBarHeight) = self.validLayout {
+            self.updateFilterContainerNode(layout: layout, navigationBarHeight: navigationBarHeight, transition: transition)
         }
     }
     
@@ -829,37 +829,13 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         }
     }
     
-    /// The search filter bar's frame at the bottom (above the keyboard when it is up). Each side keeps clear of a corner
-    /// block level with the bar (iPhone Duo's side strip: the folded screen's bottom-right block in landscape) and of
-    /// any other safe inset; with equal side insets it is centred as before.
-    private func filterContainerFrame(layout: ContainerViewLayout) -> CGRect {
-        var filtersInsets = UIEdgeInsets(top: 0.0, left: 12.0, bottom: layout.insets(options: [.input]).bottom, right: 12.0)
-        if filtersInsets.bottom == 84.0 {
-            filtersInsets.bottom -= 6.0
-        }
-        if layout.insets(options: [.input]).bottom <= 30.0 {
-            filtersInsets = ContainerViewLayout.concentricInsets(bottomInset: layout.insets(options: [.input]).bottom, innerDiameter: 40.0, sideInset: 32.0)
-        } else if layout.insets(options: [.input]).bottom <= 84.0 {
-            filtersInsets.left = 20.0
-            filtersInsets.right = filtersInsets.left
-        } else {
-            if let inputHeight = layout.inputHeight, filtersInsets.bottom == inputHeight {
-                filtersInsets.bottom += 8.0
-            }
-            filtersInsets.bottom = max(8.0, filtersInsets.bottom)
-        }
-        if self.stateValue.selectedMessageIds != nil {
-            filtersInsets.bottom += 48.0
-        }
+    /// Classic 11.13 top search filter bar docked directly under the search bar.
+    private func filterContainerFrame(layout: ContainerViewLayout, navigationBarHeight: CGFloat) -> CGRect {
         let height: CGFloat = 40.0
-        let minY = layout.size.height - filtersInsets.bottom - height
-        let sideInsets = layout.sideInsets(forBandFrom: minY, to: minY + height)
-        let left = sideInsets.left + filtersInsets.left
-        let right = sideInsets.right + filtersInsets.right
-        return CGRect(origin: CGPoint(x: left, y: minY), size: CGSize(width: layout.size.width - left - right, height: height))
+        return CGRect(origin: CGPoint(x: 0.0, y: navigationBarHeight + self.additionalTopInset), size: CGSize(width: layout.size.width, height: height))
     }
     
-    private func updateFilterContainerNode(layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
+    private func updateFilterContainerNode(layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
         var isForum = false
         if case .forum = self.location {
             isForum = true
@@ -872,7 +848,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             filters = defaultAvailableSearchPanes(isForum: isForum, hasDownloads: self.hasDownloads, hasPublicPosts: self.showPublicPostsTab).map(\.filter)
         }
         
-        self.filterContainerNode.update(size: self.filterContainerFrame(layout: layout).size, sideInset: 0.0, filters: filters.map { .filter($0) }, displayGlobalPostsNewBadge: self.displayGlobalPostsNewBadge, selectedFilter: self.selectedFilter?.id, transitionFraction: self.transitionFraction, presentationData: self.presentationData, transition: .animated(duration: 0.4, curve: .spring))
+        self.filterContainerNode.update(size: self.filterContainerFrame(layout: layout, navigationBarHeight: navigationBarHeight).size, sideInset: layout.safeInsets.left, filters: filters.map { .filter($0) }, displayGlobalPostsNewBadge: self.displayGlobalPostsNewBadge, selectedFilter: self.selectedFilter?.id, transitionFraction: self.transitionFraction, presentationData: self.presentationData, transition: .animated(duration: 0.35, curve: .spring))
     }
 
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
@@ -881,10 +857,11 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         let isFirstTime = self.validLayout == nil
         self.validLayout = (layout, navigationBarHeight)
         
-        let topInset = navigationBarHeight + self.additionalTopInset
+        let filterHeight: CGFloat = self.displaySearchFilters ? 40.0 : 0.0
+        let topInset = navigationBarHeight + self.additionalTopInset + filterHeight
         
-        transition.updateFrame(node: self.filterContainerNode, frame: self.filterContainerFrame(layout: layout))
-        self.updateFilterContainerNode(layout: layout, transition: transition)
+        transition.updateFrame(node: self.filterContainerNode, frame: self.filterContainerFrame(layout: layout, navigationBarHeight: navigationBarHeight))
+        self.updateFilterContainerNode(layout: layout, navigationBarHeight: navigationBarHeight, transition: transition)
         
         self.filterContainerNode.isHidden = !self.displaySearchFilters
         
@@ -1054,7 +1031,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         } else if let _ = self.selectionPanelNode {
             bottomInset = bottomIntrinsicInset
         }
-        bottomInset += 10.0
         
         let availablePanes: [ChatListSearchPaneKey]
         var isForum = false
@@ -1066,8 +1042,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         } else {
             availablePanes = isForum ? [.topics] : [.chats]
         }
-        
-        bottomInset += 44.0
         
         self.edgeEffectView.isHidden = true
         transition.updateAlpha(layer: self.edgeEffectView.layer, alpha: 0.0)

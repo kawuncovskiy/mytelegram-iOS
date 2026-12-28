@@ -202,25 +202,12 @@ private final class ChannelNewsContextReferenceContentSource: ContextReferenceCo
 }
 
 public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
-    private let panelContainer = UIView()
-    private let panel = ComponentView<Empty>()
-    
-    /*private let buttonBackgroundView: GlassBackgroundView
-    private let button: HighlightableButton
-    private let buttonTitle: ImmediateTextNode
-    private let buttonTintTitle: ImmediateTextNode
-    
-    private let helpButtonBackgroundView: GlassBackgroundView
-    private let helpButton: HighlightableButton
-    private let helpButtonIconView: UIImageView
-    
-    private let giftButtonBackgroundView: GlassBackgroundView
-    private let giftButton: HighlightableButton
-    private let giftButtonIconView: UIImageView
-    
-    private let suggestedPostButtonBackgroundView: GlassBackgroundView
-    private let suggestedPostButton: HighlightableButton
-    private let suggestedPostButtonIconView: UIImageView*/
+    private let button: HighlightableButtonNode
+    private let activityIndicator: UIActivityIndicatorView
+    private let helpButton: HighlightableButtonNode
+    private let giftButton: HighlightableButtonNode
+    private let suggestedPostButton: HighlightableButtonNode
+    private var currentTheme: PresentationTheme?
     
     private var action: SubscriberAction?
     
@@ -271,9 +258,29 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
     private var layoutData: (CGFloat, CGFloat, CGFloat, CGFloat, UIEdgeInsets, CGFloat, CGFloat, Bool, LayoutMetrics, DeviceMetrics)?
     
     public override init() {
+        self.button = HighlightableButtonNode()
+        self.activityIndicator = UIActivityIndicatorView(style: .medium)
+        self.activityIndicator.isHidden = true
+        self.helpButton = HighlightableButtonNode()
+        self.helpButton.isHidden = true
+        self.giftButton = HighlightableButtonNode()
+        self.giftButton.isHidden = true
+        self.suggestedPostButton = HighlightableButtonNode()
+        self.suggestedPostButton.isHidden = true
+        
         super.init()
         
-        self.view.addSubview(self.panelContainer)
+        self.clipsToBounds = true
+        
+        self.addSubnode(self.button)
+        self.view.addSubview(self.activityIndicator)
+        self.addSubnode(self.helpButton)
+        self.addSubnode(self.giftButton)
+        self.addSubnode(self.suggestedPostButton)
+        self.button.addTarget(self, action: #selector(self.buttonPressed), forControlEvents: .touchUpInside)
+        self.helpButton.addTarget(self, action: #selector(self.helpPressed), forControlEvents: .touchUpInside)
+        self.giftButton.addTarget(self, action: #selector(self.giftPressed), forControlEvents: .touchUpInside)
+        self.suggestedPostButton.addTarget(self, action: #selector(self.suggestedPostPressed), forControlEvents: .touchUpInside)
     }
     
     deinit {
@@ -477,6 +484,8 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         |> afterDisposed { [weak self] in
             Queue.mainQueue().async {
                 if let strongSelf = self {
+                    strongSelf.activityIndicator.isHidden = true
+                    strongSelf.activityIndicator.stopAnimating()
                     strongSelf.isJoining = false
                 }
             }
@@ -775,8 +784,8 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
             }
             #endif*/
             
-            let giftItemView = (self.panel.view as? GlassControlPanelComponent.View)?.leftItemView?.itemView(id: AnyHashable("gift"))
-            let suggestPostItemView = (self.panel.view as? GlassControlPanelComponent.View)?.leftItemView?.itemView(id: AnyHashable("suggestPost"))
+            let giftItemView: UIView? = !self.giftButton.isHidden ? self.giftButton.view : nil
+            let suggestPostItemView: UIView? = !self.suggestedPostButton.isHidden ? self.suggestedPostButton.view : nil
             
             if giftCount < 2, let giftItemView {
                 let _ = ApplicationSpecificNotice.incrementChannelSendGiftTooltip(accountManager: context.sharedContext.accountManager).start()
@@ -853,7 +862,16 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
             transition = .animated(duration: 0.4, curve: .spring)
         }
         
+        let previousState = self.presentationInterfaceState
+        let previousAction = self.action
         self.presentationInterfaceState = interfaceState
+        
+        if self.currentTheme !== interfaceState.theme {
+            self.currentTheme = interfaceState.theme
+            self.helpButton.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/Help"), color: interfaceState.theme.chat.inputPanel.panelControlAccentColor), for: .normal)
+            self.suggestedPostButton.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/SuggestPost"), color: interfaceState.theme.chat.inputPanel.panelControlAccentColor), for: .normal)
+            self.giftButton.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/Gift"), color: interfaceState.theme.chat.inputPanel.panelControlAccentColor), for: .normal)
+        }
         
         // A committed removal stops being pending once the channel shows it.
         if let pendingRemoval = self.pendingRemoval, pendingRemoval.state == .done, let channel = interfaceState.renderedPeer?.peer as? TelegramChannel, channel.participationStatus != .member {
@@ -887,19 +905,34 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
             }
         }
         
-        var centerAction: (title: String, isAccent: Bool)?
         if let context = self.context, let peer = interfaceState.renderedPeer?.peer, let action = actionForPeer(context: context, peer: EnginePeer(peer), interfaceState: interfaceState, isJoining: self.isJoining, pending: self.pending, isMuted: interfaceState.peerIsMuted) {
             self.action = action
-            let (title, _) = titleAndColorForAction(action, theme: interfaceState.theme, strings: interfaceState.strings)
+            let (title, color) = titleAndColorForAction(action, theme: interfaceState.theme, strings: interfaceState.strings)
             
-            var isAccent = false
-            switch self.action {
-            case .join, .joinGroup, .applyToJoin, .addToNews:
-                isAccent = true
-            default:
-                break
+            var offset: CGFloat = 30.0
+            if let previousAction = previousAction, [.join, .muteNotifications].contains(previousAction) && action == .unmuteNotifications || [.join, .unmuteNotifications].contains(previousAction) && action == .muteNotifications {
+                if [.join, .muteNotifications].contains(previousAction) {
+                    offset *= -1.0
+                }
+                if let snapshotView = self.button.view.snapshotContentTree() {
+                    snapshotView.frame = self.button.frame
+                    self.button.supernode?.view.addSubview(snapshotView)
+                    
+                    snapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak snapshotView] _ in
+                        snapshotView?.removeFromSuperview()
+                    })
+                    snapshotView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: offset), duration: 0.2, removeOnCompletion: false, additive: true)
+                    self.button.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
+                    self.button.layer.animatePosition(from: CGPoint(x: 0.0, y: -offset), to: CGPoint(), duration: 0.2, additive: true)
+                }
             }
-            centerAction = (title, isAccent)
+            
+            if previousAction != action || previousState?.theme !== interfaceState.theme || previousState?.strings !== interfaceState.strings || force {
+                self.button.setTitle(title, with: Font.regular(17.0), with: color, for: [])
+                self.button.accessibilityLabel = title
+            }
+        } else {
+            self.action = nil
         }
         
         let islandContent: NewsChannelIslandView.Content?
@@ -914,117 +947,54 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
             islandContent = nil
         }
         
-        var displayGift = false
-        var displaySuggestPost = false
-        var displayHelp = false
-        
-        if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel {
-            if case .broadcast = peer.info, interfaceState.starGiftsAvailable {
-                displayGift = true
-            }
-            if case let .broadcast(broadcastInfo) = peer.info, broadcastInfo.flags.contains(.hasMonoforum) {
-                displaySuggestPost = true
-            }
-            if peer.flags.contains(.isGigagroup), self.action == .muteNotifications || self.action == .unmuteNotifications {
-                displayHelp = true
-            }
-        }
-        
-        var leftInset = leftInset + 8.0
-        var rightInset = rightInset + 8.0
-        let compactBottomSideInset = self.compactBottomSideInset(bottomInset: bottomInset, deviceMetrics: deviceMetrics)
-        leftInset += compactBottomSideInset
-        rightInset += compactBottomSideInset
-        
-        var leftPanelItems: [GlassControlGroupComponent.Item] = []
-        if displaySuggestPost {
-            leftPanelItems.append(GlassControlGroupComponent.Item(
-                id: "suggestPost",
-                content: .icon("Chat/Input/Accessory Panels/SuggestPost"),
-                action: { [weak self] in
-                    self?.suggestedPostPressed()
-                }
-            ))
-        }
-        if displayGift {
-            leftPanelItems.append(GlassControlGroupComponent.Item(
-                id: "gift",
-                content: .icon("Chat/Input/Accessory Panels/Gift"),
-                action: { [weak self] in
-                    self?.giftPressed()
-                }
-            ))
-        }
-        if displayHelp {
-            leftPanelItems.append(GlassControlGroupComponent.Item(
-                id: "help",
-                content: .icon("Chat/Input/Accessory Panels/Help"),
-                action: { [weak self] in
-                    self?.helpPressed()
-                }
-            ))
-        }
-        
-        var centerPanelItem: GlassControlPanelComponent.Item?
-        if let centerAction, islandContent == nil {
-            let centerItems: [GlassControlGroupComponent.Item] = [
-                GlassControlGroupComponent.Item(id: 0, content: .text(centerAction.title), action: { [weak self] in
-                    self?.buttonPressed()
-                })
-            ]
-            centerPanelItem = GlassControlPanelComponent.Item(
-                items: centerItems,
-                background: centerAction.isAccent ? .activeTint(inset: true) : .panel,
-                keepWide: true,
-                minWidth: centerAction.isAccent ? 166.0 : nil,
-                textHorizontalInset: centerAction.isAccent ? 19.0 : 10.0
-            )
-        }
-        
-        var rightPanelItems: [GlassControlGroupComponent.Item] = []
-        if !canJoinInaccessibleCommunityChat(interfaceState) {
-            rightPanelItems.append(GlassControlGroupComponent.Item(
-                id: "search",
-                content: .icon("Chat List/SearchIcon"),
-                action: { [weak self] in
-                    guard let self else {
-                        return
-                    }
-                    self.interfaceInteraction?.beginMessageSearch(.everything, "")
-                }
-            ))
-        }
+        self.button.isHidden = islandContent != nil || self.action == nil
         
         let panelHeight = defaultHeight(metrics: metrics)
-        let _ = isFirstTime
-        let panelFrame = CGRect(origin: CGPoint(x: leftInset, y: 0.0), size: CGSize(width: width - leftInset - rightInset, height: panelHeight))
         
-        let _ = self.panel.update(
-            transition: ComponentTransition(transition),
-            component: AnyComponent(GlassControlPanelComponent(
-                theme: interfaceState.theme,
-                preferClearGlass: interfaceState.preferredGlassType == .clear,
-                leftItem: leftPanelItems.isEmpty ? nil : GlassControlPanelComponent.Item(
-                    items: leftPanelItems,
-                    background: .panel
-                ),
-                centralItem: centerPanelItem,
-                rightItem: rightPanelItems.isEmpty ? nil : GlassControlPanelComponent.Item(
-                    items: rightPanelItems,
-                    background: .panel
-                ),
-                showsPanelBackground: false
-            )),
-            environment: {},
-            containerSize: panelFrame.size
-        )
-        if let panelView = self.panel.view {
-            if panelView.superview == nil {
-                self.panelContainer.addSubview(panelView)
+        if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel {
+            if case let .broadcast(broadcastInfo) = peer.info, interfaceState.starGiftsAvailable {
+                if self.giftButton.isHidden && !isFirstTime {
+                    self.giftButton.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
+                    self.giftButton.layer.animateScale(from: 0.01, to: 1.0, duration: 0.2)
+                }
+                self.giftButton.isHidden = false
+                self.helpButton.isHidden = true
+                self.suggestedPostButton.isHidden = !broadcastInfo.flags.contains(.hasMonoforum)
+                self.presentGiftOrSuggestTooltip()
+            } else if case let .broadcast(broadcastInfo) = peer.info, broadcastInfo.flags.contains(.hasMonoforum) {
+                self.giftButton.isHidden = true
+                self.helpButton.isHidden = true
+                self.suggestedPostButton.isHidden = false
+                self.presentGiftOrSuggestTooltip()
+            } else if peer.flags.contains(.isGigagroup), self.action == .muteNotifications || self.action == .unmuteNotifications {
+                self.giftButton.isHidden = true
+                self.helpButton.isHidden = false
+                self.suggestedPostButton.isHidden = true
+            } else {
+                self.giftButton.isHidden = true
+                self.helpButton.isHidden = true
+                self.suggestedPostButton.isHidden = true
             }
-            transition.updateFrame(view: self.panelContainer, frame: panelFrame)
-            transition.updateFrame(view: panelView, frame: CGRect(origin: CGPoint(), size: panelFrame.size))
+        } else {
+            self.giftButton.isHidden = true
+            self.helpButton.isHidden = true
+            self.suggestedPostButton.isHidden = true
         }
+        
+        if let action = self.action, action == .muteNotifications || action == .unmuteNotifications {
+            let buttonWidth = self.button.calculateSizeThatFits(CGSize(width: width, height: panelHeight)).width + 24.0
+            self.button.frame = CGRect(origin: CGPoint(x: floor((width - buttonWidth) / 2.0), y: 0.0), size: CGSize(width: buttonWidth, height: panelHeight))
+        } else {
+            self.button.frame = CGRect(origin: CGPoint(x: leftInset, y: 0.0), size: CGSize(width: width - leftInset - rightInset, height: panelHeight))
+        }
+        self.giftButton.frame = CGRect(x: width - rightInset - panelHeight - 5.0, y: 0.0, width: panelHeight, height: panelHeight)
+        self.helpButton.frame = CGRect(x: width - rightInset - panelHeight, y: 0.0, width: panelHeight, height: panelHeight)
+        self.suggestedPostButton.frame = CGRect(x: leftInset + 5.0, y: 0.0, width: panelHeight, height: panelHeight)
+        
+        let indicatorSize = self.activityIndicator.bounds.size
+        self.activityIndicator.frame = CGRect(origin: CGPoint(x: width - rightInset - indicatorSize.width - 12.0, y: floor((panelHeight - indicatorSize.height) / 2.0)), size: indicatorSize)
+        
+        let panelFrame = CGRect(origin: CGPoint(x: leftInset, y: 0.0), size: CGSize(width: width - leftInset - rightInset, height: panelHeight))
         
         if let islandContent {
             let islandView: NewsChannelIslandView
@@ -1039,16 +1009,15 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
                 self.view.addSubview(islandView)
             }
             transition.updateFrame(view: islandView, frame: panelFrame)
-            // The room between the side buttons, in the panel's coordinates (the island's frame is the panel's).
             var leftLimit: CGFloat = 0.0
             var rightLimit: CGFloat = panelFrame.width
-            if let panelComponentView = self.panel.view as? GlassControlPanelComponent.View {
-                if let leftView = panelComponentView.leftItemView {
-                    leftLimit = leftView.convert(leftView.bounds, to: panelComponentView).maxX + NewsIslandMetrics.sideSpacing
-                }
-                if let rightView = panelComponentView.rightItemView {
-                    rightLimit = rightView.convert(rightView.bounds, to: panelComponentView).minX - NewsIslandMetrics.sideSpacing
-                }
+            if !self.suggestedPostButton.isHidden {
+                leftLimit = self.suggestedPostButton.frame.maxX - panelFrame.minX + NewsIslandMetrics.sideSpacing
+            }
+            if !self.giftButton.isHidden {
+                rightLimit = self.giftButton.frame.minX - panelFrame.minX - NewsIslandMetrics.sideSpacing
+            } else if !self.helpButton.isHidden {
+                rightLimit = self.helpButton.frame.minX - panelFrame.minX - NewsIslandMetrics.sideSpacing
             }
             islandView.update(
                 content: islandContent,
@@ -1075,23 +1044,11 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         return panelHeight
     }
     
-    /// The panel's glass container, and the control there the island grows from: the News island's capsule when the
-    /// bar shows it, otherwise the middle button, or a side group. The News island's glass is not in the container, so
-    /// the island rises from behind it rather than merging with it.
     private func overscrollIslandAnchor() -> (container: UIView, anchorFrame: CGRect)? {
-        guard let panelView = self.panel.view as? GlassControlPanelComponent.View else {
-            return nil
-        }
-        let container = panelView.glassContentView
-        let anchorView: UIView
         if let islandView = self.islandView {
-            anchorView = islandView.capsuleView
-        } else if let itemView = panelView.centerItemView ?? panelView.leftItemView ?? panelView.rightItemView {
-            anchorView = itemView
-        } else {
-            return nil
+            return (self.view, islandView.capsuleView.convert(islandView.capsuleView.bounds, to: self.view))
         }
-        return (container, anchorView.convert(anchorView.bounds, to: container))
+        return nil
     }
     
     override public func overscrollIslandHandOver() -> ((UIView) -> Void)? {

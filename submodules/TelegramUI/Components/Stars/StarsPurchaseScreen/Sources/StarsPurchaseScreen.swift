@@ -354,7 +354,7 @@ private final class StarsPurchaseScreenContentComponent: CombinedComponent {
                         backgroundComponent = AnyComponent(
                             ItemShimmeringLoadingComponent(
                                 color: environment.theme.list.itemAccentColor,
-                                cornerRadius: 26.0
+                                cornerRadius: 10.0
                             )
                         )
                     } else {

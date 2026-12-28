@@ -2343,7 +2343,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         let searchTips = await ApplicationSpecificNotice.getGlobalPostsSearch(accountManager: self.context.sharedContext.accountManager).get()
         contentNode.displayGlobalPostsNewBadge = searchTips < 3
         
-        self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, hasBackground: true, hasSeparator: true, contentNode: contentNode, cancel: { [weak self] in
+        self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, hasBackground: true, hasSeparator: false, contentNode: contentNode, cancel: { [weak self] in
             if let requestDeactivateSearch = self?.requestDeactivateSearch {
                 requestDeactivateSearch()
             }

@@ -363,7 +363,7 @@ private final class GiftOnchainOfferConfirmActionsComponent: Component {
                         color: component.theme.list.itemPrimaryTextColor.withMultipliedAlpha(0.1),
                         foreground: component.theme.list.itemPrimaryTextColor,
                         pressedColor: component.theme.list.itemPrimaryTextColor.withMultipliedAlpha(0.16),
-                        cornerRadius: 26.0
+                        cornerRadius: 10.0
                     ),
                     content: AnyComponentWithIdentity(id: "secondary", component: AnyComponent(Text(text: component.secondaryTitle, font: Font.semibold(17.0), color: component.theme.list.itemPrimaryTextColor))),
                     isEnabled: !component.isInProgress,
@@ -389,7 +389,7 @@ private final class GiftOnchainOfferConfirmActionsComponent: Component {
                         color: component.theme.list.itemCheckColors.fillColor,
                         foreground: component.theme.list.itemCheckColors.foregroundColor,
                         pressedColor: component.theme.list.itemCheckColors.fillColor.withMultipliedAlpha(0.9),
-                        cornerRadius: 26.0
+                        cornerRadius: 10.0
                     ),
                     content: AnyComponentWithIdentity(id: "action", component: AnyComponent(Text(text: component.actionTitle, font: Font.semibold(17.0), color: component.theme.list.itemCheckColors.foregroundColor))),
                     isEnabled: component.isActionEnabled && !component.isInProgress,

@@ -1575,7 +1575,8 @@ public final class MessageInputPanelComponent: Component {
                     default:
                         tintColor = .init(kind: .panel)
                     }
-                    fieldGlassBackgroundView.update(size: fieldBackgroundFrame.size, cornerRadius: baseFieldHeight * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, transition: transition)
+                    let fieldCornerRadius: CGFloat = component.style == .gift ? 10.0 : baseFieldHeight * 0.5
+                    fieldGlassBackgroundView.update(size: fieldBackgroundFrame.size, cornerRadius: fieldCornerRadius, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, transition: transition)
                     transition.setFrame(view: fieldGlassBackgroundView, frame: fieldBackgroundFrame)
                 }
             default:

@@ -1687,11 +1687,15 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
         self.statusPromise.get()
     }
 
+    private var hasStoriesOrFolders: Bool {
+        return !(self.currentListState?.items.isEmpty ?? true) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil
+    }
+
     public var tabBarOffsetUpdated: ((ContainedViewLayoutTransition) -> Void)?
     public var tabBarOffset: CGFloat {
         if case .botPreview = self.scope {
             return 0.0
-        } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil), self.isProfileEmbedded {
+        } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived && self.hasStoriesOrFolders) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil), self.isProfileEmbedded {
             return 0.0
         } else {
             return self.itemGrid.coveringInsetOffset
@@ -3246,7 +3250,7 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
             } else {
                 if case .botPreview = self.scope {
                 } else if !self.currentStoryFolders.isEmpty {
-                } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil) {
+                } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived && self.hasStoriesOrFolders) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil) {
                 } else if reloadAtTop {
                     gridSnapshot = self.itemGrid.view.snapshotView(afterScreenUpdates: false)
                 }
@@ -3897,11 +3901,19 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
         var displayFolderTab = false
         if case .botPreview = self.scope, self.canManageStories {
             displayFolderTab = true
-        } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived) || !self.currentStoryFolders.isEmpty), self.isProfileEmbedded {
+        } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived && self.hasStoriesOrFolders) || !self.currentStoryFolders.isEmpty), self.isProfileEmbedded {
             displayFolderTab = true
         }
         
         if !displayFolderTab {
+            if let folderTab = self.folderTab {
+                self.folderTab = nil
+                folderTab.view?.removeFromSuperview()
+            }
+            if let folderTabMirror = self.folderTabMirror {
+                self.folderTabMirror = nil
+                folderTabMirror.removeFromSuperview()
+            }
             return
         }
         
@@ -4313,7 +4325,7 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
         var displayFolderTab = false
         if case .botPreview = self.scope, self.canManageStories {
             displayFolderTab = true
-        } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil), self.isProfileEmbedded {
+        } else if case let .peer(_, _, isArchived) = self.scope, ((self.canManageStories && !isArchived && self.hasStoriesOrFolders) || !self.currentStoryFolders.isEmpty || self.initialStoryFolderId != nil), self.isProfileEmbedded {
             displayFolderTab = true
         }
         
@@ -4331,6 +4343,15 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
                 if let botPreviewFooterView = self.botPreviewFooter?.view {
                     listBottomInset += 18.0 + botPreviewFooterView.bounds.height
                 }
+            }
+        } else {
+            if let folderTab = self.folderTab {
+                self.folderTab = nil
+                folderTab.view?.removeFromSuperview()
+            }
+            if let folderTabMirror = self.folderTabMirror {
+                self.folderTabMirror = nil
+                folderTabMirror.removeFromSuperview()
             }
         }
         

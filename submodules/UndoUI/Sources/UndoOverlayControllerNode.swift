@@ -1574,7 +1574,9 @@ final class UndoOverlayControllerNode: ViewControllerTracingNode {
             self.panelNode.backgroundColor = .clear
         }
         self.panelNode.clipsToBounds = true
-        self.panelNode.cornerRadius = 25.0
+        self.panelNode.cornerRadius = 14.0
+        self.panelNode.layer.borderWidth = UIScreenPixel
+        self.panelNode.layer.borderColor = (presentationData.theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.14) : UIColor(white: 0.0, alpha: 0.08)).cgColor
 
         self.panelWrapperNode = ASDisplayNode()
         

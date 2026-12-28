@@ -457,13 +457,13 @@ private final class GiftAuctionActiveBidsScreenComponent: Component {
             
             let scrollContentHeight = max(topInset + contentHeight + containerInset, availableSize.height - containerInset)
             
-            self.scrollContentClippingView.layer.cornerRadius = 38.0
+            self.scrollContentClippingView.layer.cornerRadius = 12.0
             
             // iPhone Duo's cover screen: the container's bottom corners, which reach the screen's, follow each screen
             // corner (8pt on the hinge side, 59pt outside) instead of one radius. Nil where the corners are uniform.
             self.containerBottomCornerRadii = environment.screenCornerRadii.sheetBottomCornerRadii(inset: 0.0).map { CornerRadii(topLeft: 0.0, topRight: 0.0, bottomLeft: $0.left, bottomRight: $0.right) }
             // The scroll content's clip keeps its bottom corners within the container's.
-            let _ = self.scrollContentClippingView.layer.applyCornerRadiiIfNeeded(self.containerBottomCornerRadii.map { CornerRadii(topLeft: 38.0, topRight: 38.0, bottomLeft: min(38.0, $0.bottomLeft), bottomRight: min(38.0, $0.bottomRight)) })
+            let _ = self.scrollContentClippingView.layer.applyCornerRadiiIfNeeded(self.containerBottomCornerRadii.map { CornerRadii(topLeft: 12.0, topRight: 12.0, bottomLeft: min(12.0, $0.bottomLeft), bottomRight: min(12.0, $0.bottomRight)) })
             self.itemLayout = ItemLayout(containerSize: availableSize, containerInset: containerInset, containerCornerRadius: environment.deviceMetrics.screenCornerRadius, bottomInset: environment.safeInsets.bottom, topInset: topInset)
             
             transition.setFrame(view: self.scrollContentView, frame: CGRect(origin: CGPoint(x: 0.0, y: topInset + containerInset), size: CGSize(width: availableSize.width, height: contentHeight)))
@@ -634,7 +634,7 @@ private final class ActiveAuctionComponent: Component {
         override init(frame: CGRect) {
             super.init(frame: frame)
             
-            self.layer.cornerRadius = 26.0
+            self.layer.cornerRadius = 10.0
             self.clipsToBounds = true
         }
         

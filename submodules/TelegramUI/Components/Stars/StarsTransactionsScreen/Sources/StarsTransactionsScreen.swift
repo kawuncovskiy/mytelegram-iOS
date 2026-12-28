@@ -1151,7 +1151,7 @@ final class StarsTransactionsScreenComponent: Component {
             if !panelItems.isEmpty {
                 contentHeight = lastSectionMaxY + 22.0
                 let panelContainerInset: CGFloat = 16.0
-                let panelContainerCornerRadius: CGFloat = 26.0
+                let panelContainerCornerRadius: CGFloat = 10.0
                 
                 let panelContainerSize = self.panelContainer.update(
                     transition: panelTransition,

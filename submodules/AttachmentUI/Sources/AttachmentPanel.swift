@@ -2168,25 +2168,23 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
             panelSideInset = 3.0
         }
 
-        var distanceBetweenNodes = floorToScreenPixels((width - panelSideInset * 2.0 - self.buttonSize.width) / CGFloat(max(1, buttons.count - 1)))
-        if self.panelStyle == .legacy && (buttons.count == 3 || buttons.count == 4) {
-            distanceBetweenNodes = floorToScreenPixels((width - panelSideInset * 2.0 - 32.0) / CGFloat(max(1, buttons.count - 1)))
-        }
-        let internalWidth = distanceBetweenNodes * CGFloat(max(0, buttons.count - 1))
+        var distanceBetweenNodes: CGFloat
         var buttonWidth = self.buttonSize.width
         var leftNodeOriginX: CGFloat
         var maxButtonsToFit = 5
         switch self.panelStyle {
         case .glass:
+            distanceBetweenNodes = floorToScreenPixels((width - panelSideInset * 2.0 - self.buttonSize.width) / CGFloat(max(1, buttons.count - 1)))
             leftNodeOriginX = buttonWidth / 2.0
             if layout.size.width < 420.0 {
                 maxButtonsToFit = 5
             }
         case .legacy:
-            leftNodeOriginX = (width - internalWidth) / 2.0
-        }
-        if self.panelStyle == .legacy && (buttons.count == 3 || buttons.count == 4) {
-            leftNodeOriginX = floor((layout.size.width - width) / 2.0) + 16.0
+            maxButtonsToFit = 6
+            let legacyWidth = layout.size.width
+            distanceBetweenNodes = legacyWidth / CGFloat(max(1, buttons.count))
+            let legacyInternalWidth = distanceBetweenNodes * CGFloat(max(0, buttons.count - 1))
+            leftNodeOriginX = (legacyWidth - legacyInternalWidth) / 2.0
         }
 
         if buttons.count > maxButtonsToFit && layout.size.width < layout.size.height {
@@ -2194,11 +2192,12 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
             case .glass:
                 buttonWidth = smallGlassButtonSize.width
                 distanceBetweenNodes = 62.0
+                leftNodeOriginX = buttonWidth / 2.0
             case .legacy:
                 buttonWidth = smallButtonWidth
-                distanceBetweenNodes = 60.0
+                distanceBetweenNodes = buttonWidth
+                leftNodeOriginX = layout.safeInsets.left + 8.0 + buttonWidth / 2.0
             }
-            leftNodeOriginX = (self.panelStyle == .glass ? 0.0 : layout.safeInsets.left) + buttonWidth / 2.0
         }
 
         var validIds = Set<AnyHashable>()
@@ -2208,7 +2207,8 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
         var mostRightX = 0.0
         for i in 0 ..< buttons.count {
             let originX = floorToScreenPixels(leftNodeOriginX + CGFloat(i) * distanceBetweenNodes - buttonWidth / 2.0)
-            let buttonFrame = CGRect(origin: CGPoint(x: originX, y: -3.0), size: CGSize(width: buttonWidth, height: self.buttonSize.height))
+            let buttonOriginY: CGFloat = self.panelStyle == .glass ? -3.0 : 0.0
+            let buttonFrame = CGRect(origin: CGPoint(x: originX, y: buttonOriginY), size: CGSize(width: buttonWidth, height: self.buttonSize.height))
             mostRightX = buttonFrame.maxX
 
             let type = buttons[i]
@@ -2267,7 +2267,7 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
                     style: self.panelStyle == .glass ? .glass : .legacy,
                     type: type,
                     isFirstOrLast: i == 0 || i == buttons.count - 1,
-                    isSelected: false,
+                    isSelected: self.panelStyle == .legacy ? (i == self.selectedIndex) : false,
                     isAnimating: i == self.selectedIndex,
                     strings: self.presentationData.strings,
                     theme: self.presentationData.theme,
@@ -2382,10 +2382,19 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
         transition.setFrame(view: self.selectionNode.view, frame: selectionFrame)
 
         if case .legacy = self.panelStyle {
-            mostRightX += layout.safeInsets.right + 3.0
+            if buttons.count > maxButtonsToFit && layout.size.width < layout.size.height {
+                mostRightX += layout.safeInsets.right + 8.0
+            } else {
+                mostRightX = layout.size.width
+            }
         }
 
         let contentSize = CGSize(width: mostRightX, height: self.buttonSize.height)
+        if case .legacy = self.panelStyle {
+            let itemsWidth = max(layout.size.width, contentSize.width)
+            self.itemsContainer.frame = CGRect(origin: .zero, size: CGSize(width: itemsWidth, height: self.buttonSize.height))
+            self.itemsContainer.layer.sublayerTransform = CATransform3DIdentity
+        }
         if self.scrollNode.view.bounds.width > 0.0 {
             if contentSize != self.scrollNode.view.contentSize {
                 self.scrollNode.view.contentSize = contentSize
@@ -2728,6 +2737,13 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
             let scrollFrame = CGRect(origin: CGPoint(x: tabBarFrame.minX + 3.0, y: topAccessoryHeight + (isSelecting ? -11.0 : 0.0)), size: CGSize(width: tabBarFrame.width - 3.0 * 2.0, height: self.buttonSize.height))
             transition.updatePosition(node: self.scrollNode, position: scrollFrame.center)
             transition.updateBounds(node: self.scrollNode, bounds: CGRect(origin: CGPoint(x: self.scrollNode.view.contentOffset.x, y: 0.0), size: scrollFrame.size))
+        } else {
+            let scrollFrame = CGRect(origin: CGPoint(x: 0.0, y: topAccessoryHeight + (isSelecting || isAnyButtonVisible ? -self.buttonSize.height : 0.0)), size: CGSize(width: layout.size.width, height: self.buttonSize.height))
+            transition.updatePosition(node: self.scrollNode, position: scrollFrame.center)
+            transition.updateBounds(node: self.scrollNode, bounds: CGRect(origin: CGPoint(x: self.scrollNode.view.contentOffset.x, y: 0.0), size: scrollFrame.size))
+            if self.itemsContainer.superview !== self.scrollNode.view {
+                self.scrollNode.view.addSubview(self.itemsContainer)
+            }
         }
         self.updateViews(transition: .immediate)
 
@@ -3082,6 +3098,9 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate, ASGestureRecog
     }
 
     func updateItemContainers(contentOffset: CGFloat, transition: ComponentTransition) {
+        guard case .glass = self.panelStyle else {
+            return
+        }
         let transform = CATransform3DMakeTranslation(-contentOffset, 0.0, 0.0)
         transition.setSublayerTransform(view: self.itemsContainer, transform: transform)
         transition.setSublayerTransform(view: self.selectedItemsContainer, transform: transform)

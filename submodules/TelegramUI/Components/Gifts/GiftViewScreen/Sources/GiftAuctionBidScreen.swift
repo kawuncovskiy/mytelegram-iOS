@@ -3078,7 +3078,7 @@ private final class GiftAuctionBidScreenComponent: Component {
             
             let scrollContentHeight = max(topInset + contentHeight + containerInset, availableSize.height - containerInset)
             
-            self.scrollContentClippingView.layer.cornerRadius = 38.0
+            self.scrollContentClippingView.layer.cornerRadius = 12.0
             
             // iPhone Duo's cover screen: the container's bottom corners, which reach the screen's, follow each screen
             // corner (8pt on the hinge side, 59pt outside) instead of one radius. Nil where the corners are uniform.

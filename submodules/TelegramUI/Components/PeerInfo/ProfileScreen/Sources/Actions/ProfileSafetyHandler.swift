@@ -84,24 +84,27 @@ final class ProfileSafetyHandler: ProfileActionHandler {
                 return
             }
             if block {
-                // Today's alert (master's ad784c6ff0).
-                let alertController = AlertScreen(
-                    title: presentationData.strings.UserInfo_BlockConfirmation(peer.compactDisplayTitle).string,
-                    text: presentationData.strings.UserInfo_BlockConfirmationTitle(peer.compactDisplayTitle).string,
-                    actions: [
-                        .init(title: presentationData.strings.Common_Cancel),
-                        .init(title: presentationData.strings.Conversation_Block, type: .defaultDestructive, action: { [weak environment] in
+                let actionSheet = ActionSheetController(presentationData: presentationData)
+                actionSheet.setItemGroups([
+                    ActionSheetItemGroup(items: [
+                        ActionSheetTextItem(title: presentationData.strings.UserInfo_BlockConfirmationTitle(peer.compactDisplayTitle).string),
+                        ActionSheetButtonItem(title: presentationData.strings.UserInfo_BlockActionTitle(peer.compactDisplayTitle).string, color: .destructive, action: { [weak actionSheet, weak environment] in
+                            actionSheet?.dismissAnimated()
                             guard let environment else {
                                 return
                             }
                             environment.activeActionDisposable.set(context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peer.id, isBlocked: true, sourceMessageId: sourceMessageId).startStrict())
                             deleteSendMessageIntents(peerId: chatPeerId)
                         })
-                    ],
-                    updatedPresentationData: (initial: presentationData, signal: .single(presentationData))
-                )
+                    ]),
+                    ActionSheetItemGroup(items: [
+                        ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                            actionSheet?.dismissAnimated()
+                        })
+                    ])
+                ])
                 environment.controller?.view.endEditing(true)
-                environment.present(alertController, in: .window(.root))
+                environment.present(actionSheet, in: .window(.root))
             } else {
                 let text = presentationData.strings.UserInfo_UnblockConfirmation(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
                 environment.present(textAlertController(context: context, updatedPresentationData: environment.updatedPresentationData, title: nil, text: text, actions: [

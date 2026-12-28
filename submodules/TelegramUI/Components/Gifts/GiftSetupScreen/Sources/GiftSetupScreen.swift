@@ -178,17 +178,19 @@ private final class GiftSetupScreenComponent: Component {
         
         override init(frame: CGRect) {
             self.dimView = UIView()
+            self.dimView.isHidden = true
             self.containerView = UIView()
             
             self.containerView.clipsToBounds = true
-            self.containerView.layer.cornerRadius = 38.0
+            self.containerView.layer.cornerRadius = 0.0
             self.containerView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             
             self.backgroundLayer = SimpleLayer()
             self.backgroundLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-            self.backgroundLayer.cornerRadius = 38.0
+            self.backgroundLayer.cornerRadius = 0.0
             
             self.backgroundHandleView = UIImageView()
+            self.backgroundHandleView.isHidden = true
             
             self.navigationBarContainer = SparseContainerView()
             
@@ -255,10 +257,6 @@ private final class GiftSetupScreenComponent: Component {
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             if !self.bounds.contains(point) {
                 return nil
-            }
-            
-            if !self.backgroundLayer.frame.contains(point) {
-                return self.dimView
             }
             
             if let result = self.navigationBarContainer.hitTest(self.convert(point, to: self.navigationBarContainer), with: event) {
@@ -1137,7 +1135,8 @@ private final class GiftSetupScreenComponent: Component {
             let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
             
             if themeUpdated {
-                self.dimView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
+                self.backgroundColor = theme.list.blocksBackgroundColor
+                self.dimView.backgroundColor = .clear
                 self.backgroundLayer.backgroundColor = theme.list.blocksBackgroundColor.cgColor
             }
                         
@@ -1263,12 +1262,12 @@ private final class GiftSetupScreenComponent: Component {
             }
             
             if let view = self.closeButton.view {
+                view.isHidden = true
                 transition.setFrame(view: view, frame: closeButtonFrame)
             }
 
-            let containerInset: CGFloat = environment.statusBarHeight + 10.0
+            let containerInset: CGFloat = environment.navigationHeight
             
-            var initialContentHeight = contentHeight
             let clippingY: CGFloat
                         
             let giftConfiguration = GiftConfiguration.with(appConfiguration: component.context.currentAppConfiguration.with { $0 })
@@ -1479,7 +1478,7 @@ private final class GiftSetupScreenComponent: Component {
                 if let introContentView = self.introContent.view {
                     if introContentView.superview == nil {
                         introContentView.clipsToBounds = true
-                        introContentView.layer.cornerRadius = 38.0
+                        introContentView.layer.cornerRadius = 0.0
                         introContentView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
                         
                         self.scrollContentView.addSubview(introContentView)
@@ -1926,8 +1925,6 @@ private final class GiftSetupScreenComponent: Component {
                 contentHeight += sectionSpacing
             }
             
-            initialContentHeight = contentHeight
-            
             if self.cachedStarImage == nil || self.cachedStarImage?.1 !== environment.theme {
                 self.cachedStarImage = (generateTintedImage(image: UIImage(bundleImageName: "Item List/PremiumIcon"), color: .white)!, environment.theme)
             }
@@ -2085,22 +2082,18 @@ private final class GiftSetupScreenComponent: Component {
             bottomPanelHeight -= 1.0
                         
             contentHeight += bottomPanelHeight
-            initialContentHeight += bottomPanelHeight
             
             clippingY = actionButtonFrame.maxY + 24.0
                         
-            var topInset: CGFloat = max(0.0, availableSize.height - containerInset - initialContentHeight)
-            if self.inputPanelExternalState.isEditing {
-                topInset = 0.0
-            }
+            let topInset: CGFloat = 0.0
             
             let scrollContentHeight = max(topInset + contentHeight + containerInset, availableSize.height - containerInset)
             
-            self.scrollContentClippingView.layer.cornerRadius = 12.0
+            self.scrollContentClippingView.layer.cornerRadius = 0.0
             
             self.containerBottomCornerRadii = nil
             self.scrollContentClippingView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-            self.itemLayout = ItemLayout(containerSize: availableSize, containerInset: containerInset, containerCornerRadius: 12.0, bottomInset: environment.safeInsets.bottom, topInset: topInset)
+            self.itemLayout = ItemLayout(containerSize: availableSize, containerInset: containerInset, containerCornerRadius: 0.0, bottomInset: environment.safeInsets.bottom, topInset: topInset)
             
             transition.setFrame(view: self.scrollContentView, frame: CGRect(origin: CGPoint(x: 0.0, y: topInset + containerInset), size: CGSize(width: availableSize.width, height: contentHeight)))
             
@@ -2168,9 +2161,6 @@ public class GiftSetupScreen: ViewControllerComponentContainer, GiftSetupScreenP
     
     private let context: AccountContext
     
-    private var didPlayAppearAnimation: Bool = false
-    private var isDismissed: Bool = false
-    
     public init(
         context: AccountContext,
         peerId: EnginePeer.Id,
@@ -2186,12 +2176,11 @@ public class GiftSetupScreen: ViewControllerComponentContainer, GiftSetupScreenP
             subject: subject,
             auctionAcquiredGifts: auctionAcquiredGifts,
             completion: completion
-        ), navigationBarAppearance: .none, theme: .default)
+        ), navigationBarAppearance: .default, theme: .default)
         
-        self.statusBar.statusBarStyle = .Ignore
-        self.navigationPresentation = .flatModal
-        self.blocksBackgroundWhenInOverlay = true
-        self.automaticallyControlPresentationContextLayout = false
+        let strings = self.context.sharedContext.currentPresentationData.with { $0 }.strings
+        self.title = strings.Gift_SendChannel_Title
+        self.navigationItem.backBarButtonItem = UIBarButtonItem(title: strings.Common_Back, style: .plain, target: nil, action: nil)
     }
     
     required public init(coder aDecoder: NSCoder) {
@@ -2199,39 +2188,6 @@ public class GiftSetupScreen: ViewControllerComponentContainer, GiftSetupScreenP
     }
     
     deinit {
-    }
-    
-    override public func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        
-        self.view.disablesInteractiveModalDismiss = true
-        
-        if !self.didPlayAppearAnimation {
-            self.didPlayAppearAnimation = true
-            
-            if let componentView = self.node.hostView.componentView as? GiftSetupScreenComponent.View {
-                componentView.alpha = 0.0
-                Queue.mainQueue().after(0.01, {
-                    componentView.alpha = 1.0
-                    componentView.animateIn()
-                })
-            }
-        }
-    }
-        
-    override public func dismiss(completion: (() -> Void)? = nil) {
-        if !self.isDismissed {
-            self.isDismissed = true
-            
-            if let componentView = self.node.hostView.componentView as? GiftSetupScreenComponent.View {
-                componentView.animateOut(completion: { [weak self] in
-                    completion?()
-                    self?.dismiss(animated: false)
-                })
-            } else {
-                self.dismiss(animated: false)
-            }
-        }
     }
 }
 

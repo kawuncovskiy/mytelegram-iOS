@@ -341,7 +341,7 @@ final class StarsTransactionsPanelContainerComponent: Component {
             let tabsBottomInset: CGFloat = 16.0
             // Per side: on iPhone Duo one side's inset is the side strip, and the tabs are centered in the band
             // between the insets. With equal insets this is the old symmetric layout.
-            let tabsContainerSize = CGSize(width: availableSize.width - 16.0 * 2.0 - component.insets.left - component.insets.right, height: tabsHeight)
+            let tabsContainerSize = CGSize(width: availableSize.width - component.insets.left - component.insets.right, height: tabsHeight)
 
             let panelsFrame = CGRect(origin: CGPoint(x: 0.0, y: component.insets.top), size: CGSize(width: availableSize.width, height: availableSize.height - component.insets.top))
 
@@ -393,8 +393,8 @@ final class StarsTransactionsPanelContainerComponent: Component {
                     },
                     selectedTab: self.currentId,
                     isEditing: false,
-                    layout: .fit,
-                    liftWhileSwitching: true
+                    layout: .fill,
+                    liftWhileSwitching: false
                 )),
                 environment: {},
                 containerSize: tabsContainerSize
@@ -402,7 +402,7 @@ final class StarsTransactionsPanelContainerComponent: Component {
 
             let tabContainerFrame = CGRect(
                 origin: CGPoint(
-                    x: floorToScreenPixels(component.insets.left + (availableSize.width - component.insets.left - component.insets.right - tabsContainerEffectiveSize.width) / 2.0),
+                    x: component.insets.left,
                     y: tabsTopInset
                 ),
                 size: tabsContainerEffectiveSize
@@ -412,7 +412,7 @@ final class StarsTransactionsPanelContainerComponent: Component {
             self.tabsBackgroundContainer.update(size: tabContainerFrame.size, isDark: component.theme.overallDarkAppearance, transition: transition)
 
             transition.setFrame(view: self.tabsBackgroundView, frame: CGRect(origin: CGPoint(), size: tabContainerFrame.size))
-            self.tabsBackgroundView.update(size: tabContainerFrame.size, cornerRadius: tabContainerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: transition)
+            self.tabsBackgroundView.update(size: tabContainerFrame.size, cornerRadius: 0.0, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isVisible: false, transition: transition)
 
             if let tabsContainerView = self.tabsContainer.view as? HorizontalTabsComponent.View {
                 if tabsContainerView.superview == nil {

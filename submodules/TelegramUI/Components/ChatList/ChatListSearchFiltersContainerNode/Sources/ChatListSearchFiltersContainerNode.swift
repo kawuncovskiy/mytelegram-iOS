@@ -26,10 +26,12 @@ public enum ChatListSearchFilterEntry: Equatable {
     }
 }
 
-/// The search filter bar: the tabs of the chat list's folder bar (`HorizontalTabsComponent`) on a glass panel.
+/// The search filter bar: classic 11.13 flat monolithic top tabs strip under the search bar.
 public final class ChatListSearchFiltersContainerNode: ASDisplayNode {
     private let backgroundContainer: GlassBackgroundContainerView
     private let backgroundView: GlassBackgroundView
+    private let classicBackgroundNode: NavigationBackgroundNode
+    private let separatorLayer: SimpleLayer
     private let tabs = ComponentView<Empty>()
     
     public var filterPressed: ((ChatListSearchFilter) -> Void)?
@@ -38,21 +40,30 @@ public final class ChatListSearchFiltersContainerNode: ASDisplayNode {
         self.backgroundContainer = GlassBackgroundContainerView()
         self.backgroundView = GlassBackgroundView()
         self.backgroundContainer.contentView.addSubview(self.backgroundView)
+        self.classicBackgroundNode = NavigationBackgroundNode(color: .clear, enableBlur: true)
+        self.classicBackgroundNode.isUserInteractionEnabled = false
+        self.separatorLayer = SimpleLayer()
         
         super.init()
         
+        self.addSubnode(self.classicBackgroundNode)
+        self.layer.addSublayer(self.separatorLayer)
         self.view.addSubview(self.backgroundContainer)
+        self.backgroundContainer.isHidden = true
     }
     
     public func update(size: CGSize, sideInset: CGFloat, filters: [ChatListSearchFilterEntry], displayGlobalPostsNewBadge: Bool, selectedFilter: ChatListSearchFilterEntryId?, transitionFraction: CGFloat, presentationData: PresentationData, transition proposedTransition: ContainedViewLayoutTransition) {
-        // The bar appears laid out: the tabs would otherwise scale in from nothing and the glass grow from a point.
+        // The bar appears laid out: the tabs would otherwise scale in from nothing.
         let isFirstTime = self.tabs.view == nil
         let componentTransition: ComponentTransition = isFirstTime ? .immediate : ComponentTransition(proposedTransition)
+        let layoutTransition: ContainedViewLayoutTransition = isFirstTime ? .immediate : proposedTransition
         
-        componentTransition.setFrame(view: self.backgroundContainer, frame: CGRect(origin: CGPoint(), size: size))
-        self.backgroundContainer.update(size: size, isDark: presentationData.theme.overallDarkAppearance, transition: componentTransition)
-        componentTransition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(), size: size))
-        self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: presentationData.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: componentTransition)
+        self.classicBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: layoutTransition)
+        layoutTransition.updateFrame(node: self.classicBackgroundNode, frame: CGRect(origin: CGPoint(), size: size))
+        self.classicBackgroundNode.update(size: size, transition: layoutTransition)
+        
+        self.separatorLayer.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor.cgColor
+        layoutTransition.updateFrame(layer: self.separatorLayer, frame: CGRect(x: 0.0, y: max(0.0, size.height - UIScreenPixel), width: size.width, height: UIScreenPixel))
         
         let color = presentationData.theme.chat.inputPanel.panelControlColor
         
@@ -149,8 +160,8 @@ public final class ChatListSearchFiltersContainerNode: ASDisplayNode {
         )
         if let tabsView = self.tabs.view as? HorizontalTabsComponent.View {
             if tabsView.superview == nil {
-                self.backgroundView.contentView.addSubview(tabsView)
-                tabsView.setOverlayContainerView(overlayContainerView: self.backgroundContainer.contentView)
+                self.view.addSubview(tabsView)
+                tabsView.setOverlayContainerView(overlayContainerView: self.view)
             }
             componentTransition.setFrame(view: tabsView, frame: CGRect(origin: CGPoint(x: sideInset, y: 0.0), size: tabsSize))
             

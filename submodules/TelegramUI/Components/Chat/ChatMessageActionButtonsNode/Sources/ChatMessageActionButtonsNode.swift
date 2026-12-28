@@ -443,7 +443,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
             
             let messageTheme = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
             
-            let isGlass = !bubbleCorners.bubbleMode
+            let isGlass = false && !bubbleCorners.bubbleMode
             
             var titleColor = bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
             if isGlass, let color = button.style?.color {

@@ -46,10 +46,11 @@ private final class DebugControllerArguments {
     let pushController: (ViewController) -> Void
     let getRootController: () -> UIViewController?
     let getNavigationController: () -> NavigationController?
+    let updateShowMoneyTab: (Bool) -> Void
     var openLogs: () -> Void = {}
     var isTestingPasscodeMigration = false
     
-    init(sharedContext: SharedAccountContext, context: AccountContext?, mailComposeDelegate: DebugControllerMailComposeDelegate, presentController: @escaping (ViewController, ViewControllerPresentationArguments?) -> Void, pushController: @escaping (ViewController) -> Void, getRootController: @escaping () -> UIViewController?, getNavigationController: @escaping () -> NavigationController?) {
+    init(sharedContext: SharedAccountContext, context: AccountContext?, mailComposeDelegate: DebugControllerMailComposeDelegate, presentController: @escaping (ViewController, ViewControllerPresentationArguments?) -> Void, pushController: @escaping (ViewController) -> Void, getRootController: @escaping () -> UIViewController?, getNavigationController: @escaping () -> NavigationController?, updateShowMoneyTab: @escaping (Bool) -> Void) {
         self.sharedContext = sharedContext
         self.context = context
         self.mailComposeDelegate = mailComposeDelegate
@@ -57,6 +58,7 @@ private final class DebugControllerArguments {
         self.pushController = pushController
         self.getRootController = getRootController
         self.getNavigationController = getNavigationController
+        self.updateShowMoneyTab = updateShowMoneyTab
     }
 }
 
@@ -806,6 +808,7 @@ private enum DebugControllerEntry: ItemListNodeEntry {
     case resetTranslationStates
     case hostInfo(PresentationTheme, String)
     case versionInfo(PresentationTheme)
+    case showMoneyTab(Bool)
     case collectCpuProfile
     case sendProfileLogs
 
@@ -835,7 +838,7 @@ private enum DebugControllerEntry: ItemListNodeEntry {
             return DebugControllerSection.translation.rawValue
         case .disableVideoAspectScaling, .enableNetworkFramework, .enableNetworkExperiments, .rustMTProtoEngine, .networkEngineInfo, .ptsTotalLimitOverride, .useLeanSyncCore, .exportSyncRecording:
             return DebugControllerSection.videoExperiments2.rawValue
-        case .versionInfo:
+        case .versionInfo, .showMoneyTab:
             return DebugControllerSection.appInfo.rawValue
         case .hostInfo:
             return DebugControllerSection.info.rawValue
@@ -1091,6 +1094,8 @@ private enum DebugControllerEntry: ItemListNodeEntry {
             return 109
         case .versionInfo:
             return -4
+        case .showMoneyTab:
+            return 124
         case .collectCpuProfile:
             return 111
         case .sendProfileLogs:
@@ -2392,6 +2397,13 @@ private enum DebugControllerEntry: ItemListNodeEntry {
             let bundleVersion = bundle.infoDictionary?["CFBundleShortVersionString"] ?? ""
             let bundleBuild = bundle.infoDictionary?[kCFBundleVersionKey as String] ?? ""
             return ItemListTextItem(presentationData: presentationData, text: .plain("Telegram for iOS \(bundleVersion) (\(bundleBuild))\n\(bundleId)"), sectionId: self.section, textAlignment: .center)
+        case let .showMoneyTab(value):
+            let title = presentationData.strings.baseLanguageCode == "ru" ? "Показывать вкладку «Деньги»" : "Show Money Tab"
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, sectionId: self.section, style: .blocks, updated: { value in
+                UserDefaults.standard.set(value, forKey: "tg_show_money_settings_tab")
+                NotificationCenter.default.post(name: Notification.Name("tg_show_money_settings_tab_changed"), object: nil)
+                arguments.updateShowMoneyTab(value)
+            })
         case .collectCpuProfile:
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Collect CPU Profile (10s)", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 let presentationData = arguments.sharedContext.currentPresentationData.with { $0 }
@@ -2511,8 +2523,8 @@ private enum DebugControllerEntry: ItemListNodeEntry {
     }
 }
 
-private func debugControllerEntries(context: AccountContext?, sharedContext: SharedAccountContext, presentationData: PresentationData, loggingSettings: LoggingSettings, mediaInputSettings: MediaInputSettings, experimentalSettings: ExperimentalUISettings, networkSettings: NetworkSettings?, networkEngineSettings: NetworkEngineSettings, hasLegacyAppData: Bool, useBetaFeatures: Bool, stateSyncDebugSettings: StateSyncDebugSettings, leanSyncCoreSettings: LeanSyncCoreSettings, dictationAudio: ChatInputDictationAudioArchive.State) -> [DebugControllerEntry] {
-    var entries: [DebugControllerEntry] = [.versionInfo(presentationData.theme)]
+private func debugControllerEntries(context: AccountContext?, sharedContext: SharedAccountContext, presentationData: PresentationData, loggingSettings: LoggingSettings, mediaInputSettings: MediaInputSettings, experimentalSettings: ExperimentalUISettings, networkSettings: NetworkSettings?, networkEngineSettings: NetworkEngineSettings, hasLegacyAppData: Bool, useBetaFeatures: Bool, stateSyncDebugSettings: StateSyncDebugSettings, leanSyncCoreSettings: LeanSyncCoreSettings, dictationAudio: ChatInputDictationAudioArchive.State, showMoneyTab: Bool) -> [DebugControllerEntry] {
+    var entries: [DebugControllerEntry] = [.versionInfo(presentationData.theme), .showMoneyTab(showMoneyTab)]
 
     let isMainApp = sharedContext.applicationBindings.isMainApp
     
@@ -2724,6 +2736,8 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
     var getRootControllerImpl: (() -> UIViewController?)?
     var getNavigationControllerImpl: (() -> NavigationController?)?
     
+    let showMoneyTabPromise = ValuePromise<Bool>(UserDefaults.standard.object(forKey: "tg_show_money_settings_tab") as? Bool ?? true, ignoreRepeated: true)
+
     let arguments = DebugControllerArguments(sharedContext: sharedContext, context: context, mailComposeDelegate: DebugControllerMailComposeDelegate(), presentController: { controller, arguments in
         presentControllerImpl?(controller, arguments)
     }, pushController: { controller in
@@ -2732,6 +2746,8 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
         return getRootControllerImpl?()
     }, getNavigationController: {
         return getNavigationControllerImpl?()
+    }, updateShowMoneyTab: { value in
+        showMoneyTabPromise.set(value)
     })
     
     let appGroupName = "group.\(Bundle.main.bundleIdentifier!)"
@@ -2753,8 +2769,8 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
         preferencesSignal = .single((nil, nil))
     }
     
-    let signal = combineLatest(sharedContext.presentationData, sharedContext.accountManager.sharedData(keys: Set([SharedDataKeys.loggingSettings, ApplicationSpecificSharedDataKeys.mediaInputSettings, ApplicationSpecificSharedDataKeys.experimentalUISettings, SharedDataKeys.networkEngineSettings, SharedDataKeys.leanSyncCoreSettings])), preferencesSignal, ChatInputDictationAudioArchive.shared.state)
-    |> map { presentationData, sharedData, preferences, dictationAudio -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    let signal = combineLatest(sharedContext.presentationData, sharedContext.accountManager.sharedData(keys: Set([SharedDataKeys.loggingSettings, ApplicationSpecificSharedDataKeys.mediaInputSettings, ApplicationSpecificSharedDataKeys.experimentalUISettings, SharedDataKeys.networkEngineSettings, SharedDataKeys.leanSyncCoreSettings])), preferencesSignal, ChatInputDictationAudioArchive.shared.state, showMoneyTabPromise.get())
+    |> map { presentationData, sharedData, preferences, dictationAudio, showMoneyTab -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let loggingSettings: LoggingSettings
         if let value = sharedData.entries[SharedDataKeys.loggingSettings]?.get(LoggingSettings.self) {
             loggingSettings = value
@@ -2789,7 +2805,7 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
         }
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Debug Settings"), leftNavigationButton: leftNavigationButton, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: debugControllerEntries(context: context, sharedContext: sharedContext, presentationData: presentationData, loggingSettings: loggingSettings, mediaInputSettings: mediaInputSettings, experimentalSettings: experimentalSettings, networkSettings: networkSettings, networkEngineSettings: networkEngineSettings, hasLegacyAppData: hasLegacyAppData, useBetaFeatures: useBetaFeatures, stateSyncDebugSettings: stateSyncDebugSettings, leanSyncCoreSettings: leanSyncCoreSettings, dictationAudio: dictationAudio), style: .blocks)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: debugControllerEntries(context: context, sharedContext: sharedContext, presentationData: presentationData, loggingSettings: loggingSettings, mediaInputSettings: mediaInputSettings, experimentalSettings: experimentalSettings, networkSettings: networkSettings, networkEngineSettings: networkEngineSettings, hasLegacyAppData: hasLegacyAppData, useBetaFeatures: useBetaFeatures, stateSyncDebugSettings: stateSyncDebugSettings, leanSyncCoreSettings: leanSyncCoreSettings, dictationAudio: dictationAudio, showMoneyTab: showMoneyTab), style: .blocks)
         
         return (controllerState, (listState, arguments))
     }

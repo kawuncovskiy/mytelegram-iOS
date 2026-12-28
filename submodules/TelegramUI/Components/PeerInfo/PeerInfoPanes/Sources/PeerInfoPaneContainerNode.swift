@@ -1548,19 +1548,22 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
                         contextAccessibilityLabel: presentationData.strings.Common_More
                     )
                 },
-                // A lone tab has no pill: the bar fits its tabs, so the pill would fill the whole capsule and leave
-                // only its border, reading as a bare chip. Its title sits on the glass capsule instead.
-                selectedTab: availablePanes.count > 1 ? self.currentPaneKey.flatMap { HorizontalTabsComponent.Tab.Id($0) } : nil,
+                selectedTab: self.currentPaneKey.flatMap { HorizontalTabsComponent.Tab.Id($0) },
                 isEditing: false,
                 layout: .fit,
-                liftWhileSwitching: deviceMetrics.type != .tablet,
+                liftWhileSwitching: false,
                 tintsTitles: self.tintsTabTitles
             )),
             environment: {},
             containerSize: tabsContainerSize
         )
         
-        let tabContainerFrameOriginX = self.stripInsets.left + floorToScreenPixels((size.width - self.stripInsets.left - self.stripInsets.right - tabsContainerEffectiveSize.width) / 2.0)
+        let tabContainerFrameOriginX: CGFloat
+        if availablePanes.count == 1 {
+            tabContainerFrameOriginX = self.stripInsets.left + 8.0
+        } else {
+            tabContainerFrameOriginX = self.stripInsets.left + floorToScreenPixels((size.width - self.stripInsets.left - self.stripInsets.right - tabsContainerEffectiveSize.width) / 2.0)
+        }
         let tabContainerFrame = CGRect(origin: CGPoint(x: tabContainerFrameOriginX, y: 0.0), size: tabsContainerEffectiveSize)
         
         let stripFrame = CGRect(origin: CGPoint(x: self.stripInsets.left, y: 0.0), size: CGSize(width: size.width - self.stripInsets.left - self.stripInsets.right, height: tabsHeight))

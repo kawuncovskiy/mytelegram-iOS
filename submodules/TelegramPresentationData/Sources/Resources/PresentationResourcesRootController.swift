@@ -185,13 +185,19 @@ public struct PresentationResourcesRootController {
     public static func inAppNotificationBackground(_ theme: PresentationTheme) -> UIImage? {
         return theme.image(PresentationResourceKey.inAppNotificationBackground.rawValue, { theme in
             let inset: CGFloat = 16.0
-            let cornerRadius: CGFloat = 15.0
+            let cornerRadius: CGFloat = 14.0
             let diameter = cornerRadius * 2.0
             return generateImage(CGSize(width: diameter + inset * 2.0, height: diameter + 8.0 * 2.0 + 20.0), rotatedContext: { size, context in
                 context.clear(CGRect(origin: CGPoint(), size: size))
+                let rect = CGRect(origin: CGPoint(x: inset, y: 8.0 * 2.0), size: CGSize(width: diameter, height: diameter))
                 context.setShadow(offset: CGSize(width: 0.0, height: -4.0), blur: 40.0, color: UIColor(white: 0.0, alpha: 0.3).cgColor)
                 context.setFillColor(theme.inAppNotification.fillColor.cgColor)
-                context.fillEllipse(in: CGRect(origin: CGPoint(x: inset, y: 8.0 * 2.0), size: CGSize(width: diameter, height: diameter)))
+                context.fillEllipse(in: rect)
+                context.setShadow(offset: CGSize(), blur: 0.0, color: nil)
+                let strokeColor = theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.14) : UIColor(white: 0.0, alpha: 0.08)
+                context.setStrokeColor(strokeColor.cgColor)
+                context.setLineWidth(UIScreenPixel)
+                context.strokeEllipse(in: rect.insetBy(dx: UIScreenPixel * 0.5, dy: UIScreenPixel * 0.5))
             })?.stretchableImage(withLeftCapWidth: Int(inset + cornerRadius), topCapHeight: 8 * 2 + Int(cornerRadius))
         })
     }

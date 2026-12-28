@@ -119,7 +119,7 @@ final class ChatVerifiedPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
             self.separatorNode.backgroundColor = interfaceState.theme.rootController.navigationBar.separatorColor
         }
         
-        var panelHeight: CGFloat = 12.0
+        var panelHeight: CGFloat = 7.0
         
         if let peer = interfaceState.renderedPeer?.peer, let verification = interfaceState.peerVerification {
             if isFirstTime {
@@ -183,8 +183,8 @@ final class ChatVerifiedPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
                 placeholderColor: interfaceState.theme.list.mediaPlaceholderColor,
                 attemptSynchronous: false
             ))
-            transition.updateFrame(node: emojiStatusTextNode.textNode, frame: CGRect(origin: CGPoint(x: floor((width - emojiStatusLayout.size.width) / 2.0), y: panelHeight + 1.0), size: emojiStatusLayout.size))
-            panelHeight += emojiStatusLayout.size.height + 12.0
+            transition.updateFrame(node: emojiStatusTextNode.textNode, frame: CGRect(origin: CGPoint(x: floor((width - emojiStatusLayout.size.width) / 2.0), y: panelHeight), size: emojiStatusLayout.size))
+            panelHeight += emojiStatusLayout.size.height + 7.0
             
             emojiStatusTextNode.visibilityRect = .infinite
         }

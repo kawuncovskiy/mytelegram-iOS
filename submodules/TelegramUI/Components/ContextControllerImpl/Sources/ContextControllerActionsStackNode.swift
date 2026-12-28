@@ -211,11 +211,11 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
     }
     
     public func update(presentationData: PresentationData, constrainedSize: CGSize) -> (minSize: CGSize, apply: (_ size: CGSize, _ transition: ContainedViewLayoutTransition) -> Void) {
-        let sideInset: CGFloat = 18.0
+        let sideInset: CGFloat = 16.0
         let verticalInset: CGFloat = 11.0
         let titleSubtitleSpacing: CGFloat = 1.0
-        let iconSideInset: CGFloat = 20.0
-        let standardIconWidth: CGFloat = 32.0
+        let iconSideInset: CGFloat = 12.0
+        let standardIconWidth: CGFloat = 30.0
         let iconSpacing: CGFloat = 8.0
         
         var forcedHeight: CGFloat?
@@ -584,11 +584,16 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
             if let titleVerticalOffset {
                 titleFrame = titleFrame.offsetBy(dx: 0.0, dy: titleVerticalOffset)
             }
-            var subtitleFrame = CGRect(origin: CGPoint(x: titleFrame.minX, y: titleFrame.maxY + titleSubtitleSpacing), size: subtitleSize)
-            if iconSize != nil {
-                titleFrame.origin.x = iconSideInset + 40.0
-                subtitleFrame.origin.x = titleFrame.minX
+            if self.item.iconPosition == .left {
+                if iconSize != nil {
+                    titleFrame.origin.x = iconSideInset + standardIconWidth + iconSpacing
+                }
+            } else {
+                if let additionalIconSize {
+                    titleFrame.origin.x = sideInset + additionalIconSize.width + iconSpacing
+                }
             }
+            let subtitleFrame = CGRect(origin: CGPoint(x: titleFrame.minX, y: titleFrame.maxY + titleSubtitleSpacing), size: subtitleSize)
             
             if let _ = balanceTitleAttributedText {
                 if let balancedTitleLabelView = self.balancedTitleLabel.view {
@@ -618,9 +623,15 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
                 } else {
                     iconY = floor((size.height - iconSize.height) / 2.0)
                 }
+                let iconX: CGFloat
+                if self.item.iconPosition == .left {
+                    iconX = iconSideInset + floor((standardIconWidth - iconSize.width) * 0.5)
+                } else {
+                    iconX = size.width - iconSideInset - standardIconWidth + floor((standardIconWidth - iconSize.width) * 0.5)
+                }
                 let iconFrame = CGRect(
                     origin: CGPoint(
-                        x: iconSideInset + floor((standardIconWidth - iconSize.width) * 0.5),
+                        x: iconX,
                         y: iconY
                     ),
                     size: iconSize
@@ -647,9 +658,15 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
             }
             
             if let additionalIconSize {
+                let additionalIconX: CGFloat
+                if self.item.iconPosition == .left {
+                    additionalIconX = size.width - iconSideInset - additionalIconSize.width
+                } else {
+                    additionalIconX = sideInset
+                }
                 let iconFrame = CGRect(
                     origin: CGPoint(
-                        x: size.width - iconSideInset - additionalIconSize.width,
+                        x: additionalIconX,
                         y: floor((size.height - additionalIconSize.height) / 2.0)
                     ),
                     size: additionalIconSize
@@ -691,10 +708,9 @@ private final class ContextControllerActionsListSeparatorItemNode: ASDisplayNode
     }
     
     func update(presentationData: PresentationData, constrainedSize: CGSize) -> (minSize: CGSize, apply: (_ size: CGSize, _ transition: ContainedViewLayoutTransition) -> Void) {
-        return (minSize: CGSize(width: 0.0, height: 20.0), apply: { size, transition in
-            let sideInset: CGFloat = 0.0
-            self.separatorView.tintColor = presentationData.theme.contextMenu.itemSeparatorColor
-            transition.updateFrame(view: self.separatorView, frame: CGRect(origin: CGPoint(x: sideInset, y: floorToScreenPixels((size.height - 1.0) * 0.5)), size: CGSize(width: max(0.0, size.width - sideInset * 2.0), height: 1.0)))
+        return (minSize: CGSize(width: 0.0, height: 7.0), apply: { _, _ in
+            self.separatorView.isHidden = true
+            self.backgroundColor = presentationData.theme.contextMenu.sectionSeparatorColor
         })
     }
 }
@@ -812,9 +828,13 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
         
         private final class Item {
             let node: ContextControllerActionsListItemNode
+            let separatorNode: ASDisplayNode
             
             init(node: ContextControllerActionsListItemNode) {
                 self.node = node
+                self.separatorNode = ASDisplayNode()
+                self.separatorNode.isLayerBacked = true
+                self.separatorNode.isUserInteractionEnabled = false
             }
         }
         
@@ -906,6 +926,7 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
             
             for item in self.itemNodes {
                 self.addSubnode(item.node)
+                self.addSubnode(item.separatorNode)
             }
             
             if let tipSignal = tipSignal {
@@ -954,6 +975,7 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
                     if currentAction.id == id {
                         let previousNode = self.itemNodes[i]
                         previousNode.node.removeFromSupernode()
+                        previousNode.separatorNode.removeFromSupernode()
                         
                         let addedNode = Item(
                             node: ContextControllerActionsListActionItemNode(
@@ -971,6 +993,7 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
                         )
                         self.itemNodes[i] = addedNode
                         self.addSubnode(addedNode.node)
+                        self.addSubnode(addedNode.separatorNode)
                         
                         self.requestUpdate(.immediate)
                         
@@ -1070,6 +1093,14 @@ public final class ContextControllerActionsListStackItem: ContextControllerActio
                 itemTransition.updateFrame(node: item.node, frame: itemFrame, beginWithCurrentState: true)
                 
                 itemNodeLayout.apply(itemSize, itemTransition)
+                
+                let showSeparator = i < self.itemNodes.count - 1 && !(item.node is ContextControllerActionsListSeparatorItemNode) && !(self.itemNodes[i + 1].node is ContextControllerActionsListSeparatorItemNode)
+                item.separatorNode.isHidden = !showSeparator
+                if showSeparator {
+                    item.separatorNode.backgroundColor = presentationData.theme.contextMenu.itemSeparatorColor
+                    itemTransition.updateFrame(node: item.separatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: itemFrame.maxY - UIScreenPixel), size: CGSize(width: combinedSize.width, height: UIScreenPixel)), beginWithCurrentState: true)
+                }
+                
                 nextItemOrigin.y += itemSize.height
                 
                 if self.highlightedItemNode === item {
@@ -1611,7 +1642,12 @@ public final class ContextControllerActionsStackNodeImpl: ASDisplayNode, Context
             self.backgroundContainer.nativeBlurRadius = glassBlurRadius
             self.contentContainer.nativeBlurRadius = glassBlurRadius
             let _ = usesClearGlass
-            self.contentContainer.update(size: size, cornerRadius: min(14.0, size.height * 0.5), isDark: presentationData.theme.overallDarkAppearance, tintColor: GlassBackgroundView.TintColor(kind: .custom(style: .default, color: presentationData.theme.contextMenu.backgroundColor)), transition: transition)
+            let menuCornerRadius = min(12.0, size.height * 0.5)
+            self.contentContainer.update(size: size, cornerRadius: menuCornerRadius, isDark: presentationData.theme.overallDarkAppearance, tintColor: GlassBackgroundView.TintColor(kind: .custom(style: .default, color: presentationData.theme.contextMenu.backgroundColor)), transition: transition)
+            self.contentContainer.layer.cornerRadius = menuCornerRadius
+            self.contentContainer.layer.cornerCurve = .continuous
+            self.contentContainer.layer.borderWidth = UIScreenPixel
+            self.contentContainer.layer.borderColor = (presentationData.theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.14) : UIColor(white: 0.0, alpha: 0.08)).cgColor
         }
     }
     

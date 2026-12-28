@@ -256,7 +256,7 @@ private final class GiftMessageScreenComponent: Component {
             self.addSubview(self.dimView)
 
             self.containerView.clipsToBounds = true
-            self.containerView.layer.cornerRadius = 38.0
+            self.containerView.layer.cornerRadius = 12.0
             self.containerView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
             self.addSubview(self.containerView)
 

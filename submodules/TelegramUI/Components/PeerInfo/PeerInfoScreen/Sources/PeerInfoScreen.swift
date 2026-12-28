@@ -283,6 +283,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     var customStatusData: (PeerInfoStatusData?, PeerInfoStatusData?, CGFloat?)
     let customStatusPromise = Promise<(PeerInfoStatusData?, PeerInfoStatusData?, CGFloat?)>((nil, nil, nil))
     var customStatusDisposable: Disposable?
+    private var moneyTabObserver: NSObjectProtocol?
 
     var refreshMessageTagStatsDisposable: Disposable?
     
@@ -2742,6 +2743,15 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
             })
         }
+
+        if isSettings {
+            self.moneyTabObserver = NotificationCenter.default.addObserver(forName: Notification.Name("tg_show_money_settings_tab_changed"), object: nil, queue: .main) { [weak self] _ in
+                guard let self else {
+                    return
+                }
+                self.requestLayout(animated: false)
+            }
+        }
     }
     
     /// The navigation bar, then the header (avatar, name, status), then the rows. The header's frame starts where the
@@ -2763,6 +2773,9 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     }
     
     deinit {
+        if let moneyTabObserver = self.moneyTabObserver {
+            NotificationCenter.default.removeObserver(moneyTabObserver)
+        }
         self.dataDisposable?.dispose()
         self.walletStickersPreloadDisposable.dispose()
         self.hiddenMediaDisposable?.dispose()
@@ -3613,33 +3626,27 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             } else {
                 if block {
                     let presentationData = strongSelf.presentationData
-                    let reportSpam = false
-                    let deleteChat = false
-                    let alertController = AlertScreen(
-                        title: presentationData.strings.UserInfo_BlockConfirmation(peer.compactDisplayTitle).string,
-                        text: presentationData.strings.UserInfo_BlockConfirmationTitle(peer.compactDisplayTitle).string,
-                        actions: [
-                            .init(title: presentationData.strings.Common_Cancel),
-                            .init(title: presentationData.strings.Conversation_Block, type: .defaultDestructive, action: {
+                    let actionSheet = ActionSheetController(presentationData: presentationData)
+                    actionSheet.setItemGroups([
+                        ActionSheetItemGroup(items: [
+                            ActionSheetTextItem(title: presentationData.strings.UserInfo_BlockConfirmationTitle(peer.compactDisplayTitle).string),
+                            ActionSheetButtonItem(title: presentationData.strings.UserInfo_BlockActionTitle(peer.compactDisplayTitle).string, color: .destructive, action: { [weak actionSheet] in
+                                actionSheet?.dismissAnimated()
                                 guard let strongSelf = self else {
                                     return
                                 }
-                                
                                 strongSelf.activeActionDisposable.set(strongSelf.context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peer.id, isBlocked: true, sourceMessageId: strongSelf.sourceMessageId).startStrict())
-                                if deleteChat {
-                                    let _ = strongSelf.context.engine.peers.removePeerChat(peerId: strongSelf.peerId, reportChatSpam: reportSpam).startStandalone()
-                                    (strongSelf.controller?.navigationController as? NavigationController)?.popToRoot(animated: true)
-                                } else if reportSpam {
-                                    let _ = strongSelf.context.engine.peers.reportPeer(peerId: strongSelf.peerId, reason: .spam, message: "", sourceMessageId: strongSelf.sourceMessageId).startStandalone()
-                                }
-                                
                                 deleteSendMessageIntents(peerId: strongSelf.peerId)
                             })
-                        ],
-                        updatedPresentationData: (initial: presentationData, signal: .single(presentationData))
-                    )
+                        ]),
+                        ActionSheetItemGroup(items: [
+                            ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                                actionSheet?.dismissAnimated()
+                            })
+                        ])
+                    ])
                     strongSelf.view.endEditing(true)
-                    strongSelf.controller?.present(alertController, in: .window(.root))
+                    strongSelf.controller?.present(actionSheet, in: .window(.root))
                 } else {
                     let text: String
                     if block {
@@ -6992,8 +6999,9 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                     otherAccountsBadge = compactNumericCountString(Int(accountTabBarAvatarBadge), decimalSeparator: presentationData.dateTimeFormat.decimalSeparator)
                 }
                 let hasWarning = notificationsWarning || phoneNumberWarning || passwordWarning
-                // The numeric badge of the other accounts is read as it shows; the warning mark is not.
-                return (presentationData.strings.Settings_Title, accountTabBarAvatar?.0 ?? icon, accountTabBarAvatar?.1 ?? icon, hasWarning ? "!" : otherAccountsBadge, hasWarning ? presentationData.strings.VoiceOver_TabBar_AttentionRequired : nil, accountTabBarAvatar != nil, presentationData.reduceMotion)
+                // Classic 11.13: always display the Settings gear icon instead of the user's avatar.
+                let _ = accountTabBarAvatar
+                return (presentationData.strings.Settings_Title, icon, icon, hasWarning ? "!" : otherAccountsBadge, hasWarning ? presentationData.strings.VoiceOver_TabBar_AttentionRequired : nil, false, presentationData.reduceMotion)
             }
             
             self.tabBarItemDisposable = (tabBarItem |> deliverOnMainQueue).startStrict(next: { [weak self] title, image, selectedImage, badgeValue, badgeAccessibilityValue, isAvatar, reduceMotion in
