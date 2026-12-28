@@ -1,0 +1,225 @@
+workflows:
+  telegram-ios-unsigned:
+    name: Build Unsigned Telegram.ipa
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+    cache:
+      cache_paths:
+        - $HOME/bazel-disk-cache
+    scripts:
+      - name: Initialize submodules & check environment
+        script: |
+          set -euo pipefail
+          uname -a
+          df -h
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1 --jobs 4 || git submodule update --init --recursive --jobs 4
+
+      - name: Ensure iOS Simulator runtime & Metal Toolchain are ready
+        script: |
+          set -euo pipefail
+          IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Active iOS SDK: ${IOS_SDK_VERSION}"
+
+          # Ensure a matching iOS simulator runtime is present (required by ibtool/XibCompile).
+          xcrun simctl runtime list || true
+          python3 - "$IOS_SDK_VERSION" <<'PY'
+          import json, subprocess, sys
+          sdk_ver = sys.argv[1].strip()
+          sdk_major = sdk_ver.split(".")[0]
+          raw = subprocess.check_output(["xcrun", "simctl", "runtime", "list", "-j"], text=True)
+          runtimes = json.loads(raw)
+          items = list(runtimes.items()) if isinstance(runtimes, dict) else [(r.get("identifier", ""), r) for r in runtimes]
+          matched = []
+          for rid, info in items:
+              ident = info.get("identifier") or rid
+              plat = (info.get("platformIdentifier") or info.get("platform") or "").lower()
+              ver = str(info.get("version") or "")
+              if ("iphone" in plat or plat == "ios") and ver.split(".")[0] == sdk_major:
+                  matched.append((ident, ver))
+          print(f"Matching iOS simulator runtime(s) for SDK {sdk_ver}: {matched}")
+          if not matched:
+              print(f"No matching iOS {sdk_major}.x simulator runtime found; downloading iOS platform...")
+              subprocess.run(["xcodebuild", "-downloadPlatform", "iOS"], check=True)
+          PY
+
+          mount_metal() {
+            if [ ! -d /Volumes/MetalToolchainCryptex ]; then
+              METAL_DMG="$(find /System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain -name '*.dmg' 2>/dev/null | head -n 1 || true)"
+              if [ -n "$METAL_DMG" ]; then
+                hdiutil attach "$METAL_DMG" -mountpoint /Volumes/MetalToolchainCryptex -nobrowse -quiet || true
+              fi
+            fi
+            METAL_REAL="/Volumes/MetalToolchainCryptex/Metal.xctoolchain/usr/bin/metal"
+            if [ -x "$METAL_REAL" ] && ! xcrun metal --version >/dev/null 2>&1; then
+              sudo ln -sf "$METAL_REAL" "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/bin/metal" || true
+            fi
+          }
+
+          mount_metal
+          if ! xcrun metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+            mount_metal
+          fi
+          xcrun metal --version
+          xcrun -f metallib
+
+      - name: Import fake codesigning certificates & refresh provisioning profiles
+        script: |
+          set -euo pipefail
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          IDENTITIES="$(security find-identity -p codesigning)"
+          echo "$IDENTITIES"
+          case "$IDENTITIES" in
+            *C67CF9S4VU*) ;;
+            *) echo "Error: fake codesigning identity C67CF9S4VU not found in keychain" >&2; exit 1 ;;
+          esac
+
+          python3 - <<'PY'
+          import datetime
+          import glob
+          import hashlib
+          import os
+          import plistlib
+          import shutil
+          import subprocess
+          import tempfile
+
+          src_root = "build-system/fake-codesigning"
+          dst_root = "build-input/fake-codesigning"
+          if os.path.exists(dst_root):
+              shutil.rmtree(dst_root)
+          shutil.copytree(os.path.join(src_root, "certs"), os.path.join(dst_root, "certs"))
+          os.makedirs(os.path.join(dst_root, "profiles"), exist_ok=True)
+
+          signing_identity = "Apple Distribution: Telegram FZ-LLC (C67CF9S4VU)"
+          keychain_name = "temp.keychain"
+          new_expiration = datetime.datetime(2035, 10, 30, 17, 6, 30)
+          expected_cert_sha1 = hashlib.sha1(
+              open(os.path.join(src_root, "certs", "Public.cer"), "rb").read()
+          ).hexdigest().upper()
+
+          profiles = sorted(glob.glob(os.path.join(src_root, "profiles", "*.mobileprovision")))
+          assert profiles, f"No .mobileprovision files found in {src_root}/profiles"
+
+          for src_profile in profiles:
+              name = os.path.basename(src_profile)
+              dst_profile = os.path.join(dst_root, "profiles", name)
+
+              xml_bytes = subprocess.check_output(
+                  ["security", "cms", "-D", "-i", src_profile],
+                  stderr=subprocess.PIPE,
+              )
+              data = plistlib.loads(xml_bytes)
+              data["ExpirationDate"] = new_expiration
+              data["TimeToLive"] = 3650
+              data.pop("DER-Encoded-Profile", None)
+
+              with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as tf:
+                  tf.write(plistlib.dumps(data, fmt=plistlib.FMT_XML))
+                  tmp_plist = tf.name
+
+              try:
+                  subprocess.check_call([
+                      "security", "cms", "-S",
+                      "-k", keychain_name,
+                      "-N", signing_identity,
+                      "-i", tmp_plist,
+                      "-o", dst_profile,
+                  ])
+              finally:
+                  os.unlink(tmp_plist)
+
+              for cmd in (
+                  ["security", "cms", "-D", "-i", dst_profile],
+                  ["/usr/bin/openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", dst_profile],
+              ):
+                  verified_xml = subprocess.check_output(cmd, stderr=subprocess.PIPE)
+                  verified = plistlib.loads(verified_xml)
+                  assert verified["ExpirationDate"] == new_expiration, (
+                      f"{name}: expected {new_expiration}, got {verified['ExpirationDate']}"
+                  )
+                  cert_sha1s = [hashlib.sha1(c).hexdigest().upper() for c in verified.get("DeveloperCertificates", [])]
+                  assert expected_cert_sha1 in cert_sha1s, (
+                      f"{name}: DeveloperCertificates SHA1 mismatch ({cert_sha1s} vs {expected_cert_sha1})"
+                  )
+
+              print(f"Refreshed & verified {name} -> ExpirationDate={new_expiration.isoformat()}")
+          PY
+
+      - name: Build unsigned Telegram.ipa
+        script: |
+          set -euo pipefail
+          EXPECTED_XCODE="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
+          ACTIVE_XCODE_VER="$(xcodebuild -version | awk '/^Xcode / {print $2; exit}')"
+          OVERRIDE_XCODE_FLAG=""
+          if [ "$ACTIVE_XCODE_VER" != "$EXPECTED_XCODE" ]; then
+            echo "Active Xcode ${ACTIVE_XCODE_VER} != expected ${EXPECTED_XCODE}; passing --overrideXcodeVersion"
+            OVERRIDE_XCODE_FLAG="--overrideXcodeVersion"
+          fi
+
+          BUILD_NUMBER_OFFSET="$(tr -d '[:space:]' < build_number_offset)"
+          BUILD_NUMBER="$((BUILD_NUMBER_OFFSET + ${PROJECT_BUILD_NUMBER:-1}))"
+          APP_VERSION="$(python3 -c 'import json; print(json.load(open("versions.json"))["app"])')"
+          echo "Building Telegram-iOS ${APP_VERSION} (build ${BUILD_NUMBER})..."
+
+          mkdir -p "$HOME/bazel-disk-cache" "$CM_BUILD_DIR/build/artifacts"
+
+          python3 -u build-system/Make/Make.py \
+            --cacheDir="$HOME/bazel-disk-cache" \
+            ${OVERRIDE_XCODE_FLAG:+"$OVERRIDE_XCODE_FLAG"} \
+            build \
+            --configurationPath="build-system/appstore-configuration.json" \
+            --codesigningInformationPath="build-input/fake-codesigning" \
+            --configuration=release_arm64 \
+            --disableExtensions \
+            --fastRelease \
+            --buildNumber="$BUILD_NUMBER" \
+            --outputBuildArtifactsPath="$CM_BUILD_DIR/build/artifacts"
+
+          ls -lh "$CM_BUILD_DIR/build/artifacts/Telegram.ipa"
+
+      - name: Flush & prune Bazel disk cache
+        script: |
+          for bz in "$CM_BUILD_DIR"/build-input/bazel-*; do
+            [ -x "$bz" ] && "$bz" shutdown || true
+          done
+          python3 - <<'PY'
+          import os
+          cache_dir = os.path.expanduser("~/bazel-disk-cache")
+          max_bytes = int(4.5 * 1024 * 1024 * 1024)
+          if not os.path.isdir(cache_dir):
+              raise SystemExit(0)
+          entries = []
+          total = 0
+          for root, _, files in os.walk(cache_dir):
+              for f in files:
+                  p = os.path.join(root, f)
+                  try:
+                      st = os.stat(p)
+                  except OSError:
+                      continue
+                  total += st.st_size
+                  entries.append((st.st_mtime, st.st_size, p))
+          print(f"Bazel disk cache before prune: {total / (1024**3):.2f} GiB ({len(entries)} files)")
+          if total > max_bytes:
+              entries.sort(key=lambda x: x[0])
+              removed = 0
+              for _, sz, p in entries:
+                  if total <= max_bytes:
+                      break
+                  try:
+                      os.unlink(p)
+                      total -= sz
+                      removed += 1
+                  except OSError:
+                      pass
+              print(f"Pruned {removed} oldest files -> {total / (1024**3):.2f} GiB")
+          PY
+    artifacts:
+      - build/artifacts/Telegram.ipa
