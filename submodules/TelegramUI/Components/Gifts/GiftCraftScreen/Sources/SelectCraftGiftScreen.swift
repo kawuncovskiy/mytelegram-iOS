@@ -103,7 +103,7 @@ final class SelectGiftPageContent: Component {
         override init(frame: CGRect) {
             super.init(frame: frame)
             
-            self.layer.cornerRadius = 40.0
+            self.layer.cornerRadius = 12.0
             self.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
                         
             self.addSubview(self.loadingView)

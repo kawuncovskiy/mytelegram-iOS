@@ -112,7 +112,8 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
     }
 
     public static func bottomItemSideInset(inputHeight: CGFloat) -> CGFloat {
-        return inputHeight > 0.0 ? 16.0 : 30.0
+        let _ = inputHeight
+        return 16.0
     }
 
     public let content: AnyComponent<ChildEnvironmentType>
@@ -388,8 +389,8 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
             self.containerView = UIView()
 
             self.containerView.clipsToBounds = true
-            self.containerView.layer.cornerRadius = 12.0
-            self.containerView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+            self.containerView.layer.cornerRadius = 0.0
+            self.containerView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
 
             self.backgroundLayer = SimpleLayer()
             self.backgroundLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
@@ -416,7 +417,7 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
             self.bottomEdgeEffectView = EdgeEffectView()
             self.bottomEdgeEffectView.clipsToBounds = true
             self.bottomEdgeEffectView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-            self.bottomEdgeEffectView.layer.cornerRadius = 12.0
+            self.bottomEdgeEffectView.layer.cornerRadius = 0.0
             self.bottomEdgeEffectView.isUserInteractionEnabled = false
 
             self.bottomEdgeEffectFillView = UIView()
@@ -842,30 +843,24 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
 //            }
 //            #endif
 
-            let minScale: CGFloat = itemLayout.isTablet ? 1.0 : (itemLayout.containerSize.width - 6.0 * 2.0) / itemLayout.containerSize.width
-            let minScaledTranslation: CGFloat = itemLayout.isTablet ? 0.0 : (itemLayout.containerSize.height - itemLayout.containerSize.height * minScale) * 0.5 - 6.0
-            let minScaledCornerRadius: CGFloat = itemLayout.containerCornerRadius
+            let minScale: CGFloat = 1.0
+            let minScaledTranslation: CGFloat = 0.0
+            let minScaledCornerRadius: CGFloat = itemLayout.isCentered ? itemLayout.containerCornerRadius : 0.0
 
             let scale = minScale * (1.0 - topOffsetFraction) + 1.0 * topOffsetFraction
             let scaledTranslation = minScaledTranslation * (1.0 - topOffsetFraction)
-            let scaledCornerRadius = minScaledCornerRadius * (1.0 - topOffsetFraction) + itemLayout.containerCornerRadius * topOffsetFraction
+            let scaledCornerRadius = minScaledCornerRadius * (1.0 - topOffsetFraction) + (itemLayout.isCentered ? itemLayout.containerCornerRadius : 0.0) * topOffsetFraction
 
             var containerTransform = CATransform3DIdentity
             containerTransform = CATransform3DTranslate(containerTransform, 0.0, scaledTranslation, 0.0)
             containerTransform = CATransform3DScale(containerTransform, scale, scale, scale)
             containerTransform = CATransform3DTranslate(containerTransform, 0.0, self.dismissTranslation, 0.0)
             transition.setTransform(view: self.containerView, transform: containerTransform)
-            if let bottomCornerRadii = itemLayout.containerBottomCornerRadii, CALayer.cornerRadiiSupported {
-                self.containerUsesCornerRadii = true
-                self.containerView.layer.setCornerRadii(bottomCornerRadii)
-            } else {
-                let cornerRadius = itemLayout.containerBottomCornerRadii.map { max($0.bottomLeft, $0.bottomRight) } ?? scaledCornerRadius
-                if self.containerUsesCornerRadii {
-                    self.containerUsesCornerRadii = false
-                    self.containerView.layer.setCornerRadii(CornerRadii(uniform: cornerRadius))
-                }
-                transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: cornerRadius)
+            if self.containerUsesCornerRadii {
+                self.containerUsesCornerRadii = false
+                self.containerView.layer.setCornerRadii(CornerRadii(uniform: scaledCornerRadius))
             }
+            transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: scaledCornerRadius)
 
             var bounds = self.scrollView.bounds
             bounds.size.width = itemLayout.fillingSize
@@ -1213,7 +1208,7 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
                 self.headerIslandShift = 0.0
             }
 
-            var bottomInsets = ContainerViewLayout.concentricInsets(bottomInset: isCentered ? 0.0 : sheetEnvironment.safeInsets.bottom, innerDiameter: 52.0, sideInset: ResizableSheetComponent.bottomItemSideInset(inputHeight: 0.0))
+            var bottomInsets = UIEdgeInsets(top: 0.0, left: 16.0, bottom: max(isCentered ? 16.0 : sheetEnvironment.safeInsets.bottom, 16.0), right: 16.0)
             if sheetEnvironment.inputHeight > 0.0 {
                 let sideInset = ResizableSheetComponent.bottomItemSideInset(inputHeight: sheetEnvironment.inputHeight)
                 bottomInsets.left = sideInset
@@ -1273,9 +1268,7 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
             let bottomEdgeEffectExtension = max(0.0, component.bottomEdgeEffectExtension)
             let bottomEdgeEffectFrame = CGRect(origin: CGPoint(x: rawSideInset, y: layoutSize.height - bottomInsets.bottom - bottomEdgeEffectHeight - bottomEdgeEffectExtension), size: CGSize(width: fillingSize, height: bottomEdgeEffectHeight + bottomInsets.bottom))
             transition.setFrame(view: self.bottomEdgeEffectView, frame: bottomEdgeEffectFrame)
-            if !self.bottomEdgeEffectView.layer.applyCornerRadiiIfNeeded(bottomEdgeEffectExtension > 0.0 ? nil : clipCornerRadii(12.0).map { CornerRadii(topLeft: 0.0, topRight: 0.0, bottomLeft: $0.bottomLeft, bottomRight: $0.bottomRight) }) {
-                transition.setCornerRadius(layer: self.bottomEdgeEffectView.layer, cornerRadius: bottomEdgeEffectExtension > 0.0 ? 0.0 : 12.0)
-            }
+            transition.setCornerRadius(layer: self.bottomEdgeEffectView.layer, cornerRadius: 0.0)
             self.bottomEdgeEffectView.update(content: component.bottomEdgeEffectColor ?? backgroundColor, blur: true, alpha: 1.0, rect: bottomEdgeEffectFrame, edge: .bottom, edgeSize: bottomEdgeEffectHeight, transition: transition)
             if self.bottomEdgeEffectView.superview == nil {
                 self.bottomContainer.insertSubview(self.bottomEdgeEffectView, at: 0)
@@ -1312,13 +1305,11 @@ public final class ResizableSheetComponent<ChildEnvironmentType: Sendable & Equa
             let scrollContentHeight = max(topInset + contentHeight + containerInset + sheetEnvironment.inputHeight, layoutSize.height - containerInset)
 
             self.scrollContentClippingView.layer.cornerRadius = 12.0
-            let _ = self.scrollContentClippingView.layer.applyCornerRadiiIfNeeded(clipCornerRadii(12.0))
+            self.scrollContentClippingView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
 
             let containerCornerRadius: CGFloat = 12.0
-            // iPhone Duo's cover screen: the container's bottom corners, which reach the screen's, follow each screen
-            // corner (8pt on the hinge side, 59pt outside) instead of one radius. Nil where the corners are uniform.
-            let containerBottomCornerRadii: CornerRadii? = screenBottomCornerRadii.map { CornerRadii(topLeft: 0.0, topRight: 0.0, bottomLeft: $0.left, bottomRight: $0.right) }
-            self.containerView.layer.maskedCorners = isCentered ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner] : [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+            let containerBottomCornerRadii: CornerRadii? = nil
+            self.containerView.layer.maskedCorners = isCentered ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner] : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
             self.itemLayout = ItemLayout(containerSize: layoutSize, containerInset: containerInset, containerCornerRadius: containerCornerRadius, containerBottomCornerRadii: containerBottomCornerRadii, bottomInset: sheetEnvironment.safeInsets.bottom, topInset: topInset, fillingSize: fillingSize, isTablet: sheetEnvironment.metrics.isTablet, isCentered: isCentered)
 
             // Position and bounds, not the frame: a frame read back from position and bounds can be off in its last

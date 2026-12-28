@@ -116,7 +116,7 @@ extension ChatListV2Screen {
                     // The tags stay under the field in the header; the first layout already makes room for them.
                     contentNode.additionalTopInset = ChatListTopicIconTagsComponent.slotHeight
                 }
-                let v2SearchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, contentNode: contentNode, cancel: { [weak self] in
+                let v2SearchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, hasBackground: true, hasSeparator: true, contentNode: contentNode, cancel: { [weak self] in
                     self?.deactivateSearch(animated: true)
                 }, fieldStyle: placeholderNode?.fieldStyle ?? .modern, searchBarIsExternal: false)
                 self.v2SearchDisplayController = v2SearchDisplayController
@@ -129,7 +129,7 @@ extension ChatListV2Screen {
                         return
                     }
                     if isSearchBar {
-                        self.componentView?.headerHost?.headerView?.searchContentNode?.addSubnode(subnode)
+                        self.displayNode.addSubnode(subnode)
                     } else {
                         self.componentView?.insertSearchContent(subnode.view)
                     }

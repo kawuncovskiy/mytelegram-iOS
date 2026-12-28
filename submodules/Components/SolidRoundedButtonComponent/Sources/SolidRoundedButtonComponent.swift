@@ -50,7 +50,7 @@ public final class SolidRoundedButtonComponent: Component {
         action: @escaping () -> Void
     ) {
         let _ = glass
-        let resolvedCornerRadius: CGFloat = (cornerRadius >= height * 0.45 && height >= 44.0) ? 11.0 : cornerRadius
+        let resolvedCornerRadius: CGFloat = (cornerRadius <= 0.0 || (cornerRadius >= height * 0.45 && height >= 36.0)) ? 11.0 : cornerRadius
         self.title = title
         self.subtitle = subtitle
         self.label = label

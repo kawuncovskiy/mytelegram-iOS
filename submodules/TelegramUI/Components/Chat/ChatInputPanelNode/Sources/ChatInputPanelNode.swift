@@ -42,14 +42,9 @@ public func chatInputPanelCompactBottomSideInset(bottomInset: CGFloat, deviceMet
 /// On iPad they line up with the input panels, which never step in there (no rounded corners). On phones they keep
 /// stepping in for any small bottom inset, as before, also on home-button iPhones, where the input panels do not.
 public func chatBottomControlsCompactSideInset(bottomInset: CGFloat, deviceMetrics: DeviceMetrics) -> CGFloat {
-    if case .tablet = deviceMetrics.type {
-        return chatInputPanelCompactBottomSideInset(bottomInset: bottomInset, deviceMetrics: deviceMetrics)
-    }
-    if bottomInset <= 32.0 {
-        return 18.0
-    } else {
-        return 0.0
-    }
+    let _ = bottomInset
+    let _ = deviceMetrics
+    return 0.0
 }
 
 open class ChatInputPanelNode: ASDisplayNode {

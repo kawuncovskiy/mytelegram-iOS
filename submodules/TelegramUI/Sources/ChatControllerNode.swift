@@ -2181,8 +2181,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             return self.makeMediaInputNode()
         })
         
-        // Classic 11.13 docked input bar bottom padding.
-        let inputPanelsInset: CGFloat = 6.0
+        // Classic 11.13 docked input bar bottom padding (textFieldInsets already provides 6pt top/bottom padding).
+        let inputPanelsInset: CGFloat = 0.0
         // The bottom inset with neither a keyboard nor an input node, the least the panels sit above.
         var restingBottomInset = cleanInsets.bottom
         // iPad: the bottom panels' row (a panel's default height, 40pt) rests centred on the tab bar in the master
@@ -2849,7 +2849,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         } else {
             inputBackgroundInset = cleanInsets.bottom
         }
-        let inputPanelTopPadding: CGFloat = dockedInputPanelsHeight > 0.0 ? 6.0 : 0.0
+        let inputPanelTopPadding: CGFloat = 0.0
         var inputBackgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - insets.bottom - bottomOverflowOffset - dockedInputPanelsHeight - inputPanelsInset - inputPanelTopPadding), size: CGSize(width: layout.size.width, height: dockedInputPanelsHeight + inputPanelsInset + inputPanelTopPadding + inputBackgroundInset))
         if self.dismissedAsOverlay {
             inputBackgroundFrame.origin.y = layout.size.height

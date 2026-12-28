@@ -4739,7 +4739,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
             return
         }
         let currentTimestamp = CACurrentMediaTime()
-        if let previousSearchActivationTimestamp = self.previousSearchToggleTimestamp, currentTimestamp < previousSearchActivationTimestamp + 0.6 {
+        if let previousSearchActivationTimestamp = self.previousSearchToggleTimestamp, currentTimestamp < previousSearchActivationTimestamp + 0.15 {
             return
         }
         self.previousSearchToggleTimestamp = currentTimestamp

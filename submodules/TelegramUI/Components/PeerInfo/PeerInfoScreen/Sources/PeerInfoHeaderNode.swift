@@ -1804,7 +1804,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let singleTitleLockOffset: CGFloat = ((peer?.id == self.context.account.peerId && !self.isMyProfile) || subtitleSize.height.isZero) ? 8.0 : 0.0
         
-        let titleLockOffset: CGFloat = 16.0 + singleTitleLockOffset
+        let titleLockOffset: CGFloat = 7.0 + singleTitleLockOffset
         let titleMaxLockOffset: CGFloat = 7.0
         let titleOffset: CGFloat
         let titleCollapseFraction: CGFloat
@@ -2606,21 +2606,26 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         navigationTransition.updateAlpha(layer: self.headerEdgeEffectView.layer, alpha: 0.0)
         
         let classicHeaderFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: navigationHeight))
-        self.classicHeaderBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor, transition: transition)
+        self.classicHeaderBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: transition)
         transition.updateFrame(node: self.classicHeaderBackgroundNode, frame: classicHeaderFrame)
         self.classicHeaderBackgroundNode.update(size: classicHeaderFrame.size, transition: transition)
         self.classicHeaderSeparatorLayer.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor.cgColor
         transition.updateFrame(layer: self.classicHeaderSeparatorLayer, frame: CGRect(origin: CGPoint(x: 0.0, y: navigationHeight - UIScreenPixel), size: CGSize(width: width, height: UIScreenPixel)))
         let classicHeaderAlpha: CGFloat
+        let classicSeparatorAlpha: CGFloat
         if isSearching || isMediaOnly {
             classicHeaderAlpha = 1.0
+            classicSeparatorAlpha = 1.0
         } else if state.isEditing {
             classicHeaderAlpha = editingBackgroundAlpha
+            classicSeparatorAlpha = editingBackgroundAlpha
         } else {
-            classicHeaderAlpha = max(0.0, min(1.0, titleCollapseFraction))
+            classicHeaderAlpha = max(0.0, min(1.0, (titleCollapseFraction - 0.92) / 0.08))
+            let dockedFraction = max(0.0, min(1.0, 1.0 - max(0.0, apparentHeight - navigationHeight) / 16.0))
+            classicSeparatorAlpha = classicHeaderAlpha * dockedFraction
         }
         navigationTransition.updateAlpha(node: self.classicHeaderBackgroundNode, alpha: classicHeaderAlpha)
-        navigationTransition.updateAlpha(layer: self.classicHeaderSeparatorLayer, alpha: classicHeaderAlpha)
+        navigationTransition.updateAlpha(layer: self.classicHeaderSeparatorLayer, alpha: classicSeparatorAlpha)
         
         if !state.isEditing {
             if !isSettings && !isMyProfile {

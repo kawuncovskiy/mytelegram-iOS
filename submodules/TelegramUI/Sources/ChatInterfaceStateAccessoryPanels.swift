@@ -38,6 +38,9 @@ func textInputAccessoryPanel(
     chatControllerInteraction: ChatControllerInteraction?,
     interfaceInteraction: ChatPanelInterfaceInteraction?
 ) -> [ChatTextInputAccessoryPanelCandidate]? {
+    if "".isEmpty {
+        return nil
+    }
     // nil hides the slot without unsetting anything, so the panels keep their order for when it shows again.
     if case .standard(.previewing) = chatPresentationInterfaceState.mode {
         return nil
@@ -287,10 +290,6 @@ func textInputAccessoryPanel(
 }
 
 func accessoryPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, currentPanel: AccessoryPanelNode?, chatControllerInteraction: ChatControllerInteraction?, interfaceInteraction: ChatPanelInterfaceInteraction?) -> AccessoryPanelNode? {
-    if "".isEmpty {
-        return nil
-    }
-    
     if case .standard(.previewing) = chatPresentationInterfaceState.mode {
         return nil
     }
@@ -309,8 +308,28 @@ func accessoryPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceS
     }
     
     if let editMessage = chatPresentationInterfaceState.interfaceState.editMessage, chatPresentationInterfaceState.interfaceState.postSuggestionState == nil {
-        let _ = editMessage
-        return nil
+        if let editingUrlPreview = chatPresentationInterfaceState.editingUrlPreview, !editMessage.disableUrlPreviews.contains(editingUrlPreview.url) {
+            if let previewPanelNode = currentPanel as? WebpagePreviewAccessoryPanelNode {
+                previewPanelNode.interfaceInteraction = interfaceInteraction
+                previewPanelNode.replaceWebpage(url: editingUrlPreview.url, webpage: editingUrlPreview.webPage)
+                previewPanelNode.updateThemeAndStrings(theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings)
+                return previewPanelNode
+            } else {
+                let panelNode = WebpagePreviewAccessoryPanelNode(context: context, url: editingUrlPreview.url, webpage: editingUrlPreview.webPage, theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings)
+                panelNode.interfaceInteraction = interfaceInteraction
+                return panelNode
+            }
+        }
+        
+        if let editPanelNode = currentPanel as? EditAccessoryPanelNode, editPanelNode.messageId == editMessage.messageId {
+            editPanelNode.interfaceInteraction = interfaceInteraction
+            editPanelNode.updateThemeAndStrings(theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings)
+            return editPanelNode
+        } else {
+            let panelNode = EditAccessoryPanelNode(context: context, messageId: editMessage.messageId, theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings, nameDisplayOrder: chatPresentationInterfaceState.nameDisplayOrder, dateTimeFormat: chatPresentationInterfaceState.dateTimeFormat, animationCache: chatControllerInteraction?.presentationContext.animationCache, animationRenderer: chatControllerInteraction?.presentationContext.animationRenderer)
+            panelNode.interfaceInteraction = interfaceInteraction
+            return panelNode
+        }
     } else if let urlPreview = chatPresentationInterfaceState.urlPreview, !chatPresentationInterfaceState.interfaceState.composeDisableUrlPreviews.contains(urlPreview.url) {
         if let previewPanelNode = currentPanel as? WebpagePreviewAccessoryPanelNode {
             previewPanelNode.interfaceInteraction = interfaceInteraction

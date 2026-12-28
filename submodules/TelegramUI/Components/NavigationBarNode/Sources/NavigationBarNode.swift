@@ -440,7 +440,7 @@ public final class NavigationBarNode: ASDisplayNode, NavigationBar, NavigationBa
         } else {
             self.classicBackgroundNode.isHidden = false
             self.classicSeparatorLayer.isHidden = false
-            let classicColor = theme.edgeEffectColor ?? (theme.overallDarkAppearance ? UIColor(rgb: 0x1d1d1d, alpha: 0.9) : UIColor(rgb: 0xf2f2f2, alpha: 0.9))
+            let classicColor = (theme.edgeEffectColor ?? (theme.overallDarkAppearance ? UIColor(rgb: 0x1d1d1d) : UIColor(rgb: 0xf2f2f2))).withAlphaComponent(1.0)
             self.classicBackgroundNode.updateColor(color: classicColor, transition: transition)
             transition.updateFrame(node: self.classicBackgroundNode, frame: backgroundFrame)
             self.classicBackgroundNode.update(size: backgroundFrame.size, transition: transition)

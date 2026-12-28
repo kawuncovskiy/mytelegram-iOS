@@ -2253,7 +2253,7 @@ final class NewsScreenNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.searchContentNode = contentNode
         self.updateReadMetricsState()
 
-        self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .navigation, contentNode: contentNode, cancel: { [weak self] in
+        self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, hasBackground: true, hasSeparator: true, contentNode: contentNode, cancel: { [weak self] in
             self?.requestDeactivateSearch?()
         }, fieldStyle: placeholderNode?.fieldStyle ?? .modern)
         self.searchDisplayController?.containerLayoutUpdated(layout, navigationBarHeight: navigationBarHeight, transition: .immediate)
@@ -2262,7 +2262,7 @@ final class NewsScreenNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 return
             }
             if isSearchBar {
-                self.headerView.searchContentNode?.addSubnode(subnode)
+                self.addSubnode(subnode)
             } else {
                 self.insertSubnode(subnode, aboveSubnode: self.listsContainerNode)
             }

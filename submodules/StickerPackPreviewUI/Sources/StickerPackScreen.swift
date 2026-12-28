@@ -2590,31 +2590,13 @@ private final class StickerPackScreenNode: ViewControllerTracingNode {
             transition.updateFrameAsPositionAndBounds(node: self.containerContainingNode, frame: containerContainingFrame)
             
             
-            let minScale: CGFloat = (layout.size.width - 6.0 * 2.0) / layout.size.width
-            let minScaledTranslation: CGFloat = (layout.size.height - layout.size.height * minScale) * 0.5 - 6.0
-            let minScaledCornerRadius: CGFloat = layout.deviceMetrics.screenCornerRadius
-            
-            let scale = minScale * (1.0 - topOffsetFraction) + 1.0 * topOffsetFraction
-            let scaledTranslation = minScaledTranslation * (1.0 - topOffsetFraction)
-            let scaledCornerRadius = minScaledCornerRadius * (1.0 - topOffsetFraction) + layout.deviceMetrics.screenCornerRadius * topOffsetFraction
-            
-            var containerTransform = CATransform3DIdentity
-            containerTransform = CATransform3DTranslate(containerTransform, 0.0, scaledTranslation, 0.0)
-            containerTransform = CATransform3DScale(containerTransform, scale, scale, scale)
-            transition.updateTransform(layer: self.containerContainingNode.layer, transform: containerTransform)
-            let screenCornerRadii = layout.screenCornerRadii
-            if !screenCornerRadii.isUniform, CALayer.cornerRadiiSupported {
-                // iPhone Duo's cover screen: the container fills the screen, so each corner follows its own screen
-                // corner (8pt on the hinge side, 59pt outside) rather than one radius.
-                self.containerUsesCornerRadii = true
-                self.containerContainingNode.layer.setCornerRadii(screenCornerRadii)
-            } else {
-                if self.containerUsesCornerRadii {
-                    self.containerUsesCornerRadii = false
-                    self.containerContainingNode.layer.setCornerRadii(CornerRadii(uniform: scaledCornerRadius))
-                }
-                transition.updateCornerRadius(node: self.containerContainingNode, cornerRadius: scaledCornerRadius)
+            let _ = topOffsetFraction
+            transition.updateTransform(layer: self.containerContainingNode.layer, transform: CATransform3DIdentity)
+            if self.containerUsesCornerRadii {
+                self.containerUsesCornerRadii = false
+                self.containerContainingNode.layer.setCornerRadii(CornerRadii(uniform: 0.0))
             }
+            transition.updateCornerRadius(node: self.containerContainingNode, cornerRadius: 0.0)
         }
         
         let shadowFrame = containerContainingFrame.insetBy(dx: -60.0, dy: -60.0)

@@ -899,10 +899,8 @@ public final class TabSelectorComponent: Component {
                     transition.setPosition(view: self.selectionView, position: selectedBackgroundRect.center)
                     transition.setBounds(view: self.selectionView, bounds: CGRect(origin: CGPoint(), size: selectedBackgroundRect.size))
                     if component.tintsColors {
-                        // The capsule the stretchable circle image draws.
                         self.selectionView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-                        // Constant in the mode (the height is the base height): set, not animated.
-                        self.selectionView.layer.cornerRadius = selectedBackgroundRect.height / 2.0
+                        self.selectionView.layer.cornerRadius = min(10.0, selectedBackgroundRect.height / 2.0)
                     }
                     if selectedItemIsReordering {
                         transition.setTransform(view: self.selectionView, transform: CATransform3DMakeScale(1.1, 1.1, 1.0))

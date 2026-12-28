@@ -1386,21 +1386,10 @@ private final class GiftAuctionBidScreenComponent: Component {
             var topOffsetFraction = self.scrollView.bounds.minY / 100.0
             topOffsetFraction = max(0.0, min(1.0, topOffsetFraction))
             
-            let minScale: CGFloat = (itemLayout.containerSize.width - 6.0 * 2.0) / itemLayout.containerSize.width
-            let minScaledTranslation: CGFloat = (itemLayout.containerSize.height - itemLayout.containerSize.height * minScale) * 0.5 - 6.0
-            let minScaledCornerRadius: CGFloat = itemLayout.containerCornerRadius
-            
-            let scale = minScale * (1.0 - topOffsetFraction) + 1.0 * topOffsetFraction
-            let scaledTranslation = minScaledTranslation * (1.0 - topOffsetFraction)
-            let scaledCornerRadius = minScaledCornerRadius * (1.0 - topOffsetFraction) + itemLayout.containerCornerRadius * topOffsetFraction
-            
-            var containerTransform = CATransform3DIdentity
-            containerTransform = CATransform3DTranslate(containerTransform, 0.0, scaledTranslation, 0.0)
-            containerTransform = CATransform3DScale(containerTransform, scale, scale, scale)
-            transition.setTransform(view: self.containerView, transform: containerTransform)
-            if !self.containerView.layer.applyCornerRadiiIfNeeded(self.containerBottomCornerRadii) {
-                transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: scaledCornerRadius)
-            }
+            let _ = topOffsetFraction
+            let _ = self.containerBottomCornerRadii
+            transition.setTransform(view: self.containerView, transform: CATransform3DIdentity)
+            transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: 0.0)
         }
         
         func animateIn() {

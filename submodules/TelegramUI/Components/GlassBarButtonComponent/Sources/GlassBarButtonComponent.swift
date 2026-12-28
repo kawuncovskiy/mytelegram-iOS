@@ -271,7 +271,8 @@ public final class GlassBarButtonComponent: Component {
                 genericAlpha = 0.0
             }
             
-            let cornerRadius = containerSize.height * 0.5
+            let isRectangular = containerSize.width > containerSize.height * 1.35
+            let cornerRadius: CGFloat = isRectangular ? min(10.0, containerSize.height * 0.35) : containerSize.height * 0.5
             if let backgroundColor = component.backgroundColor {
                 self.genericBackgroundView.update(size: containerSize, cornerRadius: cornerRadius, isDark: component.isDark, tintColor: .init(kind: .custom(style: .default, color: backgroundColor)), transition: transition)
             }

@@ -185,7 +185,7 @@ private final class CraftGiftPageContent: Component {
             super.init(frame: frame)
                                     
             self.background.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-            self.background.cornerRadius = 40.0
+            self.background.cornerRadius = 12.0
             self.background.type = .axial
             self.background.startPoint = CGPoint(x: 0.5, y: 0.0)
             self.background.endPoint = CGPoint(x: 0.5, y: 1.0)
@@ -1254,7 +1254,7 @@ private final class CraftGiftPageContent: Component {
             let craftTableFrame = CGRect(origin: CGPoint(x: 0.0, y: isCrafting && !"".isEmpty ? floor((component.screenSize.height - craftTableSize.height) / 2.0) : 10.0), size: craftTableSize)
             if let craftTableView = self.craftTable.view {
                 if craftTableView.superview == nil {
-                    craftTableView.layer.cornerRadius = 40.0
+                    craftTableView.layer.cornerRadius = 12.0
                     craftTableView.clipsToBounds = true
                     craftTableView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
                     self.addSubview(craftTableView)
@@ -1291,7 +1291,7 @@ private final class CraftGiftPageContent: Component {
                     
                     self.infoContainer.layer.addSublayer(self.infoBackground)
                     
-                    infoHeaderView.layer.cornerRadius = 40.0
+                    infoHeaderView.layer.cornerRadius = 12.0
                     infoHeaderView.clipsToBounds = true
                     infoHeaderView.layer.allowsGroupOpacity = true
                     infoHeaderView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]

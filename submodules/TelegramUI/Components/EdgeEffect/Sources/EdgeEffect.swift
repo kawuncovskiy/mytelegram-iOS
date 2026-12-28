@@ -40,12 +40,12 @@ public class EdgeEffectView: UIView {
         self.contentMaskFillView.backgroundColor = .black
         self.contentMaskView.addSubview(self.contentMaskGradientView)
         self.contentMaskView.addSubview(self.contentMaskFillView)
-        self.contentView.mask = self.contentMaskView
+        self.contentView.mask = nil
         
         super.init(frame: frame)
         
         self.contentView.isHidden = true
-        self.contentView.alpha = 0.0
+        self.contentView.alpha = 1.0
         self.addSubview(self.contentView)
     }
     
@@ -54,7 +54,8 @@ public class EdgeEffectView: UIView {
     }
     
     public func updateColor(color: UIColor, transition: ComponentTransition) {
-        transition.setBackgroundColor(view: self.contentView, color: color)
+        let resolvedColor = color.alpha > 0.01 ? color.withAlphaComponent(1.0) : color
+        transition.setBackgroundColor(view: self.contentView, color: resolvedColor)
     }
 
     /// The layer whose background colour is the effect's colour, for a caller animating it with its own keyframes.
@@ -63,15 +64,31 @@ public class EdgeEffectView: UIView {
     }
     
     public func update(content: UIColor?, blur: Bool = false, blurRadius: CGFloat = 1.0, alpha: CGFloat = 0.75, contentGradient: [GradientStop]? = nil, rect: CGRect, edge: Edge, edgeSize: CGFloat, transition: ComponentTransition) {
-        let _ = (content, blur, blurRadius, alpha, contentGradient, edge, edgeSize)
-        self.contentView.isHidden = true
-        self.contentView.alpha = 0.0
+        let _ = (blur, blurRadius, contentGradient, edge, edgeSize)
+        self.contentView.mask = nil
         let bounds = CGRect(origin: CGPoint(), size: rect.size)
         transition.setFrame(view: self.contentView, frame: bounds)
         transition.setFrame(view: self.contentMaskView, frame: bounds)
         if let blurView = self.blurView {
             self.blurView = nil
             blurView.removeFromSuperview()
+        }
+        if let content {
+            if content.alpha <= 0.01 || alpha <= 0.01 {
+                self.contentView.isHidden = true
+                transition.setBackgroundColor(view: self.contentView, color: .clear)
+            } else {
+                self.contentView.isHidden = false
+                let isDarkMediaOverlay = content.isEqual(UIColor.black) && alpha < 0.7
+                let resolvedColor = isDarkMediaOverlay ? content.withAlphaComponent(alpha) : content.withAlphaComponent(1.0)
+                self.contentView.alpha = 1.0
+                transition.setBackgroundColor(view: self.contentView, color: resolvedColor)
+            }
+        } else if self.contentView.layer.backgroundColor != nil {
+            self.contentView.isHidden = false
+            self.contentView.alpha = 1.0
+        } else {
+            self.contentView.isHidden = true
         }
     }
     

@@ -48,40 +48,21 @@ public func textAlertController(
         return presentationData
     }
     
-    let mappedActions: [AlertScreen.Action] = actions.map { action in
-        let mappedType: AlertScreen.Action.ActionType
-        switch action.type {
-        case .genericAction:
-            mappedType = .generic
-        case .defaultAction:
-            mappedType = .default
-        case .destructiveAction:
-            mappedType = .destructive
-        case .defaultDestructiveAction:
-            mappedType = .defaultDestructive
-        }
-        return AlertScreen.Action(
-            title: action.title,
-            type: mappedType,
-            action: action.action
-        )
+    let alertTheme = AlertControllerTheme(presentationData: presentationData)
+    let alertThemeSignal = updatedPresentationDataSignal |> map { presentationData in
+        return AlertControllerTheme(presentationData: presentationData)
     }
-    
-    let controller = AlertScreen(
-        configuration: AlertScreen.Configuration(
-            actionAlignment: actionLayout == .vertical ? .vertical : .default,
-            dismissOnOutsideTap: dismissOnOutsideTap,
-            allowInputInset: allowInputInset
-        ),
+    return AlertUI.textAlertController(
+        alertContext: AlertControllerContext(theme: alertTheme, themeSignal: alertThemeSignal),
         title: title,
         text: text,
-        textAction: { attributes in
-            linkAction?(attributes, 0)
-        },
-        actions: mappedActions,
-        updatedPresentationData: (initial: presentationData, signal: updatedPresentationDataSignal)
+        actions: actions,
+        actionLayout: actionLayout,
+        allowInputInset: allowInputInset,
+        parseMarkdown: parseMarkdown,
+        dismissOnOutsideTap: dismissOnOutsideTap,
+        linkAction: linkAction
     )
-    return controller
 }
 
 public func richTextAlertController(

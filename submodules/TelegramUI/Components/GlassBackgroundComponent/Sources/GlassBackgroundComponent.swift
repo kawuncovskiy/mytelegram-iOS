@@ -946,19 +946,19 @@ public class GlassBackgroundView: UIView {
                 case .panel, .untinted:
                     borderWidthFactor = 1.0
                     if isDark {
-                        fillColor = UIColor(rgb: 0x1c1c1e, alpha: 0.94)
+                        fillColor = UIColor(rgb: 0x1c1c1e, alpha: 1.0)
                     } else {
-                        fillColor = UIColor(rgb: 0xf7f7f7, alpha: 0.94)
+                        fillColor = UIColor(rgb: 0xf7f7f7, alpha: 1.0)
                     }
                 case .clear:
                     borderWidthFactor = 1.0
                     if isDark {
-                        fillColor = UIColor(white: 0.08, alpha: 0.52)
+                        fillColor = UIColor(rgb: 0x1c1c1e, alpha: 1.0)
                     } else {
-                        fillColor = UIColor(white: 0.97, alpha: 0.78)
+                        fillColor = UIColor(rgb: 0xf7f7f7, alpha: 1.0)
                     }
                 case let .custom(_, color):
-                    fillColor = color
+                    fillColor = color.alpha >= 0.65 ? color.withAlphaComponent(1.0) : color
                     borderWidthFactor = 1.0
                 }
                 switch shape {

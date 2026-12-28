@@ -306,6 +306,7 @@ public final class SearchDisplayController {
                 if layout.statusBarHeight == nil {
                     frame.size.height = 64.0
                 }
+                frame.size.height += 10.0
                 navigationBarFrame = frame
             case .navigation:
                 navigationBarFrame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: 54.0)

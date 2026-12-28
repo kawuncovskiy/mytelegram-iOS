@@ -516,7 +516,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.isSearchDisplayControllerActive = ChatListNavigationBar.ActiveSearch(isExternal: placeholderNode == nil)
         self.storiesUnlocked = false
         
-        self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .navigation, contentNode: ContactsSearchContainerNode(context: self.context, glass: true, externalSearchBar: true, onlyWriteable: false, categories: [.cloudContacts, .global, .deviceContacts], addContact: { [weak self] phoneNumber in
+        self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, hasBackground: true, hasSeparator: true, contentNode: ContactsSearchContainerNode(context: self.context, glass: false, externalSearchBar: true, onlyWriteable: false, categories: [.cloudContacts, .global, .deviceContacts], addContact: { [weak self] phoneNumber in
             if let requestAddContact = self?.requestAddContact {
                 requestAddContact(phoneNumber)
             }
@@ -540,9 +540,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.searchDisplayController?.activate(insertSubnode: { [weak self] subnode, isSearchBar in
             if let strongSelf = self {
                 if isSearchBar {
-                    if let navigationBarComponentView = strongSelf.navigationBarView.view as? ChatListNavigationBar.View {
-                        navigationBarComponentView.searchContentNode?.addSubnode(subnode)
-                    }
+                    strongSelf.addSubnode(subnode)
                 } else {
                     strongSelf.insertSubnode(subnode, aboveSubnode: strongSelf.contactListNode)
                 }

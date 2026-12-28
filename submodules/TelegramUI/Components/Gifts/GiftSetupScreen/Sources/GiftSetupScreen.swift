@@ -296,21 +296,20 @@ private final class GiftSetupScreenComponent: Component {
             var topOffsetFraction = self.scrollView.bounds.minY / 100.0
             topOffsetFraction = max(0.0, min(1.0, topOffsetFraction))
             
-            let minScale: CGFloat = (itemLayout.containerSize.width - 6.0 * 2.0) / itemLayout.containerSize.width
-            let minScaledTranslation: CGFloat = (itemLayout.containerSize.height - itemLayout.containerSize.height * minScale) * 0.5 - 6.0
-            let minScaledCornerRadius: CGFloat = itemLayout.containerCornerRadius
+            let minScale: CGFloat = 1.0
+            let minScaledTranslation: CGFloat = 0.0
+            let minScaledCornerRadius: CGFloat = 12.0
             
             let scale = minScale * (1.0 - topOffsetFraction) + 1.0 * topOffsetFraction
             let scaledTranslation = minScaledTranslation * (1.0 - topOffsetFraction)
-            let scaledCornerRadius = minScaledCornerRadius * (1.0 - topOffsetFraction) + itemLayout.containerCornerRadius * topOffsetFraction
+            let scaledCornerRadius = minScaledCornerRadius * (1.0 - topOffsetFraction) + 12.0 * topOffsetFraction
             
             var containerTransform = CATransform3DIdentity
             containerTransform = CATransform3DTranslate(containerTransform, 0.0, scaledTranslation, 0.0)
             containerTransform = CATransform3DScale(containerTransform, scale, scale, scale)
             transition.setTransform(view: self.containerView, transform: containerTransform)
-            if !self.containerView.layer.applyCornerRadiiIfNeeded(self.containerBottomCornerRadii) {
-                transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: scaledCornerRadius)
-            }
+            let _ = scaledCornerRadius
+            transition.setCornerRadius(layer: self.containerView.layer, cornerRadius: 0.0)
         }
         
         func animateIn() {
@@ -2040,7 +2039,7 @@ private final class GiftSetupScreenComponent: Component {
                 )))
             }
             
-            let buttonInsets = ContainerViewLayout.concentricInsets(bottomInset: environment.safeInsets.bottom, innerDiameter: 52.0, sideInset: 32.0)
+            let buttonInsets = UIEdgeInsets(top: 0.0, left: 16.0, bottom: max(environment.safeInsets.bottom, 16.0), right: 16.0)
             let buttonHeight: CGFloat = 52.0
             let actionButtonSize = self.actionButton.update(
                 transition: .spring(duration: 0.2),
@@ -2097,14 +2096,11 @@ private final class GiftSetupScreenComponent: Component {
             
             let scrollContentHeight = max(topInset + contentHeight + containerInset, availableSize.height - containerInset)
             
-            self.scrollContentClippingView.layer.cornerRadius = 38.0
+            self.scrollContentClippingView.layer.cornerRadius = 12.0
             
-            // iPhone Duo's cover screen: the container's bottom corners, which reach the screen's, follow each screen
-            // corner (8pt on the hinge side, 59pt outside) instead of one radius. Nil where the corners are uniform.
-            self.containerBottomCornerRadii = environment.screenCornerRadii.sheetBottomCornerRadii(inset: 0.0).map { CornerRadii(topLeft: 0.0, topRight: 0.0, bottomLeft: $0.left, bottomRight: $0.right) }
-            // The scroll content's clip keeps its bottom corners within the container's.
-            let _ = self.scrollContentClippingView.layer.applyCornerRadiiIfNeeded(self.containerBottomCornerRadii.map { CornerRadii(topLeft: 38.0, topRight: 38.0, bottomLeft: min(38.0, $0.bottomLeft), bottomRight: min(38.0, $0.bottomRight)) })
-            self.itemLayout = ItemLayout(containerSize: availableSize, containerInset: containerInset, containerCornerRadius: environment.deviceMetrics.screenCornerRadius, bottomInset: environment.safeInsets.bottom, topInset: topInset)
+            self.containerBottomCornerRadii = nil
+            self.scrollContentClippingView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+            self.itemLayout = ItemLayout(containerSize: availableSize, containerInset: containerInset, containerCornerRadius: 12.0, bottomInset: environment.safeInsets.bottom, topInset: topInset)
             
             transition.setFrame(view: self.scrollContentView, frame: CGRect(origin: CGPoint(x: 0.0, y: topInset + containerInset), size: CGSize(width: availableSize.width, height: contentHeight)))
             

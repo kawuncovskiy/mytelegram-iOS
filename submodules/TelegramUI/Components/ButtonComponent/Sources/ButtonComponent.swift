@@ -775,7 +775,18 @@ public final class ButtonComponent: Component {
                 self.contentItem = contentItem
             }
             
-            let cornerRadius: CGFloat = (component.background.cornerRadius >= availableSize.height * 0.45 && availableSize.height >= 44.0) ? 10.0 : component.background.cornerRadius
+            let isRectangular = availableSize.width > availableSize.height * 1.35
+            let rawCornerRadius = component.background.cornerRadius
+            let cornerRadius: CGFloat
+            if isRectangular {
+                if rawCornerRadius <= 0.0 || rawCornerRadius >= availableSize.height * 0.4 {
+                    cornerRadius = min(10.0, availableSize.height * 0.35)
+                } else {
+                    cornerRadius = min(rawCornerRadius, 12.0)
+                }
+            } else {
+                cornerRadius = rawCornerRadius
+            }
             
             var maxContentWidth = availableSize.width - cornerRadius
             if let contentInsets = component.contentInsets {

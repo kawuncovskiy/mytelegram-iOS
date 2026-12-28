@@ -354,8 +354,8 @@ public final class SolidRoundedButtonNode: ASDisplayNode {
         self.font = font
         self.fontSize = fontSize
         self.buttonHeight = height
-        self.buttonCornerRadius = (glass && cornerRadius >= height * 0.45) ? 11.0 : cornerRadius
-        let _ = glassInset
+        self.buttonCornerRadius = (cornerRadius <= 0.0 || (cornerRadius >= height * 0.45 && height >= 36.0)) ? 11.0 : cornerRadius
+        let _ = (glass, glassInset)
         self.title = title
         self.isShimmering = isShimmering
         
@@ -1140,7 +1140,7 @@ public final class SolidRoundedButtonView: UIView {
     public var progressType: SolidRoundedButtonProgressType = .fullSize
     
     public init(title: String? = nil, label: String? = nil, badge: String? = nil, icon: UIImage? = nil, theme: SolidRoundedButtonTheme, font: SolidRoundedButtonFont = .bold, fontSize: CGFloat = 17.0, height: CGFloat = 48.0, cornerRadius: CGFloat = 11.0, gloss: Bool = false) {
-        let resolvedCornerRadius: CGFloat = (cornerRadius >= height * 0.45 && height >= 44.0) ? 11.0 : cornerRadius
+        let resolvedCornerRadius: CGFloat = (cornerRadius <= 0.0 || (cornerRadius >= height * 0.45 && height >= 36.0)) ? 11.0 : cornerRadius
         self.theme = theme
         self.font = font
         self.fontSize = fontSize
