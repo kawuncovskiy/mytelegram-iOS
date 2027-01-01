@@ -520,28 +520,17 @@ public class GlassBackgroundView: UIView {
                 transition.setCornerRadius(layer: self.view.layer, cornerRadius: cornerRadius)
             case let .customRoundedRect(cornerRadii):
                 transition.setCornerRadius(layer: self.view.layer, cornerRadius: 0.0)
-                if #available(iOS 26.0, *) {
-                    transition.animateView {
-                        self.view.cornerConfiguration = .corners(
-                            topLeftRadius: .fixed(cornerRadii.topLeft),
-                            topRightRadius: .fixed(cornerRadii.topRight),
-                            bottomLeftRadius: .fixed(cornerRadii.bottomLeft),
-                            bottomRightRadius: .fixed(cornerRadii.bottomRight)
-                        )
-                    }
+                let maskLayer: CAShapeLayer
+                if let current = self.maskLayer {
+                    maskLayer = current
                 } else {
-                    let maskLayer: CAShapeLayer
-                    if let current = self.maskLayer {
-                        maskLayer = current
-                    } else {
-                        maskLayer = CAShapeLayer()
-                        maskLayer.fillColor = UIColor.black.cgColor
-                        self.maskLayer = maskLayer
-                        self.view.layer.mask = maskLayer
-                    }
-                    transition.setFrame(layer: maskLayer, frame: CGRect(origin: CGPoint(), size: size))
-                    transition.setShapeLayerPath(layer: maskLayer, path: GlassBackgroundView.generateRoundedRectPath(size: size, cornerRadii: cornerRadii))
+                    maskLayer = CAShapeLayer()
+                    maskLayer.fillColor = UIColor.black.cgColor
+                    self.maskLayer = maskLayer
+                    self.view.layer.mask = maskLayer
                 }
+                transition.setFrame(layer: maskLayer, frame: CGRect(origin: CGPoint(), size: size))
+                transition.setShapeLayerPath(layer: maskLayer, path: GlassBackgroundView.generateRoundedRectPath(size: size, cornerRadii: cornerRadii))
             }
         }
     }
@@ -918,24 +907,8 @@ public class GlassBackgroundView: UIView {
             self.params = params
             
             if let shadowView = self.shadowView {
-                // The shadow image depends on the shape it draws alone (its 40 pt blur is the costly drawing): a
-                // change of tint, variant or visibility keeps it.
-                let shadowShape: Shape
-                switch shape {
-                case .roundedRect:
-                    shadowShape = shape
-                case let .customRoundedRect(cornerRadii):
-                    shadowShape = .customRoundedRect(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii))
-                }
-                if shadowShape != self.shadowImageShape || shadowView.image == nil {
-                    self.shadowImageShape = shadowShape
-                    switch shadowShape {
-                    case let .roundedRect(cornerRadius):
-                        shadowView.image = Self.generateLegacyShadowImage(cornerRadius: cornerRadius, shadowInset: shadowInset)
-                    case let .customRoundedRect(cornerRadii):
-                        shadowView.image = Self.generateLegacyShadowImage(cornerRadii: cornerRadii, shadowInset: shadowInset)
-                    }
-                }
+                shadowView.image = nil
+                self.shadowImageShape = nil
                 transition.setAlpha(view: shadowView, alpha: 0.0)
             }
             
@@ -1657,7 +1630,9 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
         case let .transition(transition):
             mappedTransition = ComponentTransition(transition)
         case let .spring(duration, stiffness, damping):
-            mappedTransition = ComponentTransition(animation: .curve(duration: duration, curve: .bounce(stiffness: stiffness, damping: damping)))
+            let _ = stiffness
+            let _ = damping
+            mappedTransition = ComponentTransition(animation: .curve(duration: duration, curve: .spring))
         }
         
         let glassSize: CGSize

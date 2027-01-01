@@ -46,46 +46,42 @@ static const void *positionChangedKey = &positionChangedKey;
     if (self != nil) {
         _offIconView = [[UIImageView alloc] initWithImage:TGComponentsImageNamed(@"PermissionSwitchOff.png")];
         _onIconView = [[UIImageView alloc] initWithImage:TGComponentsImageNamed(@"PermissionSwitchOn.png")];
-        if (iosMajorVersion() >= 26) {
-            self.layer.cornerRadius = 14.0f;
-        } else {
-            self.layer.cornerRadius = 17.0f;
-        }
+        self.layer.cornerRadius = 17.0f;
         self.backgroundColor = [UIColor redColor];
         self.tintColor = [UIColor redColor];
-        UIView *handleView = self.subviews[0].subviews.lastObject;
-        if (iosMajorVersion() >= 26) {
-            handleView = self.subviews[0].subviews.lastObject;
-        } else if (iosMajorVersion() >= 13) {
+        UIView *handleView = nil;
+        if (iosMajorVersion() >= 13 && self.subviews.count > 0 && self.subviews[0].subviews.count > 1) {
             handleView = self.subviews[0].subviews[1].subviews.lastObject;
-        } else {
+        } else if (self.subviews.count > 0) {
             handleView = self.subviews[0].subviews.lastObject;
         }
         
-        static Class subclass;
-        static dispatch_once_t onceToken;
-        dispatch_once(&onceToken, ^{
-            subclass = freedomMakeClass([handleView.layer class], [TGBaseIconSwitch class]);
-            object_setClass(handleView.layer, subclass);
-        });
-        
-        [self updateIconFrame];
-        
-        [handleView addSubview:_onIconView];
-        [handleView addSubview:_offIconView];
-        
-        _onIconView.alpha = 0.0f;
+        if (handleView != nil) {
+            static Class subclass;
+            static dispatch_once_t onceToken;
+            dispatch_once(&onceToken, ^{
+                subclass = freedomMakeClass([handleView.layer class], [TGBaseIconSwitch class]);
+                object_setClass(handleView.layer, subclass);
+            });
+            
+            [self updateIconFrame];
+            
+            [handleView addSubview:_onIconView];
+            [handleView addSubview:_offIconView];
+            
+            _onIconView.alpha = 0.0f;
+            
+            __weak TGIconSwitchView *weakSelf = self;
+            void (^block)(CGPoint) = ^(CGPoint point) {
+                __strong TGIconSwitchView *strongSelf = weakSelf;
+                if (strongSelf != nil) {
+                    [strongSelf updateState:point.x > 30.0 animated:true force:false];
+                }
+            };
+            objc_setAssociatedObject(handleView.layer, positionChangedKey, [block copy], OBJC_ASSOCIATION_RETAIN);
+        }
         
         [self addTarget:self action:@selector(currentValueChanged) forControlEvents:UIControlEventValueChanged];
-        
-        __weak TGIconSwitchView *weakSelf = self;
-        void (^block)(CGPoint) = ^(CGPoint point) {
-            __strong TGIconSwitchView *strongSelf = weakSelf;
-            if (strongSelf != nil) {
-                [strongSelf updateState:point.x > 30.0 animated:true force:false];
-            }
-        };
-        objc_setAssociatedObject(handleView.layer, positionChangedKey, [block copy], OBJC_ASSOCIATION_RETAIN);
     }
     return self;
 }
@@ -98,9 +94,7 @@ static const void *positionChangedKey = &positionChangedKey;
 
 - (void)updateIconFrame {
     CGPoint offset = CGPointZero;
-    if (iosMajorVersion() >= 26) {
-        offset = CGPointMake(-10.0, -9.0 - TGScreenPixel);
-    } else if (iosMajorVersion() >= 12) {
+    if (iosMajorVersion() >= 12) {
         offset = CGPointMake(-7.0, -3.0);
     }
     

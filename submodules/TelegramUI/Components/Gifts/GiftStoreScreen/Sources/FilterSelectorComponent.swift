@@ -405,7 +405,7 @@ private final class ItemComponent: Component {
             let totalWidth = titleSize.width + animationSize.width + spacing
             let size = CGSize(width: totalWidth + leftPadding + padding, height:36.0)
             
-            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: size, cornerRadius: 10.0, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
             transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(), size: size))
             
             if let titleView = self.title.view {

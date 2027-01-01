@@ -1503,7 +1503,7 @@ final class GiftStoreScreenComponent: Component {
                 let balanceBackgroundFrame = CGRect(origin: CGPoint(x: availableSize.width - environment.safeInsets.right - environment.navigationBarTrailingButtonsInset - 16.0 - balanceSize.width, y: environment.navigationHeight - 60.0 + 2.0 + floor((60.0 - 44.0) * 0.5)), size: balanceSize)
                 
                 transition.setFrame(view: self.balanceBackgroundView, frame: balanceBackgroundFrame)
-                self.balanceBackgroundView.update(size: balanceBackgroundFrame.size, cornerRadius: balanceBackgroundFrame.height * 0.5, isDark: environment.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: transition)
+                self.balanceBackgroundView.update(size: balanceBackgroundFrame.size, cornerRadius: 10.0, isDark: environment.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
             }
             if self.balanceBackgroundView.superview == nil {
                 component.overNavigationContainer.addSubview(self.balanceBackgroundView)

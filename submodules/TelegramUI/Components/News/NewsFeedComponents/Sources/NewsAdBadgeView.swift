@@ -87,7 +87,7 @@ final class NewsAdBadgeView: HighlightTrackingButton {
 
         let size = CGSize(width: ceil(dotsX + dotDiameter + rightInset), height: height)
         self.backgroundLayer.backgroundColor = color.withMultipliedAlpha(0.1).cgColor
-        self.backgroundLayer.cornerRadius = height * 0.5
+        self.backgroundLayer.cornerRadius = 4.0
         self.backgroundLayer.frame = CGRect(origin: CGPoint(), size: size)
         self.accessibilityLabel = title
         return size

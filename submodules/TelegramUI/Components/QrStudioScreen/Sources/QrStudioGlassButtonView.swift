@@ -6,11 +6,8 @@ import GlassBackgroundComponent
 
 enum QrStudioGlass {
     static func tint(_ backdrop: QrStudioBackdrop) -> GlassBackgroundView.TintColor {
-        if #available(iOS 27.0, *) {
-        } else {
-            return GlassBackgroundView.TintColor(kind: .custom(style: .clear, color: .clear))
-        }
-        return GlassBackgroundView.TintColor(kind: .custom(style: .default, color: .clear))
+        let _ = backdrop
+        return GlassBackgroundView.TintColor(kind: .custom(style: .clear, color: .clear))
     }
 
     static func isClear(_ tint: GlassBackgroundView.TintColor) -> Bool {
@@ -138,7 +135,8 @@ final class QrStudioGlassButtonView: UIView {
         }
         transition.setFrame(view: self.glass, frame: CGRect(origin: CGPoint(), size: size))
         self.glass.nativeBlurRadius = QrStudioGlass.blurRadius(glassTint)
-        self.glass.update(size: size, cornerRadius: size.height * 0.5, isDark: QrStudioGlass.glassIsDark(isDark, tint: glassTint), tintColor: glassTint, isInteractive: true, transition: transition)
+        let isRectangular = size.width > size.height * 1.05
+        self.glass.update(size: size, cornerRadius: isRectangular ? min(10.0, size.height * 0.35) : size.height * 0.5, isDark: QrStudioGlass.glassIsDark(isDark, tint: glassTint), tintColor: glassTint, isInteractive: false, transition: transition)
         transition.setFrame(view: self.iconView, frame: CGRect(origin: CGPoint(), size: size))
         transition.setFrame(view: self.titleLabel, frame: CGRect(origin: CGPoint(), size: size))
         self.touchView.frame = CGRect(origin: CGPoint(), size: size)

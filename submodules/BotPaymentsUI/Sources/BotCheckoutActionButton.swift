@@ -34,12 +34,10 @@ final class BotCheckoutActionButton: HighlightTrackingButtonNode {
         self.inactiveFillColor = inactiveFillColor
         self.foregroundColor = foregroundColor
         
-        let diameter: CGFloat = 52.0
-        
         self.activeBackgroundNode = ASDisplayNode()
         self.activeBackgroundNode.isLayerBacked = true
         self.activeBackgroundNode.backgroundColor = activeFillColor
-        self.activeBackgroundNode.cornerRadius = diameter / 2.0
+        self.activeBackgroundNode.cornerRadius = 11.0
         
         self.labelNode = TextNode()
         self.labelNode.displaysAsynchronously = false
@@ -54,14 +52,12 @@ final class BotCheckoutActionButton: HighlightTrackingButtonNode {
             guard let self else {
                 return
             }
-            let transition = ContainedViewLayoutTransition.animated(duration: highlighted ? 0.25 : 0.35, curve: .spring)
             if highlighted {
-                let highlightedColor = self.activeFillColor.withMultiplied(hue: 1.0, saturation: 0.77, brightness: 1.01)
-                transition.updateBackgroundColor(node: self.activeBackgroundNode, color: highlightedColor)
-                transition.updateTransformScale(node: self, scale: 1.05)
+                self.layer.removeAnimation(forKey: "opacity")
+                self.alpha = 0.55
             } else {
-                transition.updateBackgroundColor(node: self.activeBackgroundNode, color: self.activeFillColor)
-                transition.updateTransformScale(node: self, scale: 1.0)
+                self.alpha = 1.0
+                self.layer.animateAlpha(from: 0.55, to: 1.0, duration: 0.2)
             }
         }
     }
@@ -117,7 +113,7 @@ final class BotCheckoutActionButton: HighlightTrackingButtonNode {
                         } else {
                             applePayButton = PKPaymentButton(paymentButtonType: .buy, paymentButtonStyle: .black)
                         }
-                        applePayButton.cornerRadius = BotCheckoutActionButton.height * 0.5
+                        applePayButton.cornerRadius = 11.0
                         applePayButton.addTarget(self, action: #selector(self.applePayButtonPressed), for: .touchUpInside)
                         self.view.addSubview(applePayButton)
                         self.applePayButton = applePayButton

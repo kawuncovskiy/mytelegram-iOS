@@ -225,7 +225,7 @@ final class QrStudioGiftsTabView: UIView, UIScrollViewDelegate {
         let labelSize = self.browseLabel.sizeThatFits(CGSize(width: size.width, height: 40.0))
         let buttonWidth = ceil(labelSize.width) + 44.0
         self.browseButton.backgroundColor = theme.list.itemCheckColors.fillColor
-        self.browseButton.layer.cornerRadius = 20.0
+        self.browseButton.layer.cornerRadius = 10.0
         self.browseButton.frame = CGRect(x: floor((size.width - buttonWidth) * 0.5), y: y, width: buttonWidth, height: 40.0)
         self.browseLabel.frame = CGRect(x: 22.0, y: floor((40.0 - ceil(labelSize.height)) * 0.5), width: ceil(labelSize.width), height: ceil(labelSize.height))
     }

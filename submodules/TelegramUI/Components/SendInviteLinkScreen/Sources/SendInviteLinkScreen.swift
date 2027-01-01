@@ -114,7 +114,7 @@ private final class SendInviteLinkContentComponent: Component {
         override init(frame: CGRect) {
             self.itemContainerView = UIView()
             self.itemContainerView.clipsToBounds = true
-            self.itemContainerView.layer.cornerRadius = 26.0
+            self.itemContainerView.layer.cornerRadius = 11.0
             
             super.init(frame: frame)
             

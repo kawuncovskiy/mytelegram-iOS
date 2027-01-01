@@ -127,7 +127,7 @@ final class StarsFilterComponent: Component {
                         
             self.button.frame = CGRect(origin: .zero, size: size)
             transition.setFrame(view: self.backgroundView, frame: CGRect(origin: .zero, size: size))
-            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: size, cornerRadius: 10.0, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
             
             return size
         }

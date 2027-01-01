@@ -77,16 +77,7 @@ final class LiquidGlassShapesPipelines {
 
     /// The passes a layer can use on this OS: the multiply, mask and displacement passes are the iOS 26 glass style.
     static var usedFragmentFunctionNames: [String] {
-        if #available(iOS 26.0, *) {
-            return [
-                LiquidGlassContentPass.fragmentFunctionName,
-                LiquidGlassMultiplyPass.fragmentFunctionName,
-                LiquidGlassBackdropMaskPass.fragmentFunctionName,
-                LiquidGlassDisplacementPass.fragmentFunctionName
-            ]
-        } else {
-            return [LiquidGlassContentPass.fragmentFunctionName]
-        }
+        return [LiquidGlassContentPass.fragmentFunctionName]
     }
 
     private struct RenderPipelineKey: Hashable {

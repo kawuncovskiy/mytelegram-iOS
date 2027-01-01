@@ -264,6 +264,22 @@ private final class EffortSystemSlider: UISlider {
     var fingerLifted: (() -> Void)?
     var fingerDown: (() -> Void)?
 
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        let knobImage = generateImage(CGSize(width: 34.0, height: 34.0), rotatedContext: { size, context in
+            context.clear(CGRect(origin: CGPoint(), size: size))
+            context.setShadow(offset: CGSize(width: 0.0, height: -2.0), blur: 6.0, color: UIColor(white: 0.0, alpha: 0.22).cgColor)
+            context.setFillColor(UIColor.white.cgColor)
+            context.fillEllipse(in: CGRect(x: 5.0, y: 5.0, width: 24.0, height: 24.0))
+        })
+        self.setThumbImage(knobImage, for: .normal)
+        self.setThumbImage(knobImage, for: .highlighted)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         self.fingerDown?()
         super.touchesBegan(touches, with: event)
@@ -956,40 +972,8 @@ private final class AgentComposerEffortSliderNode: ASDisplayNode, ContextMenuCus
     }
 
     private func updateDropMagnification(isDragging: Bool) {
-        if isDragging && self.dropLensView == nil {
-            func find(_ view: UIView) -> UIView? {
-                if String(describing: type(of: view)).contains("LiquidLens") {
-                    return view
-                }
-                for subview in view.subviews {
-                    if let result = find(subview) {
-                        return result
-                    }
-                }
-                return nil
-            }
-            self.dropLensView = find(self.slider)
-        }
-        guard let layer = self.dropLensView?.layer else {
-            return
-        }
-        let scale: CGFloat = isDragging ? 1.28 : 1.0
-        let target = CATransform3DMakeScale(scale, scale, 1.0)
-        if CATransform3DEqualToTransform(layer.sublayerTransform, target) {
-            return
-        }
-        let animation = CASpringAnimation(keyPath: "sublayerTransform")
-        animation.fromValue = NSValue(caTransform3D: layer.presentation()?.sublayerTransform ?? layer.sublayerTransform)
-        animation.toValue = NSValue(caTransform3D: target)
-        animation.mass = 1.0
-        animation.stiffness = 420.0
-        animation.damping = 22.0
-        animation.duration = animation.settlingDuration
-        layer.sublayerTransform = target
-        layer.add(animation, forKey: "agentDropScale")
-        if !isDragging {
-            self.dropLensView = nil
-        }
+        let _ = isDragging
+        self.dropLensView = nil
     }
     
     @objc private func sliderReleased() {

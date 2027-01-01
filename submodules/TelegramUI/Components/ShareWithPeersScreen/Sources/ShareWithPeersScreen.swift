@@ -447,7 +447,7 @@ final class ShareWithPeersScreenComponent: Component {
             
             self.itemContainerView = UIView()
             self.itemContainerView.clipsToBounds = true
-            self.itemContainerView.layer.cornerRadius = 38.0// 10.0
+            self.itemContainerView.layer.cornerRadius = 12.0
             
             super.init(frame: frame)
             
@@ -1183,7 +1183,7 @@ final class ShareWithPeersScreenComponent: Component {
                             }
                             sectionBackground = UIView()
                             sectionBackground.backgroundColor = environment.theme.list.itemModalBlocksBackgroundColor
-                            sectionBackground.layer.cornerRadius = 26.0
+                            sectionBackground.layer.cornerRadius = 11.0
                             self.visibleSectionBackgrounds[section.id] = sectionBackground
                         }
                         
@@ -2469,7 +2469,7 @@ final class ShareWithPeersScreenComponent: Component {
                 
                 self.scrollView.indicatorStyle = environment.theme.overallDarkAppearance ? .white : .black
                 
-                let cornerRadius: CGFloat = 38.0
+                let cornerRadius: CGFloat = 12.0
                 
                 self.backgroundView.image = generateImage(CGSize(width: cornerRadius * 2.0, height: cornerRadius * 2.0), rotatedContext: { size, context in
                     context.clear(CGRect(origin: CGPoint(), size: size))
@@ -3010,7 +3010,7 @@ final class ShareWithPeersScreenComponent: Component {
                 topInset = max(0.0, availableSize.height - containerInset - inset)
             }
             
-            self.navigationBackgroundView.update(size: CGSize(width: containerWidth, height: navigationHeight), cornerRadius: 38.0, maskedCorners: [.layerMinXMinYCorner, .layerMaxXMinYCorner], transition: transition.containedViewLayoutTransition)
+            self.navigationBackgroundView.update(size: CGSize(width: containerWidth, height: navigationHeight), cornerRadius: 12.0, maskedCorners: [.layerMinXMinYCorner, .layerMaxXMinYCorner], transition: transition.containedViewLayoutTransition)
             transition.setFrame(view: self.navigationBackgroundView, frame: CGRect(origin: CGPoint(x: containerSideInset, y: 0.0), size: CGSize(width: containerWidth, height: navigationHeight)))
             
             transition.setFrame(layer: self.navigationSeparatorLayer, frame: CGRect(origin: CGPoint(x: containerSideInset, y: navigationHeight), size: CGSize(width: containerWidth, height: UIScreenPixel)))

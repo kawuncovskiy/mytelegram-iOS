@@ -202,7 +202,7 @@ public final class SearchDisplayController {
         if layout.statusBarHeight == nil {
             navigationBarFrame.size.height = 64.0
         }
-        navigationBarFrame.size.height += 10.0
+        navigationBarFrame.size.height += 6.0
         var navigationBarHeight = navigationBarFrame.maxY
         
         if !self.searchBarIsExternal, let searchBar = self.searchBar {
@@ -212,11 +212,11 @@ public final class SearchDisplayController {
                     navigationBarHeight = defaultNavigationBarHeight
                     searchBarFrame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: 44.0)
                 } else {
-                    searchBarFrame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: 54.0)
+                    searchBarFrame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: 50.0)
                 }
             } else {
                 searchBarFrame = listSearchBarFrame(navigationBarFrame: navigationBarFrame, fieldStyle: searchBar.fieldStyle)
-                navigationBarHeight = navigationBarFrame.maxY + 8.0
+                navigationBarHeight = navigationBarFrame.maxY
             }
             transition.updateFrame(node: searchBar, frame: searchBarFrame)
             self.updateSearchBarLayout(searchBar, size: searchBarFrame.size, layout: layout, transition: transition)
@@ -306,10 +306,10 @@ public final class SearchDisplayController {
                 if layout.statusBarHeight == nil {
                     frame.size.height = 64.0
                 }
-                frame.size.height += 10.0
+                frame.size.height += 6.0
                 navigationBarFrame = frame
             case .navigation:
-                navigationBarFrame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: 54.0)
+                navigationBarFrame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: 50.0)
         }
         
         if !self.searchBarIsExternal, let searchBar = self.searchBar {

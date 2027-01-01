@@ -296,7 +296,7 @@ public final class PeerInfoMembersPaneNode: ASDisplayNode, PeerInfoPaneNode, Pee
     
     private let listBackgroundView: UIImageView
     /// v2's coloured profile: the island showing the profile's card colours (a portal), over `listBackgroundView`.
-    private let islandView = PeerInfoIslandView(cornerRadius: 26.0)
+    private let islandView = PeerInfoIslandView(cornerRadius: 11.0)
     /// v2: the page's colour around the island (`PeerInfoIslandPane.updateIslandMaskColor`).
     private var islandMaskColor: UIColor?
     private var appliedBlocksBackgroundColor: UIColor?

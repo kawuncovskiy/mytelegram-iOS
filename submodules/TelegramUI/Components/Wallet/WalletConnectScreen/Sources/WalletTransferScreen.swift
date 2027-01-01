@@ -188,7 +188,7 @@ private final class WalletTransferSigningCardComponent: Component {
 
         func update(component: WalletTransferSigningCardComponent, availableSize: CGSize, state: EmptyComponentState, transition: ComponentTransition) -> CGSize {
             transition.setBackgroundColor(view: self, color: component.theme.list.itemModalBlocksBackgroundColor)
-            transition.setCornerRadius(layer: self.layer, cornerRadius: 28.0)
+            transition.setCornerRadius(layer: self.layer, cornerRadius: 12.0)
             self.clipsToBounds = true
             let contentWidth = max(1.0, availableSize.width - 32.0)
             let contentChanged = self.content != component.content

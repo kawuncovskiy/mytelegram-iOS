@@ -497,7 +497,7 @@ final class CommandChatInputContextPanelNode: ChatInputContextPanelNode {
         self.backgroundView.bounds = CGRect(origin: CGPoint(), size: CGSize(width: size.width, height: size.height + 32.0))
         self.backgroundView.update(
             size: self.backgroundView.bounds.size,
-            cornerRadius: 20.0,
+            cornerRadius: 12.0,
             isDark: interfaceState.theme.overallDarkAppearance,
             tintColor: .init(kind: .panel),
             transition: ComponentTransition(transition)

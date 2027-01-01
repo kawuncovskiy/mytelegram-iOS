@@ -161,7 +161,7 @@ public final class ChatSearchNavigationContentNode: NavigationBarContentNode {
         self.backgroundContainer.update(size: size, isDark: self.theme.overallDarkAppearance, transition: transition)
         
         transition.setFrame(view: self.backgroundView, frame: backgroundFrame)
-        self.backgroundView.update(size: backgroundFrame.size, cornerRadius: backgroundFrame.height * 0.5, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: self.preferClearGlass ? .clear : .panel), isInteractive: true, transition: transition)
+        self.backgroundView.update(size: backgroundFrame.size, cornerRadius: 10.0, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: self.preferClearGlass ? .clear : .panel), isInteractive: false, transition: transition)
 
         if self.iconView.image == nil {
             self.iconView.image = UIImage(bundleImageName: "Navigation/Search")?.withRenderingMode(.alwaysTemplate)
@@ -224,7 +224,7 @@ public final class ChatSearchNavigationContentNode: NavigationBarContentNode {
         self.close.icon.tintColor = self.theme.chat.inputPanel.panelControlColor
         
         transition.setFrame(view: self.close.background, frame: closeFrame)
-        self.close.background.update(size: closeFrame.size, cornerRadius: closeFrame.height * 0.5, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: self.preferClearGlass ? .clear : .panel), isInteractive: true, transition: transition)
+        self.close.background.update(size: closeFrame.size, cornerRadius: 10.0, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: self.preferClearGlass ? .clear : .panel), isInteractive: false, transition: transition)
         
         return size
     }

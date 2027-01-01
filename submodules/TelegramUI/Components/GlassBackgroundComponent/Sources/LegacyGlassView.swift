@@ -105,7 +105,7 @@ final class LegacyGlassView: UIView {
     
     override init(frame: CGRect) {
         self.backdropLayerDelegate = BackdropLayerDelegate()
-        self.backdropLayer = createBackdropLayer()
+        self.backdropLayer = nil
         
         super.init(frame: frame)
         

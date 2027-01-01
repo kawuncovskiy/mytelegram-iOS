@@ -961,10 +961,7 @@ public class Window1 {
                 
                 var duration: Double = (notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0.0
                 if duration > Double.ulpOfOne {
-                    if #available(iOS 26.0, *) {
-                    } else {
-                        duration = 0.5
-                    }
+                    duration = 0.5
                 }
                 let curve: UInt = (notification.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? 7
                 
@@ -1012,10 +1009,7 @@ public class Window1 {
             if resetsBar {
                 var duration: Double = (notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0.0
                 if duration > Double.ulpOfOne {
-                    if #available(iOS 26.0, *) {
-                    } else {
-                        duration = 0.5
-                    }
+                    duration = 0.5
                 }
                 let curve: UInt = (notification.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? 7
                 self.updateLayout { $0.update(inputHeight: nil, transition: .animated(duration: duration, curve: curve == 7 ? .spring : .easeInOut), overrideTransition: false) }
@@ -1901,12 +1895,7 @@ public class Window1 {
             // reports `.ended` later, in action dispatch — can decline to also fling its content.
             self.dismissedKeyboardByCurrentGestureValue = true
             
-            let springDuration: CGFloat
-            if #available(iOS 26.0, *) {
-                springDuration = 0.3832
-            } else {
-                springDuration = 0.25
-            }
+            let springDuration: CGFloat = 0.25
             self.updateLayout {
                 $0.update(upperKeyboardInputPositionBound: self.windowLayout.size.height, transition: .animated(duration: springDuration, curve: .spring), overrideTransition: false)
             }

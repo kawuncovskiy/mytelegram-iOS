@@ -2036,7 +2036,7 @@ public final class BoostIconComponent: Component {
             }
             
             self.badgeBackground.frame = CGRect(origin: .zero, size: size)
-            self.badgeBackground.layer.cornerRadius = size.height / 2.0
+            self.badgeBackground.layer.cornerRadius = 5.0
                         
             return size
         }

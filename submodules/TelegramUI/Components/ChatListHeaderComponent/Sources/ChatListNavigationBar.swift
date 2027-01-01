@@ -680,6 +680,14 @@ public final class ChatListNavigationBar: Component {
             transition.setFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
             self.edgeEffectView.update(content: .clear, blur: false, alpha: 0.0, rect: edgeEffectFrame, edge: .top, edgeSize: 1.0, transition: transition)
             let bgTransition = transition.containedViewLayoutTransition
+            let hideClassicChromeForActiveSearch: Bool
+            if let activeSearch = component.activeSearch, !activeSearch.isExternal {
+                hideClassicChromeForActiveSearch = true
+            } else {
+                hideClassicChromeForActiveSearch = false
+            }
+            self.classicBackgroundNode.isHidden = hideClassicChromeForActiveSearch
+            self.classicSeparatorLayer.isHidden = hideClassicChromeForActiveSearch
             let classicNavColor = component.edgeEffectColor ?? component.theme.rootController.navigationBar.blurredBackgroundColor
             self.classicBackgroundNode.updateColor(color: classicNavColor, transition: bgTransition)
             bgTransition.updateFrame(node: self.classicBackgroundNode, frame: CGRect(origin: .zero, size: edgeEffectFrame.size))

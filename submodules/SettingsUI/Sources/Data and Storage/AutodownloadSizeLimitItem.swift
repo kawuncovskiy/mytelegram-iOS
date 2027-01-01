@@ -67,7 +67,8 @@ final class AutodownloadSizeLimitItem: ListViewItem, ItemListItem {
         self.accessibilityLabel = accessibilityLabel
         self.theme = theme
         self.strings = strings
-        self.systemStyle = systemStyle
+        let _ = systemStyle
+        self.systemStyle = .legacy
         self.decimalSeparator = decimalSeparator
         self.text = text
         self.value = value

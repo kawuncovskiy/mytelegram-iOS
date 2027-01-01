@@ -26,30 +26,13 @@ final class PeerInfoSubtitleBadgeView: HighlightTrackingButton {
         self.addTarget(self, action: #selector(self.pressed), for: .touchUpInside)
         
         self.highligthedChanged = { [weak self] highlighted in
-            if let self, self.bounds.width > 0.0 {
-                let topScale: CGFloat = (self.bounds.width - 8.0) / self.bounds.width
-                let maxScale: CGFloat = (self.bounds.width + 2.0) / self.bounds.width
-                
+            if let self {
                 if highlighted {
                     self.layer.removeAnimation(forKey: "opacity")
-                    self.layer.removeAnimation(forKey: "sublayerTransform")
-                    self.alpha = 0.7
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.2, curve: .easeInOut)
-                    transition.updateTransformScale(layer: self.layer, scale: topScale)
+                    self.alpha = 0.65
                 } else {
                     self.alpha = 1.0
-                    self.layer.animateAlpha(from: 0.7, to: 1.0, duration: 0.2)
-                    
-                    let transition: ContainedViewLayoutTransition = .immediate
-                    transition.updateTransformScale(layer: self.layer, scale: 1.0)
-                    
-                    self.layer.animateScale(from: topScale, to: maxScale, duration: 0.13, timingFunction: CAMediaTimingFunctionName.easeOut.rawValue, removeOnCompletion: false, completion: { [weak self] _ in
-                        guard let self else {
-                            return
-                        }
-                        
-                        self.layer.animateScale(from: maxScale, to: 1.0, duration: 0.1, timingFunction: CAMediaTimingFunctionName.easeIn.rawValue)
-                    })
+                    self.layer.animateAlpha(from: 0.65, to: 1.0, duration: 0.2)
                 }
             }
         }
@@ -75,7 +58,7 @@ final class PeerInfoSubtitleBadgeView: HighlightTrackingButton {
         
         self.backgroundView.frame = CGRect(origin: CGPoint(), size: size)
         self.backgroundView.updateColor(color: fillColor, transition: .immediate)
-        self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, transition: .immediate)
+        self.backgroundView.update(size: size, cornerRadius: 5.0, transition: .immediate)
         
         if let labelComponentView = self.labelView.view {
             if labelComponentView.superview == nil {

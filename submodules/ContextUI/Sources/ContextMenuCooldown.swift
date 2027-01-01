@@ -7,13 +7,7 @@ import QuartzCore
 /// (`dismissDelay`). One cooldown per button.
 public final class ContextMenuCooldown {
     public static var interval: Double {
-        if #available(iOS 27.0, *) {
-            return 1.0
-        } else if #available(iOS 26.0, *) {
-            return 1.2
-        } else {
-            return 0.0
-        }
+        return 0.0
     }
 
     private var openedAt: Double = 0.0

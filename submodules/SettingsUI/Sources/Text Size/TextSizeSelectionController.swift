@@ -763,7 +763,7 @@ private final class TextSizeFontOptionNode: ASDisplayNode {
     override init() {
         super.init()
         
-        self.backgroundNode.cornerRadius = 20.0
+        self.backgroundNode.cornerRadius = 11.0
         self.backgroundNode.isUserInteractionEnabled = false
         self.addSubnode(self.backgroundNode)
         self.addSubnode(self.sampleNode)
@@ -846,7 +846,7 @@ private final class TextSelectionToolbarNode: ASDisplayNode {
         super.init()
         
         self.sectionNode.clipsToBounds = true
-        self.sectionNode.cornerRadius = 26.0
+        self.sectionNode.cornerRadius = 11.0
         if #available(iOS 13.0, *) {
             self.sectionNode.layer.cornerCurve = .continuous
         }

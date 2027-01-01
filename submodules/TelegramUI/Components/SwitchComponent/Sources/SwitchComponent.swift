@@ -33,12 +33,12 @@ public final class SwitchComponent: Component {
     }
     
     public final class View: UIView {
-        private let switchView: UISwitch
+        private let switchView: ClassicSwitchView
     
         private var component: SwitchComponent?
         
         override init(frame: CGRect) {
-            self.switchView = UISwitch()
+            self.switchView = ClassicSwitchView()
             
             super.init(frame: frame)
             

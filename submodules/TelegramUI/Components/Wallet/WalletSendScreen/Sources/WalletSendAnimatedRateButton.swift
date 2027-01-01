@@ -212,8 +212,8 @@ final class WalletSendAnimatedRateButton: UIControl {
         if let theme = self.theme {
             self.backgroundView.update(
                 size: self.contentView.bounds.size,
-                maxCornerRadius: 13.0,
-                minCornerRadius: 13.0,
+                maxCornerRadius: 8.0,
+                minCornerRadius: 8.0,
                 theme: theme,
                 hasTail: false
             )

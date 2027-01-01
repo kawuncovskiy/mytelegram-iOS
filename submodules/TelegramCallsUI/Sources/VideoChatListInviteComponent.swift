@@ -91,7 +91,7 @@ final class VideoChatListInviteComponent: Component {
                     } else {
                         highlightBackgroundLayer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
                         highlightBackgroundLayer.masksToBounds = true
-                        highlightBackgroundLayer.cornerRadius = 26.0
+                        highlightBackgroundLayer.cornerRadius = 11.0
                     }
                 } else {
                     if let highlightBackgroundLayer = self.highlightBackgroundLayer {

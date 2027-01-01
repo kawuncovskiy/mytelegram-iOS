@@ -437,7 +437,7 @@ private final class BubbleSettingsToolbarNode: ASDisplayNode {
         super.init()
         
         self.sectionNode.clipsToBounds = true
-        self.sectionNode.cornerRadius = 26.0
+        self.sectionNode.cornerRadius = 11.0
         if #available(iOS 13.0, *) {
             self.sectionNode.layer.cornerCurve = .continuous
         }

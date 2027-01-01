@@ -211,7 +211,7 @@ private final class PeerInfoScreenSwitchItemNode: PeerInfoScreenItemNode {
             self.lockedButtonNode?.frame = switchFrame
             
             if let lockedIconNode = self.lockedIconNode, let icon = lockedIconNode.image {
-                lockedIconNode.frame = CGRect(origin: CGPoint(x: switchFrame.minX + 16.0 - UIScreenPixel, y: switchFrame.minY + 8.0), size: icon.size)
+                lockedIconNode.frame = CGRect(origin: CGPoint(x: switchFrame.minX + 11.0, y: switchFrame.minY + 9.0), size: icon.size)
             }
         }
         
@@ -219,7 +219,7 @@ private final class PeerInfoScreenSwitchItemNode: PeerInfoScreenItemNode {
         let hasTopCorners = hasCorners && topItem == nil
         let hasBottomCorners = hasCorners && bottomItem == nil
         
-        self.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(presentationData.theme, top: hasTopCorners, bottom: hasBottomCorners, glass: true) : nil
+        self.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(presentationData.theme, top: hasTopCorners, bottom: hasBottomCorners, glass: false) : nil
         self.maskNode.frame = CGRect(origin: CGPoint(x: safeInsets.left, y: 0.0), size: CGSize(width: width - safeInsets.left - safeInsets.right, height: height))
         self.bottomSeparatorNode.isHidden = hasBottomCorners
         

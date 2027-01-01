@@ -282,7 +282,12 @@ private final class PeerInfoScreenDisclosureItemNode: PeerInfoScreenItemNode {
         } else if case let .semitransparentBadge(text, badgeColor) = item.label, !text.isEmpty {
             badgeDiameter = 24.0
             if previousItem?.label.badgeColor != badgeColor {
-                self.labelBadgeNode.image = generateStretchableFilledCircleImage(diameter: badgeDiameter, color: badgeColor.withAlphaComponent(0.1))
+                self.labelBadgeNode.image = generateImage(CGSize(width: 14.0, height: 14.0), rotatedContext: { imgSize, context in
+                    context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                    context.setFillColor(badgeColor.withAlphaComponent(0.1).cgColor)
+                    context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 6.0).cgPath)
+                    context.fillPath()
+                })?.stretchableImage(withLeftCapWidth: 7, topCapHeight: 7)
             }
             if self.labelBadgeNode.supernode == nil {
                 self.insertSubnode(self.labelBadgeNode, belowSubnode: self.labelNode)

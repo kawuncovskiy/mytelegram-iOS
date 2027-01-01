@@ -448,7 +448,7 @@ final class AddressBarContentComponent: Component {
             if isActiveWithText && !isTablet {
                 backgroundSize.width -= cancelSize.width + cancelButtonSpacing + 4.0
             }
-            self.backgroundView.update(size: backgroundSize, cornerRadius: backgroundSize.height * 0.5, isDark: theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: backgroundSize, cornerRadius: 10.0, isDark: theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
 
             
             var backgroundFrame = CGRect(origin: CGPoint(x: floor((size.width - backgroundSize.width) / 2.0), y: topInset), size: backgroundSize)
@@ -458,7 +458,7 @@ final class AddressBarContentComponent: Component {
             transition.setFrame(view: self.backgroundView, frame: backgroundFrame)
             
             transition.setFrame(view: self.clippingView, frame: CGRect(origin: .zero, size: backgroundFrame.size))
-            transition.setCornerRadius(layer: self.clippingView.layer, cornerRadius: backgroundFrame.size.height * 0.5)
+            transition.setCornerRadius(layer: self.clippingView.layer, cornerRadius: 10.0)
             
             let textX: CGFloat = sideInset
             let textFrame = CGRect(origin: CGPoint(x: textX, y: 0.0), size: CGSize(width: backgroundFrame.maxX - textX, height: backgroundFrame.height))

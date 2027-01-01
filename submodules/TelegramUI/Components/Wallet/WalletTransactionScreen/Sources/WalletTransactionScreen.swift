@@ -2885,7 +2885,7 @@ private final class WalletTransactionContentComponent: Component {
                             let badgeFrame = subtitleFrame.insetBy(dx: -9.0, dy: -3.0)
                             self.giftSubtitleBackground.isHidden = false
                             self.giftSubtitleBackground.frame = badgeFrame
-                            self.giftSubtitleBackground.layer.cornerRadius = badgeFrame.height / 2.0
+                            self.giftSubtitleBackground.layer.cornerRadius = 6.0
                             // A deeper shade of the backdrop, as the design has it.
                             self.giftSubtitleBackground.backgroundColor = self.giftCompositionState.backgroundColor?.withMultiplied(hue: 1.0, saturation: 1.15, brightness: 0.85) ?? UIColor.black.withAlphaComponent(0.2)
                         } else {
@@ -3810,7 +3810,7 @@ private final class WalletTransactionContentComponent: Component {
                     transition: transition,
                     component: AnyComponent(RoundedRectangle(
                         color: theme.overallDarkAppearance ? theme.list.itemModalBlocksBackgroundColor : theme.list.itemInputField.backgroundColor,
-                        cornerRadius: 20.0
+                        cornerRadius: 11.0
                     )),
                     environment: {},
                     containerSize: inputSize

@@ -188,7 +188,7 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
         self.backgroundClipView = UIView()
         self.backgroundClipView.clipsToBounds = true
         self.backgroundClipView.isUserInteractionEnabled = false
-        self.backgroundClipView.layer.cornerRadius = 20.0
+        self.backgroundClipView.layer.cornerRadius = 12.0
         self.backgroundClipView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         self.backgroundMover = UIView()
         self.backgroundMover.isUserInteractionEnabled = false
@@ -514,7 +514,7 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
         if self.backgroundView.bounds.size != frame.size {
             self.backgroundView.update(
                 size: frame.size,
-                cornerRadius: 20.0,
+                cornerRadius: 12.0,
                 isDark: self.backgroundIsDark,
                 tintColor: .init(kind: .panel),
                 transition: .immediate
@@ -726,7 +726,7 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
             self.backgroundIsDark = interfaceState.theme.overallDarkAppearance
             self.backgroundView.update(
                 size: self.backgroundView.bounds.size,
-                cornerRadius: 20.0,
+                cornerRadius: 12.0,
                 isDark: self.backgroundIsDark,
                 tintColor: .init(kind: .panel),
                 transition: ComponentTransition(transition)

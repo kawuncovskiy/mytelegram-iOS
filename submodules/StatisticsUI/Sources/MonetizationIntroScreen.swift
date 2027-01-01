@@ -284,7 +284,7 @@ private final class SheetContent: CombinedComponent {
             let infoBackground = infoBackground.update(
                 component: RoundedRectangle(
                     color: theme.list.blocksBackgroundColor,
-                    cornerRadius: 26.0
+                    cornerRadius: 11.0
                 ),
                 availableSize: CGSize(width: context.availableSize.width - sideInset * 2.0, height: totalInfoHeight),
                 transition: .immediate

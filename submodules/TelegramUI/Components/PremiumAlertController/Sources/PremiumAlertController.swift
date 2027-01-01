@@ -121,7 +121,7 @@ private final class AlertPremiumStarComponent: Component {
             }
             
             self.clippingView.clipsToBounds = true
-            self.clippingView.layer.cornerRadius = 35.0
+            self.clippingView.layer.cornerRadius = 14.0
             self.clippingView.frame = CGRect(origin: CGPoint(x: -30.0, y: -22.0), size: CGSize(width: starSize.width, height: starSize.height))
            
             return CGSize(width: availableSize.width, height: starHeight + 10.0)

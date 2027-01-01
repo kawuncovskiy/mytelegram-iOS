@@ -1133,7 +1133,7 @@ public final class EmojiStatusSelectionController: ViewController {
                     animateIn = true
                     
                     componentView.clipsToBounds = true
-                    componentView.layer.cornerRadius = 24.0
+                    componentView.layer.cornerRadius = 14.0
                 }
                 
                 var sourceOrigin: CGPoint
@@ -1170,7 +1170,7 @@ public final class EmojiStatusSelectionController: ViewController {
                 }
                 
                 if self.componentShadowLayer.bounds.size != componentFrame.size {
-                    let componentShadowPath = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: componentFrame.size), cornerRadius: 24.0).cgPath
+                    let componentShadowPath = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: componentFrame.size), cornerRadius: 14.0).cgPath
                     self.componentShadowLayer.shadowPath = componentShadowPath
                 }
                 transition.setFrame(layer: self.componentShadowLayer, frame: componentFrame)
@@ -1237,7 +1237,7 @@ public final class EmojiStatusSelectionController: ViewController {
                     componentView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.04, delay: contentDelay)
                     self.componentShadowLayer.animateAlpha(from: 0.0, to: 1.0, duration: 0.04, delay: contentDelay)
                     
-                    let initialComponentShadowPath = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: initialContentFrame.size), cornerRadius: 24.0).cgPath
+                    let initialComponentShadowPath = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: initialContentFrame.size), cornerRadius: 14.0).cgPath
                     self.componentShadowLayer.animate(from: initialComponentShadowPath, to: self.componentShadowLayer.shadowPath!, keyPath: "shadowPath", timingFunction: kCAMediaTimingFunctionSpring, duration: contentDuration, delay: contentDelay)
                     
                     self.cloudLayer0.animateScale(from: 0.01, to: 1.0, duration: 0.4, delay: 0.05, timingFunction: kCAMediaTimingFunctionSpring)

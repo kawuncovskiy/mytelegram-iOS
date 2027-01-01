@@ -571,7 +571,12 @@ class GiftOptionItemNode: ItemListRevealOptionsItemNode {
                         } else {
                             backgroundNode = ASImageNode()
                             backgroundNode.displaysAsynchronously = false
-                            backgroundNode.image = generateStretchableFilledCircleImage(radius: 13.0, color: item.presentationData.theme.list.itemAccentColor.withAlphaComponent(0.1))
+                            backgroundNode.image = generateImage(CGSize(width: 14.0, height: 14.0), rotatedContext: { imgSize, context in
+                                context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                                context.setFillColor(item.presentationData.theme.list.itemAccentColor.withAlphaComponent(0.1).cgColor)
+                                context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 6.0).cgPath)
+                                context.fillPath()
+                            })?.stretchableImage(withLeftCapWidth: 7, topCapHeight: 7)
                             strongSelf.containerNode.insertSubnode(backgroundNode, at: 1)
                             
                             iconNode = ASImageNode()
@@ -598,7 +603,12 @@ class GiftOptionItemNode: ItemListRevealOptionsItemNode {
                         } else {
                             backgroundNode = ASImageNode()
                             backgroundNode.displaysAsynchronously = false
-                            backgroundNode.image = generateStretchableFilledCircleImage(radius: 13.0, color: item.presentationData.theme.list.itemAccentColor.withAlphaComponent(0.1))
+                            backgroundNode.image = generateImage(CGSize(width: 14.0, height: 14.0), rotatedContext: { imgSize, context in
+                                context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                                context.setFillColor(item.presentationData.theme.list.itemAccentColor.withAlphaComponent(0.1).cgColor)
+                                context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 6.0).cgPath)
+                                context.fillPath()
+                            })?.stretchableImage(withLeftCapWidth: 7, topCapHeight: 7)
                             strongSelf.containerNode.insertSubnode(backgroundNode, at: 1)
                             
                             strongSelf.labelBackgroundNode = backgroundNode

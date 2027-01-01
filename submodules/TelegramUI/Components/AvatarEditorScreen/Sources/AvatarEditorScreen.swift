@@ -231,11 +231,11 @@ final class AvatarEditorScreenComponent: Component {
             
             self.backgroundContainerView = UIView()
             self.backgroundContainerView.clipsToBounds = true
-            self.backgroundContainerView.layer.cornerRadius = 26.0
+            self.backgroundContainerView.layer.cornerRadius = 12.0
             
             self.keyboardContainerView = UIView()
             self.keyboardContainerView.clipsToBounds = true
-            self.keyboardContainerView.layer.cornerRadius = 26.0
+            self.keyboardContainerView.layer.cornerRadius = 12.0
             
             self.panelBackgroundView = BlurredBackgroundView(color: .white)
             self.panelHostView = PagerExternalTopPanelContainer()

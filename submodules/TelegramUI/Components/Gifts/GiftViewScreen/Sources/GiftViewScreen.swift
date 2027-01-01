@@ -8037,7 +8037,7 @@ final class ButtonContentComponent: Component {
             let backgroundColor = component.color.withAlphaComponent(0.1)
             self.backgroundLayer.backgroundColor = backgroundColor.cgColor
             transition.setFrame(layer: self.backgroundLayer, frame: CGRect(origin: .zero, size: size))
-            self.backgroundLayer.cornerRadius = size.height / 2.0
+            self.backgroundLayer.cornerRadius = 5.0
                         
             return size
         }
@@ -8138,7 +8138,7 @@ private final class HeaderButtonComponent: Component {
             
             let bounds = CGRect(origin: .zero, size: availableSize)
             
-            self.backgroundView.update(size: bounds.size, cornerRadius: 16.0, isDark: true, tintColor: .init(kind: .custom(style: .default, color: component.buttonColor)), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: bounds.size, cornerRadius: 10.0, isDark: true, tintColor: .init(kind: .custom(style: .default, color: component.buttonColor)), isInteractive: false, transition: transition)
             transition.setFrame(view: self.backgroundView, frame: bounds)
             
             let iconSize = self.icon.update(

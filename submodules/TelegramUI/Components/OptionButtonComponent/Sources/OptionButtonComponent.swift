@@ -64,9 +64,13 @@ public final class OptionButtonComponent: Component {
                 guard let self else {
                     return
                 }
-                let transition = ComponentTransition(animation: .curve(duration: 0.25, curve: .easeInOut))
-                let scale: CGFloat = highlighed ? 0.8 : 1.0
-                transition.setSublayerTransform(view: self, transform: CATransform3DMakeScale(scale, scale, 1.0))
+                if highlighed {
+                    self.layer.removeAnimation(forKey: "opacity")
+                    self.alpha = 0.65
+                } else {
+                    self.alpha = 1.0
+                    self.layer.animateAlpha(from: 0.65, to: 1.0, duration: 0.2)
+                }
             }
             self.addTarget(self, action: #selector(self.pressed), for: .touchUpInside)
         }
@@ -93,7 +97,12 @@ public final class OptionButtonComponent: Component {
             let size = CGSize(width: 53.0, height: 28.0)
             
             if previousComponent?.colors.background != component.colors.background {
-                self.backgroundView.image = generateStretchableFilledCircleImage(diameter: size.height, color: component.colors.background)
+                self.backgroundView.image = generateImage(size, rotatedContext: { imgSize, context in
+                    context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                    context.setFillColor(component.colors.background.cgColor)
+                    context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 8.0).cgPath)
+                    context.fillPath()
+                })
             }
             if previousComponent?.icon != component.icon {
                 if previousComponent != nil, let previousImage = self.iconView.image {

@@ -55,10 +55,7 @@ final class InputIconButtonComponent: Component {
                 guard let self else {
                     return
                 }
-                if #available(iOS 26.0, *) {
-                } else {
-                    self.iconView.alpha = highlighted ? 1.0 : 0.7
-                }
+                self.iconView.alpha = highlighted ? 0.5 : 1.0
             }
         }
         
@@ -87,7 +84,7 @@ final class InputIconButtonComponent: Component {
             }
             
             transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(), size: size))
-            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
             
             self.button.frame = CGRect(origin: CGPoint(), size: size)
             

@@ -206,11 +206,6 @@ public final class GlassBarButtonComponent: Component {
                     animateAppearance = true
                     self.componentView = nil
                     if let view = componentView.view {
-                        if !transition.animation.isImmediate {
-                            view.layer.rasterizationScale = UIScreenScale
-                            view.layer.shouldRasterize = true
-                        }
-                        transition.setScale(view: view, scale: 0.01)
                         transition.setAlpha(view: view, alpha: 0.0, completion: { _ in
                             view.removeFromSuperview()
                         })
@@ -247,7 +242,6 @@ public final class GlassBarButtonComponent: Component {
                     view.isUserInteractionEnabled = false
                     self.containerView.addSubview(view)
                     if animateAppearance {
-                        transition.animateScale(view: view, from: 0.01, to: 1.0, completion: transition.animation.isImmediate ? nil : view.layer.beginRasterizedAnimation())
                         transition.animateAlpha(view: view, from: 0.0, to: 1.0)
                     }
                 }
@@ -271,7 +265,7 @@ public final class GlassBarButtonComponent: Component {
                 genericAlpha = 0.0
             }
             
-            let isRectangular = containerSize.width > containerSize.height * 1.35
+            let isRectangular = containerSize.width > containerSize.height * 1.05
             let cornerRadius: CGFloat = isRectangular ? min(10.0, containerSize.height * 0.35) : containerSize.height * 0.5
             if let backgroundColor = component.backgroundColor {
                 self.genericBackgroundView.update(size: containerSize, cornerRadius: cornerRadius, isDark: component.isDark, tintColor: .init(kind: .custom(style: .default, color: backgroundColor)), transition: transition)

@@ -472,7 +472,7 @@ final class ChatVideoGalleryItemScrubberView: UIView {
         self.backgroundContainer.update(size: size, isDark: true, transition: transition)
         
         transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(), size: size))
-        self.backgroundView.update(size: size, cornerRadius: min(44.0 * 0.5, size.height * 0.5), isDark: true, tintColor: .init(kind: .panel), transition: transition)
+        self.backgroundView.update(size: size, cornerRadius: min(10.0, size.height * 0.5), isDark: true, tintColor: .init(kind: .panel), transition: transition)
         
         self.updateTimestampsVisibility(animated: !transition.animation.isImmediate)
         self.updateScrubberVisibility(animated: !transition.animation.isImmediate)

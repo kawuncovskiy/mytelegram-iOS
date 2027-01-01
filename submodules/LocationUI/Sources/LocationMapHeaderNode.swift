@@ -847,7 +847,7 @@ final class LocationOptionsComponent: Component {
             let rightInset: CGFloat = 44.0
             let verticalInset: CGFloat = 23.0
             let maxWidth = max(mapButtonSize.width, max(satelliteButtonSize.width, hybridButtonSize.width))
-            let cornerRadius: CGFloat = component.showMapModes ? 27.0 : 20.0
+            let cornerRadius: CGFloat = component.showMapModes ? 12.0 : 10.0
             
             let expandedSize = CGSize(width: leftInset + maxWidth + rightInset, height: 150.0)
 

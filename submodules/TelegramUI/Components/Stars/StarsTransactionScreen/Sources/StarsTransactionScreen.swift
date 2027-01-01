@@ -1591,7 +1591,7 @@ private final class StarsTransactionSheetContent: CombinedComponent {
             var amountStarOffsetY: CGFloat = 0.0
             if let countBackgroundColor {
                 let amountBackground = amountBackground.update(
-                    component: RoundedRectangle(color: countBackgroundColor, cornerRadius: 23 / 2.0),
+                    component: RoundedRectangle(color: countBackgroundColor, cornerRadius: 6.0),
                     availableSize: CGSize(width: totalAmountWidth + 14.0, height: 23.0),
                     transition: .immediate
                 )
@@ -2491,7 +2491,7 @@ private final class ButtonContentComponent: Component {
             let backgroundColor = component.color.withAlphaComponent(0.1)
             self.backgroundLayer.backgroundColor = backgroundColor.cgColor
             transition.setFrame(layer: self.backgroundLayer, frame: CGRect(origin: .zero, size: size))
-            self.backgroundLayer.cornerRadius = size.height / 2.0
+            self.backgroundLayer.cornerRadius = 5.0
                         
             return size
         }

@@ -248,12 +248,7 @@ static NSMutableArray<CALayerSpringParametersOverride *> *currentSpringParameter
                 
                 updatedAnimation = animation;
             } else {
-                bool isNativeGlass = false;
-                if (@available(iOS 26.0, *)) {
-                    isNativeGlass = true;
-                }
-                if (isNativeGlass && ABS(anim.duration - 0.3832) <= 0.0001) {
-                } else if (ABS(anim.duration - 0.5) <= 0.0001) {
+                if (ABS(anim.duration - 0.5) <= 0.0001) {
                 } else {
                     CABasicAnimation *sourceAnimation = (CABasicAnimation *)anim;
                     
@@ -478,6 +473,10 @@ static void replacement_filterSetValueForKey(NSObject *self, SEL selector, id va
 }
 
 static void registerEffectViewOverrides(void) {
+    static BOOL enableEffectViewOverrides = NO;
+    if (!enableEffectViewOverrides) {
+        return;
+    }
     glassBackgroundFilterName = TGEncodeText(@"hmbttCbdlhspvoe", -1);
     inputBlurRadiusKey = TGEncodeText(@"joqvuCmvsSbejvt", -1);
     morphContainerClassSuffix = TGEncodeText(@"NpsqiBojnbujpoDpoubjofsWjfx", -1);

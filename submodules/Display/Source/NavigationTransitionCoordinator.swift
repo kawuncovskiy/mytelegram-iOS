@@ -194,27 +194,8 @@ final class NavigationTransitionCoordinator {
             self.container.insertSubnode(self.dimNode, belowSubnode: topNode)
             self.container.insertSubnode(self.shadowNode, belowSubnode: topNode)
             
-            let maxScreenCornerRadius = max(max(screenCornerRadii.topLeft, screenCornerRadii.topRight), max(screenCornerRadii.bottomLeft, screenCornerRadii.bottomRight))
-            if maxScreenCornerRadius > 0.0 {
-                // Both screens become cards with the screen's corners, as UIKit's do. They differ per corner on iPhone
-                // Duo's folded screen (8pt on the hinge side, 59pt outside), so there they get all four; elsewhere
-                // they are uniform and the single radius applies.
-                let usesCornerRadii = !screenCornerRadii.isUniform && CALayer.cornerRadiiSupported
-                self.cardCornerRadius = maxScreenCornerRadius
-                self.topNodeInitialParameters = (topNode.clipsToBounds, topNode.cornerRadius, usesCornerRadii)
-                self.bottomNodeInitialParameters = (bottomNode.clipsToBounds, bottomNode.cornerRadius, usesCornerRadii)
-                for node in [topNode, bottomNode] {
-                    if #available(iOS 13.0, *) {
-                        node.layer.cornerCurve = .continuous
-                    }
-                    node.clipsToBounds = true
-                    if usesCornerRadii {
-                        node.layer.setCornerRadii(screenCornerRadii)
-                    } else {
-                        node.cornerRadius = maxScreenCornerRadius
-                    }
-                }
-            }
+            // Classic iOS 18 / Telegram 11.13: full-bleed push/pop without screen-corner card rounding.
+            let _ = screenCornerRadii
         }
         
         // The previous transition's glass hands over before this one takes the bars.

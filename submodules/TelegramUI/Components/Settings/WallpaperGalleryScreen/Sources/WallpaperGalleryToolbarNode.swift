@@ -70,7 +70,7 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
             self.doneButtonSolidBackgroundNode = ASDisplayNode()
             self.doneButtonSolidBackgroundNode.alpha = 0.0
             self.doneButtonSolidBackgroundNode.clipsToBounds = true
-            self.doneButtonSolidBackgroundNode.layer.cornerRadius = 26.0
+            self.doneButtonSolidBackgroundNode.layer.cornerRadius = 11.0
             if #available(iOS 13.0, *) {
                 self.doneButtonSolidBackgroundNode.layer.cornerCurve = .continuous
             }
@@ -137,7 +137,7 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
             self.doneButtonBackgroundNode.frame = bounds
             self.doneButtonBackgroundNode.updateLayout(size: size)
             self.doneButtonSolidBackgroundNode.frame = bounds
-            self.doneButtonSolidBackgroundNode.layer.cornerRadius = size.height * 0.5
+            self.doneButtonSolidBackgroundNode.layer.cornerRadius = 11.0
 
             let constrainedSize = CGSize(width: size.width - 44.0, height: size.height)
             let iconSize = CGSize(width: 30.0, height: 30.0)

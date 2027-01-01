@@ -890,7 +890,7 @@ final class AffiliateProgramSetupScreenComponent: Component {
                 transition: transition,
                 component: AnyComponent(FilledRoundedRectangleComponent(
                     color: environment.theme.list.itemBlocksBackgroundColor,
-                    cornerRadius: .value(26.0),
+                    cornerRadius: .value(11.0),
                     smoothCorners: false
                 )),
                 environment: {},

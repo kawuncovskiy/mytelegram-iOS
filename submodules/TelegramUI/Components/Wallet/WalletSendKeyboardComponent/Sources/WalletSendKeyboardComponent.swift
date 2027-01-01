@@ -376,7 +376,7 @@ public final class WalletSendKeyboardComponent: Component {
         public override init(frame: CGRect) {
             super.init(frame: frame)
 
-            self.layer.cornerRadius = 28.0
+            self.layer.cornerRadius = 12.0
             self.layer.cornerCurve = .continuous
             self.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
             self.clipsToBounds = true

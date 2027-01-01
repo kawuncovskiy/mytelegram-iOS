@@ -198,7 +198,7 @@ final class MinimizedHeaderNode: ASDisplayNode {
         
         self.backgroundView.clipsToBounds = true
         self.backgroundView.backgroundColor = theme.opaqueBackgroundColor
-        self.backgroundView.layer.cornerRadius = 25.0
+        self.backgroundView.layer.cornerRadius = 12.0
         if #available(iOS 11.0, *) {
             self.backgroundView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         }

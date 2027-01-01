@@ -1103,7 +1103,7 @@ public final class GiftItemComponent: Component {
                 let _ = self.badgeBackground.update(
                     transition: .spring(duration: 0.2),
                     component: AnyComponent(
-                        RoundedRectangle(color: badgeBackgroundColor, cornerRadius: 9.0)
+                        RoundedRectangle(color: badgeBackgroundColor, cornerRadius: 5.0)
                     ),
                     environment: {},
                     containerSize: badgeBackgroundSize
@@ -1179,7 +1179,7 @@ public final class GiftItemComponent: Component {
                     let _ = self.badgeBackground.update(
                         transition: .spring(duration: 0.2),
                         component: AnyComponent(
-                            RoundedRectangle(color: UIColor(white: 0.0, alpha: 0.2), cornerRadius: 9.0)
+                            RoundedRectangle(color: UIColor(white: 0.0, alpha: 0.2), cornerRadius: 5.0)
                         ),
                         environment: {},
                         containerSize: badgeBackgroundSize
@@ -1385,7 +1385,7 @@ public final class GiftItemComponent: Component {
                 let _ = self.badgeBackground.update(
                     transition: .spring(duration: 0.2),
                     component: AnyComponent(
-                        RoundedRectangle(color: badgeBackgroundColor, cornerRadius: 9.0)
+                        RoundedRectangle(color: badgeBackgroundColor, cornerRadius: 5.0)
                     ),
                     environment: {},
                     containerSize: badgeBackgroundSize
@@ -2225,7 +2225,7 @@ public final class StarsButtonContentComponent: Component {
                 starsLayer.masksToBounds = true
                 starsLayer.frame = CGRect(origin: .zero, size: size)
                 starsLayer.update(color: starsColor, size: size)
-                starsLayer.cornerRadius = size.height * 0.5
+                starsLayer.cornerRadius = 6.0
             } else {
                 self.starsLayer?.removeFromSuperlayer()
                 self.starsLayer = nil
@@ -2252,7 +2252,7 @@ public final class StarsButtonContentComponent: Component {
             
             transition.setBackgroundColor(layer: self.backgroundLayer, color: backgroundColor)
             transition.setFrame(layer: self.backgroundLayer, frame: CGRect(origin: .zero, size: size))
-            self.backgroundLayer.cornerRadius = size.height / 2.0
+            self.backgroundLayer.cornerRadius = 6.0
                         
             return size
         }

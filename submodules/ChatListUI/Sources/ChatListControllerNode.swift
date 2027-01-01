@@ -2367,7 +2367,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 if isSearchBar {
                     self.addSubnode(subnode)
                 } else {
-                    self.insertSubnode(subnode, aboveSubnode: self.debugListView)
+                    self.addSubnode(subnode)
                 }
             }, placeholder: placeholderNode, focus: focus)
             

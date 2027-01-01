@@ -40,7 +40,8 @@ public class ItemListReactionItem: ListViewItem, ItemListItem {
     ) {
         self.context = context
         self.presentationData = presentationData
-        self.systemStyle = systemStyle
+        let _ = systemStyle
+        self.systemStyle = .legacy
         self.availableReactions = availableReactions
         self.reaction = reaction
         self.title = title

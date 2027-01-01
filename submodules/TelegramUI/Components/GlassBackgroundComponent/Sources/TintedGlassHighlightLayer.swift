@@ -42,9 +42,7 @@ public final class TintedGlassHighlightLayer: SimpleLayer {
 
         super.init()
 
-        self.addSublayer(self.sheenClipLayer)
-        self.sheenClipLayer.addSublayer(self.sheenLayer)
-        self.addSublayer(self.rimLayer)
+        self.isHidden = true
     }
 
     override public init(layer: Any) {

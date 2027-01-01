@@ -89,7 +89,7 @@ final class StorageKeepSizeComponent: Component {
             super.init(frame: frame)
             
             self.clipsToBounds = true
-            self.layer.cornerRadius = 26.0
+            self.layer.cornerRadius = 11.0
         }
         
         required init?(coder: NSCoder) {
@@ -106,7 +106,7 @@ final class StorageKeepSizeComponent: Component {
                 self.backgroundColor = component.theme.list.itemBlocksBackgroundColor
             }
             
-            let height: CGFloat = 96.0
+            let height: CGFloat = 88.0
             
             var titleSizes: [CGSize] = []
             for i in 0 ..< self.titles.count {
@@ -136,7 +136,7 @@ final class StorageKeepSizeComponent: Component {
                     } else if i > 0 {
                         position -= titleSize.width / 2.0
                     }
-                    transition.setFrame(view: titleView, frame: CGRect(origin: CGPoint(x: position, y: 19.0), size: titleSize))
+                    transition.setFrame(view: titleView, frame: CGRect(origin: CGPoint(x: position, y: 15.0), size: titleSize))
                 }
             }
             
@@ -167,7 +167,7 @@ final class StorageKeepSizeComponent: Component {
                 if sliderView.superview == nil {
                     self.addSubview(sliderView)
                 }
-                transition.setFrame(view: sliderView, frame: CGRect(origin: CGPoint(x: floorToScreenPixels((availableSize.width - sliderSize.width) / 2.0), y: 41.0), size: sliderSize))
+                transition.setFrame(view: sliderView, frame: CGRect(origin: CGPoint(x: floorToScreenPixels((availableSize.width - sliderSize.width) / 2.0), y: 37.0), size: sliderSize))
             }
                         
             return CGSize(width: availableSize.width, height: height)

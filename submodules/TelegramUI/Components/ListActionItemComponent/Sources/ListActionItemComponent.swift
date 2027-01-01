@@ -309,33 +309,13 @@ public final class ListActionItemComponent: Component {
             self.addTarget(self, action: #selector(self.pressed), for: .touchUpInside)
             
             self.highligthedChanged = { [weak self] highlighted in
-                if let self, self.bounds.width > 0.0 {
-                    let animateScale = true
-                    
-                    let topScale: CGFloat = (self.bounds.width - 8.0) / self.bounds.width
-                    let maxScale: CGFloat = (self.bounds.width + 2.0) / self.bounds.width
-                    
+                if let self {
                     if highlighted {
                         self.layer.removeAnimation(forKey: "opacity")
-                        self.layer.removeAnimation(forKey: "transform.scale")
-                        
-                        if animateScale {
-                            let transition = ComponentTransition(animation: .curve(duration: 0.2, curve: .easeInOut))
-                            transition.setScale(layer: self.layer, scale: topScale)
-                        }
+                        self.alpha = 0.65
                     } else {
-                        if animateScale {
-                            let transition = ComponentTransition(animation: .none)
-                            transition.setScale(layer: self.layer, scale: 1.0)
-                            
-                            self.layer.animateScale(from: topScale, to: maxScale, duration: 0.13, timingFunction: CAMediaTimingFunctionName.easeOut.rawValue, removeOnCompletion: false, completion: { [weak self] _ in
-                                guard let self else {
-                                    return
-                                }
-                                
-                                self.layer.animateScale(from: maxScale, to: 1.0, duration: 0.1, timingFunction: CAMediaTimingFunctionName.easeIn.rawValue)
-                            })
-                        }
+                        self.alpha = 1.0
+                        self.layer.animateAlpha(from: 0.65, to: 1.0, duration: 0.2)
                     }
                 }
             }
@@ -1073,12 +1053,7 @@ public final class ListActionItemComponent: Component {
                         }
                         
                         if let image = lockView.image {
-                            let originX: CGFloat
-                            if #available(iOS 26.0, *) {
-                                originX = switchFrame.minX + 14.0 - UIScreenPixel
-                            } else {
-                                originX = switchFrame.minX + 8.0 + UIScreenPixel
-                            }
+                            let originX: CGFloat = switchFrame.minX + 8.0 + UIScreenPixel
                             let lockFrame = CGRect(origin: CGPoint(x: originX, y: switchFrame.midY - image.size.height * 0.5), size: image.size)
                             lockTransition.setFrame(view: lockView, frame: lockFrame)
                         }

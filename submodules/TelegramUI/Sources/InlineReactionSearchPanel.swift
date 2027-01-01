@@ -502,7 +502,7 @@ final class InlineReactionSearchPanel: ChatInputContextPanelNode {
         self.backgroundContainerNode = ASDisplayNode()
         
         self.stickersNode = InlineReactionSearchStickersNode(context: context, theme: theme, strings: strings, peerId: peerId)
-        self.stickersNode.layer.cornerRadius = 20.0
+        self.stickersNode.layer.cornerRadius = 12.0
         self.stickersNode.clipsToBounds = true
         
         super.init(context: context, theme: theme, strings: strings, fontSize: fontSize, chatPresentationContext: chatPresentationContext)
@@ -571,7 +571,7 @@ final class InlineReactionSearchPanel: ChatInputContextPanelNode {
         transition.updateFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: backgroundSize))
         self.backgroundView.update(
             size: backgroundSize,
-            cornerRadius: 20.0,
+            cornerRadius: 12.0,
             isDark: interfaceState.theme.overallDarkAppearance,
             tintColor: .init(kind: .panel),
             transition: ComponentTransition(transition)

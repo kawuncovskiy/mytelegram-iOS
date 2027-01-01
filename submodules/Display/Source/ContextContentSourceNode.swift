@@ -2,20 +2,15 @@ import Foundation
 import UIKit
 import AsyncDisplayKit
 
-private var morphsIntoContextMenuKey: UInt8 = 0
-
 public extension UIView {
     /// Opts this view in to UIKit's liquid morph (iOS 26+) when it is the reference
-    /// view of a context menu; every other source keeps the standard presentation.
-    /// Set by glass that a menu-opening button is drawn on: navigation-bar pills
-    /// (`navigationButtonContextContainer(sourceView:)`), and `GlassBackgroundView`s
-    /// handed out as a button's `menuSourceView`.
+    /// view of a context menu; disabled in classic 11.13 / iOS 18 mode.
     var morphsIntoContextMenu: Bool {
         get {
-            return (objc_getAssociatedObject(self, &morphsIntoContextMenuKey) as? Bool) ?? false
+            return false
         }
         set {
-            objc_setAssociatedObject(self, &morphsIntoContextMenuKey, newValue ? true : nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            let _ = newValue
         }
     }
 }

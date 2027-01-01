@@ -2294,10 +2294,10 @@ private final class WalletScreenComponent: Component {
             tabsTransition.setFrame(view: self.transactionTabsBackgroundView, frame: backgroundFrame)
             self.transactionTabsBackgroundView.update(
                 size: backgroundFrame.size,
-                cornerRadius: 20.0,
+                cornerRadius: 10.0,
                 isDark: environment.theme.overallDarkAppearance,
                 tintColor: .init(kind: .panel),
-                isInteractive: true,
+                isInteractive: false,
                 transition: tabsTransition
             )
             if !wasVisible && !transition.animation.isImmediate {

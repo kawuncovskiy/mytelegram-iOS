@@ -41,7 +41,7 @@ final class ProfileSwitchRowContent: ProfileInfoRowCustomContent {
 
     private let iconView = UIImageView()
     private let titleLabel = ProfileTintText()
-    private let switchView = UISwitch()
+    private let switchView = ClassicSwitchView()
     private let lockView = UIImageView()
     private var didLayOut = false
 
@@ -112,7 +112,7 @@ final class ProfileSwitchRowContent: ProfileInfoRowCustomContent {
         self.lockView.image = state.isLocked ? state.lockIcon : nil
         self.lockView.isHidden = !state.isLocked
         if state.isLocked, let lockIcon = state.lockIcon {
-            self.lockView.frame = CGRect(origin: CGPoint(x: self.switchView.frame.minX + 16.0 - UIScreenPixel, y: self.switchView.frame.minY + 8.0), size: lockIcon.size)
+            self.lockView.frame = CGRect(origin: CGPoint(x: self.switchView.frame.minX + 11.0, y: self.switchView.frame.minY + 9.0), size: lockIcon.size)
         }
 
         self.iconView.image = state.icon

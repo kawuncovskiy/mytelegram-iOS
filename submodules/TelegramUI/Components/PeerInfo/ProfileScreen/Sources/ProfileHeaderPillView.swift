@@ -189,7 +189,7 @@ final class ProfileHeaderPillView: UIView {
         } else {
             tintColor = GlassBackgroundView.TintColor(kind: .untinted)
         }
-        glass.update(size: size, cornerRadius: size.height / 2.0, isDark: glassStyle.isDark, tintColor: tintColor, isInteractive: true, transition: transition)
+        glass.update(size: size, cornerRadius: min(8.0, size.height * 0.35), isDark: glassStyle.isDark, tintColor: tintColor, isInteractive: false, transition: transition)
     }
 
     func update(text: NSAttributedString, style: Style, fill: UIColor, accessibilityLabel: String, transition: ComponentTransition) {
@@ -200,7 +200,7 @@ final class ProfileHeaderPillView: UIView {
         super.layoutSubviews()
         let bounds = self.bounds
         self.backgroundLayer.frame = bounds
-        self.backgroundLayer.cornerRadius = bounds.height / 2.0
+        self.backgroundLayer.cornerRadius = min(8.0, bounds.height * 0.35)
         self.updateGlass(size: bounds.size, transition: .immediate)
         // A clamped frame (a narrow band) scales the content down rather than cutting it.
         let scale = min(1.0, bounds.width / max(1.0, self.naturalSize.width))
@@ -218,9 +218,6 @@ final class ProfileHeaderPillView: UIView {
 
     /// The press: on glass, the interactive glass's own from iOS 26; a fill, and glass before iOS 26, dims.
     private var dimsOnPress: Bool {
-        if self.glassStyle != nil, #available(iOS 26.0, *) {
-            return false
-        }
         return true
     }
 

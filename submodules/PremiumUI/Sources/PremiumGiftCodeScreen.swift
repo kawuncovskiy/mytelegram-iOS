@@ -809,7 +809,7 @@ final class GiftLinkButtonContentComponent: CombinedComponent {
             let sideInset: CGFloat = 42.0
             
             let background = background.update(
-                component: RoundedRectangle(color: component.isSeparateSection ? component.theme.list.itemBlocksBackgroundColor : component.theme.list.itemInputField.backgroundColor, cornerRadius: 26.0),
+                component: RoundedRectangle(color: component.isSeparateSection ? component.theme.list.itemBlocksBackgroundColor : component.theme.list.itemInputField.backgroundColor, cornerRadius: 11.0),
                 availableSize: context.availableSize,
                 transition: context.transition
             )

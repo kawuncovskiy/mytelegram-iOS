@@ -464,7 +464,7 @@ public final class SliderComponent: Component {
                 sliderView.startColor = component.useLegacyKnob ? UIColor(rgb: 0xffffff) : component.trackBackgroundColor
                 sliderView.trackColor = component.trackForegroundColor
                 sliderView.isUserInteractionEnabled = component.isEnabled
-                sliderView.alpha = component.isEnabled ? (component.useLegacyKnob ? 1.3 : 1.0) : 0.3
+                sliderView.alpha = component.isEnabled ? 1.0 : 0.3
                 if let knobSize = component.knobSize {
                     sliderView.knobImage = generateImage(CGSize(width: 40.0, height: 40.0), rotatedContext: { size, context in
                         context.clear(CGRect(origin: CGPoint(), size: size))

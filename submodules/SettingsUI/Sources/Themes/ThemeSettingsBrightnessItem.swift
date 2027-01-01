@@ -22,7 +22,8 @@ class ThemeSettingsBrightnessItem: ListViewItem, ItemListItem {
     
     init(systemStyle: ItemListSystemStyle = .legacy, theme: PresentationTheme, value: Int32, sectionId: ItemListSectionId, updated: @escaping (Int32) -> Void, accessibilityLabel: String? = nil) {
         self.accessibilityLabel = accessibilityLabel
-        self.systemStyle = systemStyle
+        let _ = systemStyle
+        self.systemStyle = .legacy
         self.theme = theme
         self.value = value
         self.sectionId = sectionId

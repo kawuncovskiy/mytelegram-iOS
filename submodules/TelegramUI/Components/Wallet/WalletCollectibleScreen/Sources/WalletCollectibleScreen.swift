@@ -287,7 +287,7 @@ private final class WalletCollectibleHeaderButtonComponent: Component {
         func update(component: WalletCollectibleHeaderButtonComponent, availableSize: CGSize, transition: ComponentTransition) -> CGSize {
             self.component = component
             let bounds = CGRect(origin: .zero, size: availableSize)
-            self.backgroundView.update(size: bounds.size, cornerRadius: 16.0, isDark: true, tintColor: .init(kind: .custom(style: .default, color: component.buttonColor)), isInteractive: true, transition: transition)
+            self.backgroundView.update(size: bounds.size, cornerRadius: 10.0, isDark: true, tintColor: .init(kind: .custom(style: .default, color: component.buttonColor)), isInteractive: false, transition: transition)
             transition.setFrame(view: self.backgroundView, frame: bounds)
             transition.setFrame(view: self.button, frame: bounds)
             // VoiceOver: the button reads its title (the icon and title views are inside it for sighted users only).
@@ -533,7 +533,7 @@ public func makeWalletStyleRestrictionTooltip(context: AccountContext, gifts: [S
         icon: generateTintedImage(image: UIImage(bundleImageName: "Wallet/ApplyColor"), color: .white).flatMap { .image($0) },
         location: location,
         displayDuration: .default,
-        cornerRadius: 26.0,
+        cornerRadius: 12.0,
         contentLayout: TooltipScreen.ContentLayout(insets: UIEdgeInsets(top: 11.0, left: 14.0, bottom: 11.0, right: 20.0), iconSpacing: 12.0),
         shouldDismissOnTouch: { _, _ in
             return .dismiss(consume: false)

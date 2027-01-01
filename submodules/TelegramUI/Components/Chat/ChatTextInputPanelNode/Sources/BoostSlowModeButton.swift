@@ -63,9 +63,11 @@ final class BoostSlowModeButton: HighlightTrackingButtonNode {
         self.highligthedChanged = { [weak self] highlighted in
             if let self {
                 if highlighted {
-                    self.containerNode.layer.animateScale(from: 1.0, to: 0.75, duration: 0.4, removeOnCompletion: false)
-                } else if let presentationLayer = self.containerNode.layer.presentation() {
-                    self.containerNode.layer.animateScale(from: CGFloat((presentationLayer.value(forKeyPath: "transform.scale.y") as? NSNumber)?.floatValue ?? 1.0), to: 1.0, duration: 0.25, removeOnCompletion: false)
+                    self.containerNode.layer.removeAnimation(forKey: "opacity")
+                    self.containerNode.alpha = 0.65
+                } else {
+                    self.containerNode.alpha = 1.0
+                    self.containerNode.layer.animateAlpha(from: 0.65, to: 1.0, duration: 0.2)
                 }
             }
         }
@@ -122,7 +124,7 @@ final class BoostSlowModeButton: HighlightTrackingButtonNode {
         self.containerNode.bounds = CGRect(origin: .zero, size: totalSize)
         self.containerNode.position = CGPoint(x: totalSize.width / 2.0, y: totalSize.height / 2.0)
         self.backgroundNode.frame = CGRect(origin: .zero, size: totalSize)
-        self.backgroundNode.cornerRadius = totalSize.height / 2.0
+        self.backgroundNode.cornerRadius = 10.0
         self.textNode.frame = CGRect(origin: CGPoint(x: 9.0, y: floorToScreenPixels((totalSize.height - textSize.height) / 2.0)), size: textSize)
         if let icon = self.iconNode.image {
             self.iconNode.frame = CGRect(origin: CGPoint(x: totalSize.width - icon.size.width - 7.0, y: floorToScreenPixels((totalSize.height - icon.size.height) / 2.0)), size: icon.size)

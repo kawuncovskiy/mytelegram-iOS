@@ -5133,7 +5133,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     rankBackgroundNode = ASImageNode()
                     rankBackgroundNode.displaysAsynchronously = false
                     strongSelf.rankBackgroundNode = rankBackgroundNode
-                    rankBackgroundNode.image = generateStretchableFilledCircleImage(radius: rankBadgeSize.height * 0.5, color: rankBackgroundColor)
+                    rankBackgroundNode.image = generateImage(CGSize(width: 12.0, height: 12.0), rotatedContext: { imgSize, context in
+                        context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                        context.setFillColor(rankBackgroundColor.cgColor)
+                        context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 5.0).cgPath)
+                        context.fillPath()
+                    })?.stretchableImage(withLeftCapWidth: 6, topCapHeight: 6)
                 }
                 let rankBackgroundFrame = CGRect(origin: CGPoint(x: floorToScreenPixels(rankBadgeFrame.midX - rankBadgeSize.width * 0.5), y: floorToScreenPixels(rankBadgeFrame.midY - rankBadgeSize.height * 0.5)), size: rankBadgeSize)
                 if rankBackgroundNode.supernode == nil {

@@ -141,7 +141,7 @@ final class ProfileInfoCardView: UIView {
     }
 
     /// F §2.9, Info.swift:71-111.
-    static let cornerRadius: CGFloat = 26.0
+    static let cornerRadius: CGFloat = 11.0
     static let oneLineRowHeight: CGFloat = 64.0
     static let horizontalInset: CGFloat = 16.0
     static let qrTrailingInset: CGFloat = 12.0

@@ -3867,8 +3867,13 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                 
                 let badgeBackgroundFrame = badgeTextFrame.insetBy(dx: -backgroundSideInset, dy: -backgroundVerticalInset).offsetBy(dx: 0.0, dy: 1.0)
                 
-                if badgeBackground.image?.size.height != ceil(badgeBackgroundFrame.height) {
-                    badgeBackground.image = generateStretchableFilledCircleImage(diameter: ceil(badgeBackgroundFrame.height), color: .white, strokeColor: nil, strokeWidth: nil, backgroundColor: nil)?.withRenderingMode(.alwaysTemplate)
+                if badgeBackground.image == nil {
+                    badgeBackground.image = generateImage(CGSize(width: 12.0, height: 12.0), rotatedContext: { imgSize, context in
+                        context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                        context.setFillColor(UIColor.white.cgColor)
+                        context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 5.0).cgPath)
+                        context.fillPath()
+                    })?.stretchableImage(withLeftCapWidth: 6, topCapHeight: 6).withRenderingMode(.alwaysTemplate)
                 }
                 badgeBackground.tintColor = self.presentationData.theme.contextMenu.primaryColor.withMultipliedAlpha(0.05)
                 

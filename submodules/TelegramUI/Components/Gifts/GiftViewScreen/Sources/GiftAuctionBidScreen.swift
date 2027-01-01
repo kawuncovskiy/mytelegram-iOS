@@ -1217,12 +1217,12 @@ private final class GiftAuctionBidScreenComponent: Component {
             self.containerView = UIView()
             
             self.containerView.clipsToBounds = true
-            self.containerView.layer.cornerRadius = 40.0
+            self.containerView.layer.cornerRadius = 12.0
             self.containerView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             
             self.backgroundLayer = SimpleLayer()
             self.backgroundLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-            self.backgroundLayer.cornerRadius = 40.0
+            self.backgroundLayer.cornerRadius = 12.0
             
             self.backgroundHandleView = UIImageView()
             
@@ -1240,7 +1240,7 @@ private final class GiftAuctionBidScreenComponent: Component {
             self.topEdgeEffectView = EdgeEffectView()
             self.topEdgeEffectView.clipsToBounds = true
             self.topEdgeEffectView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-            self.topEdgeEffectView.layer.cornerRadius = 40.0
+            self.topEdgeEffectView.layer.cornerRadius = 12.0
             
             self.bottomEdgeEffectView = EdgeEffectView()
             

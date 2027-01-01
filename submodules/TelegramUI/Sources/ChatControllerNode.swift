@@ -1698,7 +1698,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             if self.containerNode == nil {
                 let containerNode = ASDisplayNode()
                 containerNode.clipsToBounds = true
-                containerNode.cornerRadius = 26.0
+                containerNode.cornerRadius = 12.0
                 if self.ownsBackgroundNode {
                     containerNode.addSubnode(self.backgroundNode)
                 }

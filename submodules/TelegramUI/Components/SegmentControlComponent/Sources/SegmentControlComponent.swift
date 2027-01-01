@@ -180,45 +180,7 @@ public final class SegmentControlComponent: Component {
             self.component = component
             
             var controlSize = CGSize()
-            if #available(iOS 26.0, *) {
-                let segmentedView: SegmentedControlView
-                if let current = self.nativeSegmentedView {
-                    segmentedView = current
-                } else {
-                    let mappedActions: [UIAction] = component.items.map { item -> UIAction in
-                        return UIAction(title: item.title, handler: { [weak self] _ in
-                            guard let self, let component = self.component else {
-                                return
-                            }
-                            component.action(item.id)
-                        })
-                    }
-                    segmentedView = SegmentedControlView(frame: .zero, actions: mappedActions)
-                    segmentedView.selectedSegmentIndex = component.items.firstIndex(where: { $0.id == component.selectedId }) ?? 0
-                    self.nativeSegmentedView = segmentedView
-                    self.addSubview(segmentedView)
-                }
-
-                segmentedView.selectedSegmentIndex = component.items.firstIndex(where: { $0.id == component.selectedId }) ?? 0
-                
-                if themeUpdated {
-                    segmentedView.setTitleTextAttributes([
-                        .font: Font.semibold(14.0),
-                        .foregroundColor: component.theme.textColor
-                    ], for: .normal)
-                    segmentedView.foregroundColor = component.theme.foregroundColor
-                    segmentedView.backgroundColor = component.theme.backgroundColor
-                }
-                
-                controlSize = segmentedView.sizeThatFits(availableSize)
-                if component.fillWidth {
-                    controlSize.width = availableSize.width
-                } else {
-                    controlSize.width = min(availableSize.width - 32.0, max(300.0, controlSize.width))
-                }
-                controlSize.height = 36.0
-                segmentedView.frame = CGRect(origin: .zero, size: controlSize)
-            } else {
+            do {
                 let segmentedNode: SegmentedControlNode
                 if let current = self.legacySegmentedNode {
                     segmentedNode = current
@@ -232,7 +194,7 @@ public final class SegmentControlComponent: Component {
                         return SegmentedControlItem(title: item.title)
                     }
                     let controlTheme = SegmentedControlTheme(backgroundColor: component.theme.legacyBackgroundColor, foregroundColor: component.theme.foregroundColor, shadowColor: .clear, textColor: component.theme.textColor, dividerColor: component.theme.dividerColor)
-                    segmentedNode = SegmentedControlNode(theme: controlTheme, items: mappedItems, selectedIndex: component.items.firstIndex(where: { $0.id == component.selectedId }) ?? 0, cornerRadius: 18.0)
+                    segmentedNode = SegmentedControlNode(theme: controlTheme, items: mappedItems, selectedIndex: component.items.firstIndex(where: { $0.id == component.selectedId }) ?? 0, cornerRadius: 9.0)
                     self.legacySegmentedNode = segmentedNode
                     self.addSubnode(segmentedNode)
                     

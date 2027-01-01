@@ -9,19 +9,22 @@ public final class TextBadgeComponent: Component {
     public let background: UIColor
     public let foreground: UIColor
     public let insets: UIEdgeInsets
+    public let cornerRadius: CGFloat?
     
     public init(
         text: String,
         font: UIFont,
         background: UIColor,
         foreground: UIColor,
-        insets: UIEdgeInsets
+        insets: UIEdgeInsets,
+        cornerRadius: CGFloat? = nil
     ) {
         self.text = text
         self.font = font
         self.background = background
         self.foreground = foreground
         self.insets = insets
+        self.cornerRadius = cornerRadius
     }
     
     public static func ==(lhs: TextBadgeComponent, rhs: TextBadgeComponent) -> Bool {
@@ -38,6 +41,9 @@ public final class TextBadgeComponent: Component {
             return false
         }
         if lhs.insets != rhs.insets {
+            return false
+        }
+        if lhs.cornerRadius != rhs.cornerRadius {
             return false
         }
         return true
@@ -58,6 +64,7 @@ public final class TextBadgeComponent: Component {
         private let textContentsView: UIImageView
         
         private var textLayout: TextLayout?
+        private var backgroundKey: (CGFloat, CGFloat?)?
         
         private var component: TextBadgeComponent?
         
@@ -150,8 +157,31 @@ public final class TextBadgeComponent: Component {
             transition.setPosition(view: self.textContentsView, position: textFrame.origin)
             self.textContentsView.bounds = CGRect(origin: CGPoint(), size: textFrame.size)
             
-            if size.height != self.backgroundView.image?.size.height {
-                self.backgroundView.image = generateStretchableFilledCircleImage(diameter: size.height, color: .white)?.withRenderingMode(.alwaysTemplate)
+            let resolvedCornerRadius: CGFloat?
+            if let explicitRadius = component.cornerRadius {
+                resolvedCornerRadius = explicitRadius
+            } else if component.text.rangeOfCharacter(from: .letters) != nil {
+                resolvedCornerRadius = 5.0
+            } else {
+                resolvedCornerRadius = nil
+            }
+            
+            let backgroundKey = (size.height, resolvedCornerRadius)
+            if self.backgroundKey?.0 != backgroundKey.0 || self.backgroundKey?.1 != backgroundKey.1 {
+                self.backgroundKey = backgroundKey
+                if let resolvedCornerRadius {
+                    let cap = max(1, Int(ceil(resolvedCornerRadius)) + 1)
+                    let side = CGFloat(cap * 2)
+                    self.backgroundView.image = generateImage(CGSize(width: side, height: side), rotatedContext: { imgSize, context in
+                        context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                        context.setFillColor(UIColor.white.cgColor)
+                        let path = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: resolvedCornerRadius)
+                        context.addPath(path.cgPath)
+                        context.fillPath()
+                    })?.stretchableImage(withLeftCapWidth: cap, topCapHeight: cap).withRenderingMode(.alwaysTemplate)
+                } else {
+                    self.backgroundView.image = generateStretchableFilledCircleImage(diameter: size.height, color: .white)?.withRenderingMode(.alwaysTemplate)
+                }
             }
             
             self.backgroundView.tintColor = component.background

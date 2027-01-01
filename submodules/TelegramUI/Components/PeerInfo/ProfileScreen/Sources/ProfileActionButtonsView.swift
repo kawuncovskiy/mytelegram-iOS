@@ -207,7 +207,7 @@ final class ProfileActionButtonsView: UIView {
     /// The glass's tint. UIKit's glass shows an animated tint change at once (`ProfileGlassFade`), so on the native glass an
     /// animated change is stepped by hand from the tint shown, as the tab strip's; the size follows the layout's transition.
     private func updateGlass(button: ButtonView, size: CGSize, tint: GlassBackgroundView.TintColor, isDark: Bool, transition: ComponentTransition) {
-        let cornerRadius = size.height / 2.0
+        let cornerRadius: CGFloat = 11.0
         if button.glassTint != tint {
             let from = button.shownGlassTint
             button.glassTint = tint
@@ -220,7 +220,7 @@ final class ProfileActionButtonsView: UIView {
                     }
                     let shown = GlassBackgroundView.TintColor.blended(from: from, to: tint, fraction: fraction, isDark: isDark)
                     button.shownGlassTint = shown
-                    button.glass.update(size: button.glass.bounds.size, cornerRadius: button.glass.bounds.height / 2.0, isDark: isDark, tintColor: shown, transition: .immediate)
+                    button.glass.update(size: button.glass.bounds.size, cornerRadius: 11.0, isDark: isDark, tintColor: shown, transition: .immediate)
                 }, completion: { [weak button] in
                     button?.glassFade = nil
                 })

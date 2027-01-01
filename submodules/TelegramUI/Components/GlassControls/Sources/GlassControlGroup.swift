@@ -163,7 +163,9 @@ public final class GlassControlGroupComponent: Component {
             guard let params = self.lastGlassParams else {
                 return
             }
-            self.backgroundView.update(size: params.size, cornerRadius: params.size.height * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: false, isVisible: !isHidden, transition: transition)
+            let isRectangular = params.size.width > params.size.height * 1.05
+            let cornerRadius: CGFloat = isRectangular ? min(10.0, params.size.height * 0.35) : params.size.height * 0.5
+            self.backgroundView.update(size: params.size, cornerRadius: cornerRadius, isDark: params.isDark, tintColor: params.tintColor, isInteractive: false, isVisible: !isHidden, transition: transition)
         }
 
         /// The source for a context menu one of the group's items opens: the group's glass, which morphs into the menu
@@ -294,7 +296,7 @@ public final class GlassControlGroupComponent: Component {
                             }
                         },
                         isEnabled: item.action != nil,
-                        animateAlpha: false,
+                        animateAlpha: true,
                         animateScale: false,
                         animateContents: false,
                         accessibility: glassControlItemAccessibilityLabel(item).map { ComponentAccessibility(label: $0) }
@@ -346,7 +348,9 @@ public final class GlassControlGroupComponent: Component {
             } else {
                 isBackgroundVisible = !self.isGlassHidden
             }
-            self.backgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, isInteractive: false, isVisible: isBackgroundVisible, transition: transition)
+            let isRectangular = size.width > size.height * 1.05
+            let cornerRadius: CGFloat = isRectangular ? min(10.0, size.height * 0.35) : size.height * 0.5
+            self.backgroundView.update(size: size, cornerRadius: cornerRadius, isDark: component.theme.overallDarkAppearance, tintColor: tintColor, isInteractive: false, isVisible: isBackgroundVisible, transition: transition)
             self.backgroundView.isUserInteractionEnabled = isInteractive
             
             return size

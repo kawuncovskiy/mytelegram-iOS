@@ -233,13 +233,7 @@ open class SpaceWarpNodeImpl: ASDisplayNode, SpaceWarpNode {
     override public init() {
         self.backdropLayerDelegate = BackdropLayerDelegate()
         self.transformContainerLayer = SimpleLayer()
-        if #available(iOS 26.0, *) {
-            let displacementMapLayer = SimpleLayer()
-            displacementMapLayer.magnificationFilter = .trilinear
-            self.displacementMapLayer = displacementMapLayer
-        } else {
-            self.displacementMapLayer = nil
-        }
+        self.displacementMapLayer = nil
         self.backdropLayer = createBackdropLayer()
         
         self.cornerOverlayLayer = SimpleLayer()
@@ -749,12 +743,7 @@ open class SpaceWarpNodeImpl: ASDisplayNode, SpaceWarpNode {
             transition.setFrame(layer: displacementMapLayer, frame: CGRect(origin: CGPoint(), size: size))
         }
         
-        let amplitude: CGFloat
-        if #available(iOS 26.0, *) {
-            amplitude = 30.0
-        } else {
-            amplitude = 10.0
-        }
+        let amplitude: CGFloat = 10.0
         
         let params = RippleParams(amplitude: amplitude, frequency: 15.0, decay: 5.5, speed: 1400.0)
         

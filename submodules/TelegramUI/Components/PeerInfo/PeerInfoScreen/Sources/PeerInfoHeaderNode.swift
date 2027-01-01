@@ -1645,7 +1645,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             subtitleBackgroundFrame.size.width += 12.0
             subtitleButtonHorizontalOffset = subtitleBackgroundFrame.midX
             transition.updateFrame(node: subtitleBackgroundNode, frame: subtitleBackgroundFrame)
-            transition.updateCornerRadius(node: subtitleBackgroundNode, cornerRadius: subtitleBackgroundFrame.height * 0.5)
+            transition.updateCornerRadius(node: subtitleBackgroundNode, cornerRadius: 8.0)
             
             transition.updateFrame(node: subtitleBackgroundButton, frame: subtitleBackgroundFrame)
             

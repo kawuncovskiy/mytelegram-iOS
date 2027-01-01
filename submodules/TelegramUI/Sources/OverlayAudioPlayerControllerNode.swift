@@ -326,7 +326,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.historyFrameTopOverlayClipNode.clipsToBounds = true
         
         self.historyFrameTopOverlayNode = ASDisplayNode()
-        self.historyFrameTopOverlayNode.cornerRadius = 38.0
+        self.historyFrameTopOverlayNode.cornerRadius = 12.0
         self.historyFrameTopOverlayNode.clipsToBounds = true
         self.historyFrameTopOverlayNode.backgroundColor = self.presentationData.theme.list.modalBlocksBackgroundColor
         self.historyFrameTopOverlayNode.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
@@ -1750,7 +1750,7 @@ private func generateCornersImage(theme: PresentationTheme) -> UIImage? {
         corners.insert(.topLeft)
         corners.insert(.topRight)
         
-        let cornerRadius: CGFloat = 26.0
+        let cornerRadius: CGFloat = 11.0
         let path = UIBezierPath(roundedRect: bounds.offsetBy(dx: 0.0, dy: 1.0), byRoundingCorners: corners, cornerRadii: CGSize(width: cornerRadius, height: cornerRadius))
         context.addPath(path.cgPath)
         context.fillPath()

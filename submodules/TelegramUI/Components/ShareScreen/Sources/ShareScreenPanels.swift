@@ -912,7 +912,7 @@ final class SearchInputPanelComponent: Component {
 
             let fieldFrame = CGRect(origin: CGPoint(x: edgeInsets.left, y: edgeInsets.top), size: CGSize(width: max(0.0, cancelButtonFrame.minX - buttonSpacing - edgeInsets.left), height: fieldHeight))
 
-            self.fieldBackgroundView.update(size: fieldFrame.size, cornerRadius: fieldFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, isVisible: component.isVisible, transition: glassTransition)
+            self.fieldBackgroundView.update(size: fieldFrame.size, cornerRadius: 10.0, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, isVisible: component.isVisible, transition: glassTransition)
             glassTransition.setFrame(view: self.fieldBackgroundView, frame: fieldFrame)
 
             let fieldSideInset: CGFloat = 41.0
@@ -1039,7 +1039,7 @@ final class SearchInputPanelComponent: Component {
                     selectedTab: AnyHashable(self.pagerSelectedTab ?? component.selectedTab), isEditing: false
                 )), environment: {}, containerSize: CGSize(width: availableSize.width - 32.0, height: 40.0))
                 backgroundTransition.setFrame(view: tabsBackground, frame: CGRect(x: 16.0, y: 56.0, width: tabsSize.width, height: tabsSize.height))
-                tabsBackground.update(size: tabsSize, cornerRadius: 20.0, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, isVisible: true, transition: backgroundTransition)
+                tabsBackground.update(size: tabsSize, cornerRadius: 10.0, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, isVisible: true, transition: backgroundTransition)
                 if let view = self.tabs.view {
                     if view.superview !== tabsBackground.contentView {
                         tabsBackground.contentView.addSubview(view)

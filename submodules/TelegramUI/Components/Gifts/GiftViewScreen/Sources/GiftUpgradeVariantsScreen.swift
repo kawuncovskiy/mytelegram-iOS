@@ -157,12 +157,12 @@ private final class GiftUpgradeVariantsScreenComponent: Component {
             self.containerView = UIView()
             
             self.containerView.clipsToBounds = true
-            self.containerView.layer.cornerRadius = 40.0
+            self.containerView.layer.cornerRadius = 12.0
             self.containerView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             
             self.backgroundLayer = SimpleLayer()
             self.backgroundLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-            self.backgroundLayer.cornerRadius = 40.0
+            self.backgroundLayer.cornerRadius = 12.0
                         
             self.backgroundHandleView = UIImageView()
             
@@ -1414,11 +1414,11 @@ private final class AttributeInfoComponent: Component {
         func update(component: AttributeInfoComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
             let backgroundFrame = CGRect(origin: CGPoint(), size: availableSize)
             if self.background.superlayer == nil {
-                self.background.cornerRadius = 16.0
+                self.background.cornerRadius = 12.0
                 self.background.cornerCurve = .continuous
                 self.layer.addSublayer(self.background)
                 
-                self.badgeBackground.cornerRadius = 9.5
+                self.badgeBackground.cornerRadius = 5.0
                 self.badgeBackground.cornerCurve = .continuous
                 self.layer.addSublayer(self.badgeBackground)
             }
@@ -1604,7 +1604,7 @@ private final class PlayButtonComponent: Component {
             super.init(frame: frame)
             
             self.containerView.clipsToBounds = true
-            self.containerView.layer.cornerRadius = 20.0
+            self.containerView.layer.cornerRadius = 10.0
             self.addSubview(self.containerView)
             
             self.titleContainerView.clipsToBounds = true

@@ -33,7 +33,7 @@ public final class PlainButtonComponent: Component {
         action: @escaping () -> Void,
         isEnabled: Bool = true,
         animateAlpha: Bool = true,
-        animateScale: Bool = true,
+        animateScale: Bool = false,
         animateContents: Bool = true,
         rasterizeOnScaleAnimation: Bool = true,
         tag: AnyObject? = nil,
@@ -151,50 +151,15 @@ public final class PlainButtonComponent: Component {
             self.highligthedChanged = { [weak self] highlighted in
                 if let self, self.bounds.width > 0.0 {
                     let animateAlpha = self.component?.animateAlpha ?? true
-                    let animateScale = self.component?.animateScale ?? true
-                    
-                    let topScale: CGFloat = (self.bounds.width - 8.0) / self.bounds.width
-                    let maxScale: CGFloat = (self.bounds.width + 2.0) / self.bounds.width
-                    
                     if highlighted {
                         self.contentContainer.layer.removeAnimation(forKey: "opacity")
-                        self.contentContainer.layer.removeAnimation(forKey: "transform.scale")
-                        
                         if animateAlpha {
-                            self.contentContainer.alpha = 0.7
-                        }
-                        if animateScale {
-                            self.layer.shouldRasterize = true
-                            let transition = ComponentTransition(animation: .curve(duration: 0.2, curve: .easeInOut))
-                            transition.setScale(layer: self.contentContainer.layer, scale: topScale, completion: { finished in
-                                if finished {
-                                    self.layer.shouldRasterize = false
-                                }
-                            })
+                            self.contentContainer.alpha = 0.65
                         }
                     } else {
                         if animateAlpha {
                             self.contentContainer.alpha = 1.0
-                            self.contentContainer.layer.animateAlpha(from: 0.7, to: 1.0, duration: 0.2)
-                        }
-                        
-                        if animateScale {
-                            self.layer.shouldRasterize = true
-                            
-                            let transition = ComponentTransition(animation: .none)
-                            transition.setScale(layer: self.contentContainer.layer, scale: 1.0)
-                                
-                            self.contentContainer.layer.animateScale(from: topScale, to: maxScale, duration: 0.13, timingFunction: CAMediaTimingFunctionName.easeOut.rawValue, removeOnCompletion: false, completion: { [weak self] _ in
-                                guard let self else {
-                                    return
-                                }
-                                
-                                self.contentContainer.layer.animateScale(from: maxScale, to: 1.0, duration: 0.1, timingFunction: CAMediaTimingFunctionName.easeIn.rawValue, completion: { finished in
-                                    if finished {
-                                        self.layer.shouldRasterize = false
-                                    }
-                                })
-                            })
+                            self.contentContainer.layer.animateAlpha(from: 0.65, to: 1.0, duration: 0.2)
                         }
                     }
                 }

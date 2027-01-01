@@ -81,10 +81,7 @@ private func lensMoveCurve(_ animation: ComponentTransition.Animation) -> (durat
     }
     switch curve {
     case .spring:
-        var isSpringAnimation = duration == 0.5
-        if #available(iOS 26.0, *), abs(duration - 0.3832) <= 0.0001 {
-            isSpringAnimation = true
-        }
+        let isSpringAnimation = duration == 0.5
         if isSpringAnimation {
             let spring = makeSpringAnimation("position", duration: duration)
             return (duration, { springAnimationValueAt(spring, CGFloat($0)) })

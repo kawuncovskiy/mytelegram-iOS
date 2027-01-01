@@ -1714,7 +1714,7 @@ public class StickerPickerScreen: ViewController {
                 if isLandscape {
                     self.containerView.layer.cornerRadius = 0.0
                 } else {
-                    self.containerView.layer.cornerRadius = 30.0
+                    self.containerView.layer.cornerRadius = 12.0
                 }
                 self.containerView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
                 

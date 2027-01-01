@@ -1162,7 +1162,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                     backgroundTransition = .immediate
                     textInputBackgroundView.frame = CGRect(origin: CGPoint(x: backgroundFrame.minX, y: layout.size.height), size: backgroundSize)
                 }
-                textInputBackgroundView.update(size: backgroundSize, cornerRadius: min(20.0, backgroundSize.height * 0.5), isDark: self.presentationData.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: backgroundTransition)
+                textInputBackgroundView.update(size: backgroundSize, cornerRadius: 10.0, isDark: self.presentationData.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: backgroundTransition)
                 transition.updateFrame(view: textInputBackgroundView, frame: backgroundFrame)
             }
         }

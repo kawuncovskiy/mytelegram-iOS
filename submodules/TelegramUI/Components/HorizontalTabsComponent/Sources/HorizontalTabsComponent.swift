@@ -1416,7 +1416,8 @@ private final class ItemComponent: Component {
                         font: Font.medium(12.0),
                         background: badgeData.isAccent ? component.theme.list.itemCheckColors.fillColor : component.theme.chatList.unreadBadgeInactiveBackgroundColor,
                         foreground: component.theme.list.itemCheckColors.foregroundColor,
-                        insets: UIEdgeInsets(top: 1.0, left: 5.0, bottom: 2.0, right: 5.0)
+                        insets: UIEdgeInsets(top: 1.0, left: 5.0, bottom: 2.0, right: 5.0),
+                        cornerRadius: badgeData.title.rangeOfCharacter(from: .letters) != nil ? 5.0 : nil
                     )),
                     environment: {},
                     containerSize: CGSize(width: 100.0, height: 100.0)

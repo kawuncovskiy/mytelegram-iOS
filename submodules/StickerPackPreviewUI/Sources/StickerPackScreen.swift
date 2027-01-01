@@ -668,11 +668,11 @@ private final class StickerPackContainer: ASDisplayNode {
         
         self.gridNode.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         self.gridNode.clipsToBounds = true
-        self.gridNode.layer.cornerRadius = 40.0
+        self.gridNode.layer.cornerRadius = 12.0
         
         self.topEdgeEffectView.clipsToBounds = true
         self.topEdgeEffectView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-        self.topEdgeEffectView.layer.cornerRadius = 40.0
+        self.topEdgeEffectView.layer.cornerRadius = 12.0
         self.topContainerNode.view.addSubview(self.topEdgeEffectView)
         self.bottomContainerNode.view.addSubview(self.bottomEdgeEffectView)
     }
@@ -2530,7 +2530,7 @@ private final class StickerPackScreenNode: ViewControllerTracingNode {
         let containerInsets: UIEdgeInsets
         if case .regular = layout.metrics.widthClass {
             self.dimNode.backgroundColor = UIColor(white: 0.0, alpha: 0.01)
-            self.containerContainingNode.cornerRadius = 38.0
+            self.containerContainingNode.cornerRadius = 12.0
             
             let size = CGSize(width: 390.0, height: min(560.0, layout.size.height - 60.0))
             var contentRect: CGRect

@@ -42,28 +42,16 @@ public enum WallpaperControlsGlass {
     /// The dimming the dark glass carries before iOS 27, so that white content stays readable over a light wallpaper
     /// (what the stock dark `.clear` glass uses). iOS 27's glass takes no tint.
     public static var dimColor: UIColor {
-        if #available(iOS 27.0, *) {
-            return .clear
-        } else {
-            return UIColor(white: 0.0, alpha: 0.28)
-        }
+        return UIColor(white: 0.0, alpha: 0.28)
     }
 
     public static func tint(isDark: Bool) -> GlassBackgroundView.TintColor {
         let color: UIColor = isDark ? WallpaperControlsGlass.dimColor : .clear
-        if #available(iOS 27.0, *) {
-            return GlassBackgroundView.TintColor(kind: .custom(style: .default, color: color))
-        } else {
-            return GlassBackgroundView.TintColor(kind: .custom(style: .clear, color: color))
-        }
+        return GlassBackgroundView.TintColor(kind: .custom(style: .clear, color: color))
     }
 
     public static var isClear: Bool {
-        if #available(iOS 27.0, *) {
-            return false
-        } else {
-            return true
-        }
+        return true
     }
 
     public static var blurRadius: CGFloat? {
@@ -146,7 +134,8 @@ public final class WallpaperOptionBackgroundNode: ASDisplayNode {
     public func updateLayout(size: CGSize, transition: ContainedViewLayoutTransition = .immediate) {
         self.validSize = size
         self.glassView.nativeBlurRadius = WallpaperControlsGlass.blurRadius
-        self.glassView.update(size: size, cornerRadius: size.height * 0.5, isDark: self.isDark, tintColor: WallpaperControlsGlass.tint(isDark: self.isDark), isInteractive: true, transition: ComponentTransition(transition))
+        let isRectangular = size.width > size.height * 1.05
+        self.glassView.update(size: size, cornerRadius: isRectangular ? min(10.0, size.height * 0.35) : size.height * 0.5, isDark: self.isDark, tintColor: WallpaperControlsGlass.tint(isDark: self.isDark), isInteractive: false, transition: ComponentTransition(transition))
     }
 }
 
@@ -267,7 +256,8 @@ public final class WallpaperNavigationButtonNode: HighlightTrackingButtonNode {
         let size = self.bounds.size
         self.backgroundNode.frame = self.bounds
         self.backgroundNode.updateLayout(size: self.backgroundNode.bounds.size)
-        self.backgroundNode.cornerRadius = size.height / 2.0
+        let isRectangular = size.width > size.height * 1.05
+        self.backgroundNode.cornerRadius = isRectangular ? min(10.0, size.height * 0.35) : size.height * 0.5
         
         self.iconNode.frame = self.bounds
         

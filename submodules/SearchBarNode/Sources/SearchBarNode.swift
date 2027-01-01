@@ -1213,7 +1213,7 @@ public class SearchBarNode: ASDisplayNode, UITextFieldDelegate {
         case .inlineNavigation, .glass:
             verticalOffset = -textBackgroundHeight
         case .legacy, .modern:
-            verticalOffset = boundingSize.height - 82.0
+            verticalOffset = boundingSize.height - 78.0
         }
         let cancelButtonSize = self.cancelButton.measure(CGSize(width: 100.0, height: CGFloat.infinity))
         transition.updateFrame(node: self.cancelButton, frame: CGRect(origin: CGPoint(x: contentFrame.maxX - 10.0 - cancelButtonSize.width, y: verticalOffset + textBackgroundHeight + floorToScreenPixels((textBackgroundHeight - cancelButtonSize.height) / 2.0)), size: cancelButtonSize))

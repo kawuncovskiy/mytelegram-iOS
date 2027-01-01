@@ -254,12 +254,12 @@ public final class ChatButtonKeyboardInputNode: ChatInputNode, UIScrollViewDeleg
         self.scrollNode.view.delegate = self
         
         self.scrollNode.view.clipsToBounds = true
-        self.scrollNode.cornerRadius = 30.0
+        self.scrollNode.cornerRadius = 0.0
         self.scrollNode.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         self.scrollNode.view.scrollsToTop = false
         
         self.backgroundTintMaskView.clipsToBounds = true
-        self.backgroundTintMaskView.layer.cornerRadius = 30.0
+        self.backgroundTintMaskView.layer.cornerRadius = 0.0
         self.backgroundTintMaskView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
     }
     

@@ -162,7 +162,7 @@ public final class ChatFloatingTopicsPanel: Component {
                 currentPanelBackgroundFrame = sidePanelBackgroundFrame
                 if let sidePanelView = sidePanel.view as? ChatSideTopicsPanel.View {
                     if sidePanelView.superview == nil {
-                        sidePanelView.layer.cornerRadius = 20.0
+                        sidePanelView.layer.cornerRadius = 12.0
                         sidePanelView.clipsToBounds = true
                         self.addSubview(sidePanelView)
                         
@@ -227,7 +227,7 @@ public final class ChatFloatingTopicsPanel: Component {
                 if let topPanelView = topPanel.view as? ChatSideTopicsPanel.View {
                     if topPanelView.superview == nil {
                         topPanelView.clipsToBounds = true
-                        topPanelView.layer.cornerRadius = 20.0
+                        topPanelView.layer.cornerRadius = 12.0
                         self.addSubview(topPanelView)
                         topPanelView.frame = CGRect(origin: CGPoint(x: 8.0, y: 0.0), size: CGSize(width: 80.0 + 16.0, height: topPanelFrame.height))
                     }
@@ -264,7 +264,7 @@ public final class ChatFloatingTopicsPanel: Component {
                     defaultGlassTintColor = .init(kind: .panel)
                 }
                 
-                sharedPanelBackgroundView.update(size: currentPanelBackgroundFrame.size, cornerRadius: 20.0, isDark: component.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, transition: transition)
+                sharedPanelBackgroundView.update(size: currentPanelBackgroundFrame.size, cornerRadius: 12.0, isDark: component.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, transition: transition)
             }
             
             transition.setFrame(view: self.containerView, frame: CGRect(origin: CGPoint(), size: availableSize))

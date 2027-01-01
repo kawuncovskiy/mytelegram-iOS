@@ -502,12 +502,12 @@ public final class DatePickerNode: ASDisplayNode {
         self.dateButtonNode = HighlightableButtonNode()
         self.dateButtonNode.clipsToBounds = true
         self.dateButtonNode.backgroundColor = theme.segmentedControlTheme.backgroundColor
-        self.dateButtonNode.cornerRadius = 18.0
+        self.dateButtonNode.cornerRadius = 8.0
         
         self.timeButtonNode = HighlightableButtonNode()
         self.timeButtonNode.clipsToBounds = true
         self.timeButtonNode.backgroundColor = theme.segmentedControlTheme.backgroundColor
-        self.timeButtonNode.cornerRadius = 18.0
+        self.timeButtonNode.cornerRadius = 8.0
         
         self.gridAccessibilityNode = AccessibilityAreaNode()
         self.gridAccessibilityNode.accessibilityLabel = strings.VoiceOver_DatePicker_Date

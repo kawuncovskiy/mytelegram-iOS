@@ -775,20 +775,10 @@ public final class ButtonComponent: Component {
                 self.contentItem = contentItem
             }
             
-            let isRectangular = availableSize.width > availableSize.height * 1.35
             let rawCornerRadius = component.background.cornerRadius
-            let cornerRadius: CGFloat
-            if isRectangular {
-                if rawCornerRadius <= 0.0 || rawCornerRadius >= availableSize.height * 0.4 {
-                    cornerRadius = min(10.0, availableSize.height * 0.35)
-                } else {
-                    cornerRadius = min(rawCornerRadius, 12.0)
-                }
-            } else {
-                cornerRadius = rawCornerRadius
-            }
+            let estimatedPadding = rawCornerRadius > 0.0 ? min(rawCornerRadius, 12.0) : 0.0
             
-            var maxContentWidth = availableSize.width - cornerRadius
+            var maxContentWidth = availableSize.width - estimatedPadding
             if let contentInsets = component.contentInsets {
                 if contentInsets.left == 0.0 && contentInsets.right == 0.0 {
                     maxContentWidth = availableSize.width
@@ -804,7 +794,20 @@ public final class ButtonComponent: Component {
             
             var size = availableSize
             if component.fitToContentWidth {
-                size.width = floor(contentSize.width + cornerRadius * 1.5)
+                let horizontalPad = max(20.0, min(rawCornerRadius, 18.0) * 1.5)
+                size.width = floor(contentSize.width + horizontalPad)
+            }
+            
+            let isSquareIconButton = abs(size.width - size.height) <= 2.0 && rawCornerRadius >= size.height * 0.45
+            let cornerRadius: CGFloat
+            if isSquareIconButton {
+                cornerRadius = rawCornerRadius
+            } else if rawCornerRadius <= 0.0 {
+                cornerRadius = 0.0
+            } else if rawCornerRadius > 12.0 || rawCornerRadius >= size.height * 0.4 {
+                cornerRadius = size.height >= 40.0 ? 11.0 : min(10.0, max(6.0, size.height * 0.3))
+            } else {
+                cornerRadius = rawCornerRadius
             }
             
             let contentContainerView: UIView

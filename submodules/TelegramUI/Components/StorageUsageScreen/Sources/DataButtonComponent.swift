@@ -67,7 +67,7 @@ final class DataButtonComponent: Component {
             super.init(frame: frame)
 
             self.clipsToBounds = true
-            self.layer.cornerRadius = 26.0
+            self.layer.cornerRadius = 11.0
             
             self.highligthedChanged = { [weak self] isHighlighted in
                 guard let self, let component = self.component, let highlightBackgroundFrame = self.highlightBackgroundFrame else {

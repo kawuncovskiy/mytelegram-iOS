@@ -274,7 +274,7 @@ private final class GiftValueSheetContent: CombinedComponent {
                 transition: .immediate
             )
             let titleBackground = titleBackground.update(
-                component: RoundedRectangle(color: theme.actionSheet.controlAccentColor, cornerRadius: 24.0),
+                component: RoundedRectangle(color: theme.actionSheet.controlAccentColor, cornerRadius: 12.0),
                 environment: {},
                 availableSize: CGSize(width: title.size.width + 32.0, height: 48.0),
                 transition: .immediate

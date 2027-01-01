@@ -1121,6 +1121,8 @@ plist_fragment(
     <string>Telegram</string>
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
+    <key>UIDesignRequiresCompatibility</key>
+    <true/>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionAttributes</key>
@@ -1226,6 +1228,8 @@ plist_fragment(
     <string>Telegram</string>
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
+    <key>UIDesignRequiresCompatibility</key>
+    <true/>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionAttributes</key>

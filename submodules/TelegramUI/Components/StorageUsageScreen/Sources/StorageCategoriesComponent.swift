@@ -94,7 +94,7 @@ final class StorageCategoriesComponent: Component {
             super.init(frame: frame)
             
             self.clipsToBounds = true
-            self.layer.cornerRadius = 26.0
+            self.layer.cornerRadius = 11.0
         }
         
         required init?(coder: NSCoder) {

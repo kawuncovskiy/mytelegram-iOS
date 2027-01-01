@@ -1524,8 +1524,13 @@ private final class EmptyAttachedDescriptionNode: HighlightTrackingButtonNode {
             self.badgeTextNode.frame = badgeTextFrame
             
             let badgeBackgroundFrame = badgeTextFrame.insetBy(dx: -4.0, dy: -1.0)
-            if badgeBackgroundFrame.height != self.badgeBackgroundView.image?.size.height {
-                self.badgeBackgroundView.image = generateStretchableFilledCircleImage(diameter: badgeBackgroundFrame.height, color: serviceColor.primaryText.withMultipliedAlpha(0.1))
+            if self.badgeBackgroundView.image == nil {
+                self.badgeBackgroundView.image = generateImage(CGSize(width: 12.0, height: 12.0), rotatedContext: { imgSize, context in
+                    context.clear(CGRect(origin: CGPoint(), size: imgSize))
+                    context.setFillColor(serviceColor.primaryText.withMultipliedAlpha(0.1).cgColor)
+                    context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: imgSize), cornerRadius: 5.0).cgPath)
+                    context.fillPath()
+                })?.stretchableImage(withLeftCapWidth: 6, topCapHeight: 6)
             }
             self.badgeBackgroundView.frame = badgeBackgroundFrame
         }

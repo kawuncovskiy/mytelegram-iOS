@@ -58,7 +58,7 @@ public final class ChatListSearchFiltersContainerNode: ASDisplayNode {
         let componentTransition: ComponentTransition = isFirstTime ? .immediate : ComponentTransition(proposedTransition)
         let layoutTransition: ContainedViewLayoutTransition = isFirstTime ? .immediate : proposedTransition
         
-        self.classicBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: layoutTransition)
+        self.classicBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor, transition: layoutTransition)
         layoutTransition.updateFrame(node: self.classicBackgroundNode, frame: CGRect(origin: CGPoint(), size: size))
         self.classicBackgroundNode.update(size: size, transition: layoutTransition)
         

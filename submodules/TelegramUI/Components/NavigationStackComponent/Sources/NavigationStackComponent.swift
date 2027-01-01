@@ -129,7 +129,7 @@ public final class NavigationStackComponent<ChildEnvironment: Equatable>: Compon
             self.addSubview(self.dimView)
             
             self.clipsToBounds = true
-            self.layer.cornerRadius = 40.0
+            self.layer.cornerRadius = 12.0
             self.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         }
         
