@@ -9,18 +9,20 @@ import TelegramPresentationData
 import MultilineTextComponent
 import ViewControllerComponent
 import ComponentDisplayAdapters
-import GlassBackgroundComponent
 
 public final class AlertComponentEnvironment: Equatable {
     public let theme: PresentationTheme
     public let strings: PresentationStrings
+    public let isActionSheet: Bool
     
     public init(
         theme: PresentationTheme,
-        strings: PresentationStrings
+        strings: PresentationStrings,
+        isActionSheet: Bool = false
     ) {
         self.theme = theme
         self.strings = strings
+        self.isActionSheet = isActionSheet
     }
     
     public static func ==(lhs: AlertComponentEnvironment, rhs: AlertComponentEnvironment) -> Bool {
@@ -28,6 +30,9 @@ public final class AlertComponentEnvironment: Equatable {
             return false
         }
         if lhs.strings !== rhs.strings {
+            return false
+        }
+        if lhs.isActionSheet != rhs.isActionSheet {
             return false
         }
         return true
@@ -69,8 +74,22 @@ private final class AlertScreenComponent: Component {
     
     final class View: UIView, UIGestureRecognizerDelegate {
         private let dimView = UIView()
-        private let containerView = GlassBackgroundContainerView()
-        private let backgroundView = GlassBackgroundView()
+        private let sheetContainerView = UIView()
+        
+        private let mainCardView = UIView()
+        private let mainBlurView = UIVisualEffectView(effect: nil)
+        private let mainTintView = UIView()
+        private let mainContentView = UIView()
+        private var separatorLayers: [SimpleLayer] = []
+        
+        private let cancelCardView = UIView()
+        private let cancelBlurView = UIVisualEffectView(effect: nil)
+        private let cancelTintView = UIView()
+        private let cancelContentView = UIView()
+        
+        private var lastBackgroundType: PresentationThemeActionSheetBackgroundType?
+        private var isActionSheetMode: Bool = false
+        private var currentSheetTravelDistance: CGFloat = 0.0
         
         private var disposable: Disposable?
         private var content: [AnyComponentWithIdentity<AlertComponentEnvironment>]?
@@ -109,17 +128,41 @@ private final class AlertScreenComponent: Component {
             super.init(frame: frame)
             
             self.dimView.alpha = 0.0
-            self.dimView.backgroundColor = UIColor(rgb: 0x000000, alpha: 0.2)
+            self.dimView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
+            
+            self.mainCardView.clipsToBounds = true
+            self.mainCardView.layer.cornerRadius = 14.0
+            if #available(iOS 13.0, *) {
+                self.mainCardView.layer.cornerCurve = .continuous
+            }
+            self.mainBlurView.isUserInteractionEnabled = false
+            self.mainTintView.isUserInteractionEnabled = false
+            self.mainCardView.addSubview(self.mainBlurView)
+            self.mainCardView.addSubview(self.mainTintView)
+            self.mainCardView.addSubview(self.mainContentView)
+            
+            self.cancelCardView.clipsToBounds = true
+            self.cancelCardView.layer.cornerRadius = 13.0
+            if #available(iOS 13.0, *) {
+                self.cancelCardView.layer.cornerCurve = .continuous
+            }
+            self.cancelCardView.isHidden = true
+            self.cancelBlurView.isUserInteractionEnabled = false
+            self.cancelTintView.isUserInteractionEnabled = false
+            self.cancelCardView.addSubview(self.cancelBlurView)
+            self.cancelCardView.addSubview(self.cancelTintView)
+            self.cancelCardView.addSubview(self.cancelContentView)
             
             self.addSubview(self.dimView)
-            self.addSubview(self.containerView)
-            self.containerView.contentView.addSubview(self.backgroundView)
+            self.addSubview(self.sheetContainerView)
+            self.sheetContainerView.addSubview(self.mainCardView)
+            self.sheetContainerView.addSubview(self.cancelCardView)
             
             self.dimView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.dimTapped)))
             
             let tapRecognizer = ActionSelectionGestureRecognizer(target: self, action: #selector(self.actionTapped(_:)))
             tapRecognizer.delegate = self
-            self.backgroundView.addGestureRecognizer(tapRecognizer)
+            self.sheetContainerView.addGestureRecognizer(tapRecognizer)
         }
         
         required init?(coder: NSCoder) {
@@ -132,10 +175,13 @@ private final class AlertScreenComponent: Component {
         
         override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             if gestureRecognizer is ActionSelectionGestureRecognizer {
-                let location = gestureRecognizer.location(in: self.backgroundView)
+                let location = gestureRecognizer.location(in: self.sheetContainerView)
                 for (_, action) in self.actionItems {
-                    if let actionView = action.view, actionView.frame.contains(location) {
-                        return true
+                    if let actionView = action.view, actionView.superview != nil {
+                        let actionFrame = actionView.convert(actionView.bounds, to: self.sheetContainerView)
+                        if actionFrame.contains(location) {
+                            return true
+                        }
                     }
                 }
                 return false
@@ -145,19 +191,22 @@ private final class AlertScreenComponent: Component {
         }
         
         @objc private func actionTapped(_ gestureRecognizer: ActionSelectionGestureRecognizer) {
-            let location = gestureRecognizer.location(in: self.backgroundView)
+            let location = gestureRecognizer.location(in: self.sheetContainerView)
             switch gestureRecognizer.state {
             case .began, .changed:
                 var highlightedActionId: AnyHashable?
                 for (actionId, action) in self.actionItems {
-                    if let actionView = action.view, actionView.frame.contains(location) {
-                        highlightedActionId = actionId
-                        break
+                    if let actionView = action.view, actionView.superview != nil {
+                        let actionFrame = actionView.convert(actionView.bounds, to: self.sheetContainerView)
+                        if actionFrame.contains(location) {
+                            highlightedActionId = actionId
+                            break
+                        }
                     }
                 }
                 if self.highlightedAction != highlightedActionId {
                     self.highlightedAction = highlightedActionId
-                    self.state?.updated(transition: .easeInOut(duration: 0.2))
+                    self.state?.updated(transition: .easeInOut(duration: 0.12))
                     
                     if case .changed = gestureRecognizer.state, highlightedActionId != nil {
                         self.hapticFeedback.tap()
@@ -167,11 +216,11 @@ private final class AlertScreenComponent: Component {
                 if let _ = self.highlightedAction {
                     self.performHighlightedAction()
                     self.highlightedAction = nil
-                    self.state?.updated(transition: .easeInOut(duration: 0.2))
+                    self.state?.updated(transition: .easeInOut(duration: 0.15))
                 }
             case .cancelled:
                 self.highlightedAction = nil
-                self.state?.updated(transition: .easeInOut(duration: 0.2))
+                self.state?.updated(transition: .easeInOut(duration: 0.15))
             default:
                 break
             }
@@ -196,29 +245,45 @@ private final class AlertScreenComponent: Component {
         }
         
         func animateIn() {
-            let alphaTransition = ComponentTransition(animation: .curve(duration: 0.2, curve: .linear))
-            let scaleTransition = ComponentTransition(animation: .curve(duration: 0.5, curve: .spring))
-            alphaTransition.setAlpha(view: self.dimView, alpha: 1.0)
-            
-            scaleTransition.animateScale(view: self.backgroundView, from: 0.8, to: 1.0)
-            alphaTransition.animateAlpha(view: self.containerView, from: 0.0, to: 1.0)
+            if self.isActionSheetMode {
+                let alphaTransition = ComponentTransition(animation: .curve(duration: 0.3, curve: .linear))
+                alphaTransition.setAlpha(view: self.dimView, alpha: 1.0)
+                let offset = max(200.0, self.currentSheetTravelDistance)
+                self.sheetContainerView.layer.animatePosition(from: CGPoint(x: 0.0, y: offset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
+            } else {
+                let alphaTransition = ComponentTransition(animation: .curve(duration: 0.25, curve: .linear))
+                let scaleTransition = ComponentTransition(animation: .curve(duration: 0.5, curve: .spring))
+                alphaTransition.setAlpha(view: self.dimView, alpha: 1.0)
+                scaleTransition.animateScale(view: self.sheetContainerView, from: 0.8, to: 1.0)
+                alphaTransition.animateAlpha(view: self.sheetContainerView, from: 0.0, to: 1.0)
+            }
         }
         
         func animateOut(completion: @escaping () -> Void) {
-            let transition = ComponentTransition(animation: .curve(duration: 0.2, curve: .linear))
-            transition.setAlpha(view: self.dimView, alpha: 0.0, completion: { _ in
-                completion()
-            })
-            var initialAlpha: CGFloat = 1.0
-            if let presentationLayer = self.containerView.layer.presentation() {
-                initialAlpha = CGFloat(presentationLayer.opacity)
+            if self.isActionSheetMode {
+                let transition = ComponentTransition(animation: .curve(duration: 0.25, curve: .linear))
+                transition.setAlpha(view: self.dimView, alpha: 0.0)
+                let offset = max(200.0, self.currentSheetTravelDistance)
+                self.sheetContainerView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: offset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeOut.rawValue, removeOnCompletion: false, additive: true, completion: { _ in
+                    completion()
+                })
+            } else {
+                let transition = ComponentTransition(animation: .curve(duration: 0.25, curve: .linear))
+                transition.setAlpha(view: self.dimView, alpha: 0.0, completion: { _ in
+                    completion()
+                })
+                var initialAlpha: CGFloat = 1.0
+                if let presentationLayer = self.sheetContainerView.layer.presentation() {
+                    initialAlpha = CGFloat(presentationLayer.opacity)
+                }
+                self.sheetContainerView.layer.animateAlpha(from: initialAlpha, to: 0.0, duration: 0.25, removeOnCompletion: false)
+                self.sheetContainerView.layer.animateScale(from: 1.0, to: 0.8, duration: 0.3, removeOnCompletion: false)
             }
-            self.containerView.layer.animateAlpha(from: initialAlpha, to: 0.0, duration: 0.2, removeOnCompletion: false)
         }
         
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             let result = super.hitTest(point, with: event)
-            if result === self.containerView.contentView {
+            if result === self.sheetContainerView {
                 return self.dimView
             }
             return result
@@ -349,19 +414,58 @@ private final class AlertScreenComponent: Component {
             
             self.component = component
             
-            var alertHeight: CGFloat = 0.0
-            let alertWidth: CGFloat = 300.0
-            let contentTopInset: CGFloat = 22.0
-            let contentBottomInset: CGFloat = 21.0
-            let contentSideInset: CGFloat = 30.0
-            let contentSpacing: CGFloat = 8.0
-            let actionSideInset: CGFloat = 16.0
-            let actionSpacing: CGFloat = 8.0
-            let fullWidthActionSize = CGSize(width: alertWidth - actionSideInset * 2.0, height: AlertActionComponent.actionHeight)
-            let halfWidthActionSize = CGSize(width: (alertWidth - actionSideInset * 2.0 - actionSpacing) / 2.0, height: AlertActionComponent.actionHeight)
-    
-            let alertEnvironment = AlertComponentEnvironment(theme: environment.theme, strings: environment.strings)
+            var isActionSheetContent = true
+            var hasWideRichContent = false
+            if let content = self.content {
+                for item in content {
+                    let wrapped = item.component.wrapped
+                    let typeName = String(describing: type(of: wrapped))
+                    if !(wrapped is AlertTitleComponent || wrapped is AlertTextComponent || typeName.contains("AlertHeaderComponent")) {
+                        isActionSheetContent = false
+                    }
+                    if typeName.contains("Table") || typeName.contains("WebpagePreview") || typeName.contains("TransferHeader") {
+                        hasWideRichContent = true
+                    }
+                }
+            }
+            let actionsCount = self.actions?.count ?? 0
+            let isActionSheetMode: Bool
+            if case .vertical = component.configuration.actionAlignment, component.configuration.dismissOnOutsideTap, isActionSheetContent, actionsCount >= 2 {
+                isActionSheetMode = true
+            } else {
+                isActionSheetMode = false
+            }
+            self.isActionSheetMode = isActionSheetMode
             
+            let actionSheetTheme = environment.theme.actionSheet
+            self.dimView.backgroundColor = isActionSheetMode ? actionSheetTheme.dimColor : UIColor(white: 0.0, alpha: 0.5)
+            if self.lastBackgroundType != actionSheetTheme.backgroundType {
+                self.lastBackgroundType = actionSheetTheme.backgroundType
+                let blurStyle: UIBlurEffect.Style = actionSheetTheme.backgroundType == .light ? .light : .dark
+                self.mainBlurView.effect = UIBlurEffect(style: blurStyle)
+                self.cancelBlurView.effect = UIBlurEffect(style: blurStyle)
+            }
+            self.mainTintView.backgroundColor = actionSheetTheme.itemBackgroundColor
+            self.cancelTintView.backgroundColor = actionSheetTheme.itemBackgroundColor
+            
+            let cardCornerRadius: CGFloat = isActionSheetMode ? 13.0 : 14.0
+            self.mainCardView.layer.cornerRadius = cardCornerRadius
+            self.cancelCardView.layer.cornerRadius = cardCornerRadius
+            
+            let sheetSideInset: CGFloat = 10.0
+            let alertWidth: CGFloat = isActionSheetMode ? min(availableSize.width - sheetSideInset * 2.0, 394.0) : (hasWideRichContent ? 284.0 : 270.0)
+            let contentTopInset: CGFloat = isActionSheetMode ? 16.0 : 18.0
+            let contentBottomInset: CGFloat = isActionSheetMode ? 16.0 : 18.0
+            let contentSideInset: CGFloat = isActionSheetMode ? 16.0 : 18.0
+            let contentSpacing: CGFloat = 6.0
+            let actionHeight: CGFloat = isActionSheetMode ? AlertActionComponent.actionSheetActionHeight : AlertActionComponent.actionHeight
+            let fullWidthActionSize = CGSize(width: alertWidth, height: actionHeight)
+            let halfWidthLeft = floor(alertWidth / 2.0)
+            let halfWidthActionSize = CGSize(width: halfWidthLeft, height: actionHeight)
+    
+            let alertEnvironment = AlertComponentEnvironment(theme: environment.theme, strings: environment.strings, isActionSheet: isActionSheetMode)
+            
+            var alertHeight: CGFloat = 0.0
             var contentOriginY: CGFloat = 0.0
             var validContentIds: Set<AnyHashable> = Set()
             if let content = self.content {
@@ -393,10 +497,9 @@ private final class AlertScreenComponent: Component {
                     )
                     let itemFrame = CGRect(origin: CGPoint(x: contentSideInset, y: contentOriginY), size: itemSize)
                     if let itemView = item.view {
-                        if itemView.superview == nil {
-                            self.backgroundView.contentView.addSubview(itemView)
+                        if itemView.superview !== self.mainContentView {
+                            self.mainContentView.addSubview(itemView)
                             item.parentState = state
-                            
                             transition.animateAlpha(view: itemView, from: 0.0, to: 1.0)
                         }
                         itemTransition.setFrame(view: itemView, frame: itemFrame)
@@ -425,38 +528,37 @@ private final class AlertScreenComponent: Component {
                 alertHeight += contentBottomInset
             }
             
+            var separatorFrames: [CGRect] = []
+            var separatedCancelAction: AlertScreen.Action?
+            
             if let actions = self.actions {
-                let genericActionTheme = AlertActionComponent.Theme(
-                    background: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.1),
-                    foreground: environment.theme.actionSheet.primaryTextColor,
-                    secondary: environment.theme.actionSheet.secondaryTextColor,
-                    font: .regular
-                )
-                let defaultActionTheme = AlertActionComponent.Theme(
-                    background: environment.theme.actionSheet.controlAccentColor,
-                    foreground: environment.theme.list.itemCheckColors.foregroundColor,
-                    secondary: environment.theme.list.itemCheckColors.foregroundColor.withMultipliedAlpha(0.85),
-                    font: .bold
-                )
-                let destructiveActionTheme = AlertActionComponent.Theme(
-                    background: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.1),
-                    foreground: environment.theme.list.itemDestructiveColor,
-                    secondary: environment.theme.list.itemDestructiveColor.withMultipliedAlpha(0.6),
-                    font: .regular
-                )
-                let defaultDestructiveActionTheme = AlertActionComponent.Theme(
-                    background: environment.theme.list.itemDestructiveColor,
-                    foreground: .white,
-                    secondary: .white.withMultipliedAlpha(0.6),
-                    font: .bold
-                )
+                let highlightBackground = actionSheetTheme.itemHighlightedBackgroundColor
+                
+                let primaryActions: [AlertScreen.Action]
+                if isActionSheetMode, actions.count >= 2, let cancelIndex = actions.lastIndex(where: { action in
+                    guard action.type == .generic else {
+                        return false
+                    }
+                    return action.title == environment.strings.Common_Cancel || action.title == environment.strings.Common_Close
+                }) {
+                    separatedCancelAction = actions[cancelIndex]
+                    var remaining = actions
+                    remaining.remove(at: cancelIndex)
+                    primaryActions = remaining
+                } else {
+                    primaryActions = actions
+                    separatedCancelAction = nil
+                }
                 
                 var effectiveActionLayout: ActionLayout = .horizontal
-                if case .vertical = component.configuration.actionAlignment {
+                if isActionSheetMode {
                     effectiveActionLayout = .vertical
-                } else if actions.count == 1 {
+                } else if case .vertical = component.configuration.actionAlignment {
+                    effectiveActionLayout = .vertical
+                } else if primaryActions.count != 2 {
                     effectiveActionLayout = .vertical
                 }
+                
                 var actionTransitions: [AnyHashable: ComponentTransition] = [:]
                 var validActionIds: Set<AnyHashable> = Set()
                 for action in actions {
@@ -475,17 +577,61 @@ private final class AlertScreenComponent: Component {
                     }
                     actionTransitions[action.id] = itemTransition
                     
+                    let isSeparatedCancel = separatedCancelAction?.id == action.id
                     let actionTheme: AlertActionComponent.Theme
-                    switch action.type {
-                    case .generic:
-                        actionTheme = genericActionTheme
-                    case .default:
-                        actionTheme = defaultActionTheme
-                    case .destructive:
-                        actionTheme = destructiveActionTheme
-                    case .defaultDestructive:
-                        actionTheme = defaultDestructiveActionTheme
+                    if isActionSheetMode {
+                        let foreground: UIColor
+                        let secondary: UIColor
+                        let font: AlertActionComponent.Theme.Font
+                        switch action.type {
+                        case .destructive, .defaultDestructive:
+                            foreground = actionSheetTheme.destructiveActionTextColor
+                            secondary = actionSheetTheme.destructiveActionTextColor.withMultipliedAlpha(0.6)
+                            font = .actionSheetRegular
+                        case .generic, .default:
+                            foreground = actionSheetTheme.standardActionTextColor
+                            secondary = actionSheetTheme.secondaryTextColor
+                            font = isSeparatedCancel ? .actionSheetBold : .actionSheetRegular
+                        }
+                        actionTheme = AlertActionComponent.Theme(
+                            background: highlightBackground,
+                            foreground: foreground,
+                            secondary: secondary,
+                            font: font
+                        )
+                    } else {
+                        switch action.type {
+                        case .generic:
+                            actionTheme = AlertActionComponent.Theme(
+                                background: highlightBackground,
+                                foreground: actionSheetTheme.controlAccentColor,
+                                secondary: actionSheetTheme.secondaryTextColor,
+                                font: .regular
+                            )
+                        case .default:
+                            actionTheme = AlertActionComponent.Theme(
+                                background: highlightBackground,
+                                foreground: actionSheetTheme.controlAccentColor,
+                                secondary: actionSheetTheme.secondaryTextColor,
+                                font: .bold
+                            )
+                        case .destructive:
+                            actionTheme = AlertActionComponent.Theme(
+                                background: highlightBackground,
+                                foreground: actionSheetTheme.destructiveActionTextColor,
+                                secondary: actionSheetTheme.destructiveActionTextColor.withMultipliedAlpha(0.6),
+                                font: .regular
+                            )
+                        case .defaultDestructive:
+                            actionTheme = AlertActionComponent.Theme(
+                                background: highlightBackground,
+                                foreground: actionSheetTheme.destructiveActionTextColor,
+                                secondary: actionSheetTheme.destructiveActionTextColor.withMultipliedAlpha(0.6),
+                                font: .bold
+                            )
+                        }
                     }
+                    
                     let itemSize = item.update(
                         transition: itemTransition,
                         component: AnyComponent(AlertActionComponent(
@@ -498,9 +644,10 @@ private final class AlertScreenComponent: Component {
                         environment: { alertEnvironment },
                         containerSize: fullWidthActionSize
                     )
+                    let targetHostView = isSeparatedCancel ? self.cancelContentView : self.mainContentView
                     if let itemView = item.view {
-                        if itemView.superview == nil {
-                            self.backgroundView.contentView.addSubview(itemView)
+                        if itemView.superview !== targetHostView {
+                            targetHostView.addSubview(itemView)
                         }
                     }
                     
@@ -510,26 +657,31 @@ private final class AlertScreenComponent: Component {
                 }
                 self.effectiveActionLayout = effectiveActionLayout
                 
-                if !actions.isEmpty {
+                let actionsTopY = alertHeight
+                if !primaryActions.isEmpty {
+                    if !contentOriginY.isZero {
+                        separatorFrames.append(CGRect(x: 0.0, y: actionsTopY - UIScreenPixel, width: alertWidth, height: UIScreenPixel))
+                    }
                     let actionsHeight: CGFloat
                     if self.effectiveActionLayout.isVertical {
-                        actionsHeight = fullWidthActionSize.height * CGFloat(actions.count) + actionSpacing * CGFloat(actions.count - 1)
+                        actionsHeight = actionHeight * CGFloat(primaryActions.count)
                     } else {
-                        actionsHeight = fullWidthActionSize.height
+                        actionsHeight = actionHeight
                     }
                     alertHeight += actionsHeight
-                    alertHeight += actionSideInset
                 }
                 
-                var actionOriginX: CGFloat = actionSideInset
+                var actionOriginX: CGFloat = 0.0
                 var actionOriginY: CGFloat
                 switch self.effectiveActionLayout {
-                case .horizontal, .verticalReversed:
-                    actionOriginY = alertHeight - actionSideInset - fullWidthActionSize.height
+                case .horizontal:
+                    actionOriginY = actionsTopY
                 case .vertical:
-                    actionOriginY = alertHeight - actionSideInset - fullWidthActionSize.height * CGFloat( actions.count) - actionSpacing * CGFloat(actions.count - 1)
+                    actionOriginY = actionsTopY
+                case .verticalReversed:
+                    actionOriginY = alertHeight - actionHeight
                 }
-                for action in actions {
+                for (index, action) in primaryActions.enumerated() {
                     guard let item = self.actionItems[action.id], let itemView = item.view as? AlertActionComponent.View else {
                         continue
                     }
@@ -537,18 +689,44 @@ private final class AlertScreenComponent: Component {
                     let itemFrame: CGRect
                     switch self.effectiveActionLayout {
                     case .horizontal:
-                        itemFrame = CGRect(origin: CGPoint(x: actionOriginX, y: actionOriginY), size: halfWidthActionSize)
-                        actionOriginX += halfWidthActionSize.width + actionSpacing
+                        let width = (index == primaryActions.count - 1) ? (alertWidth - actionOriginX) : halfWidthLeft
+                        itemFrame = CGRect(origin: CGPoint(x: actionOriginX, y: actionOriginY), size: CGSize(width: width, height: actionHeight))
+                        if index > 0 {
+                            separatorFrames.append(CGRect(x: actionOriginX - UIScreenPixel, y: actionsTopY, width: UIScreenPixel, height: actionHeight))
+                        }
+                        actionOriginX += width
                     case .vertical:
-                        itemFrame = CGRect(origin: CGPoint(x: actionOriginX, y: actionOriginY), size: fullWidthActionSize)
-                        actionOriginY += fullWidthActionSize.height + actionSpacing
+                        itemFrame = CGRect(origin: CGPoint(x: 0.0, y: actionOriginY), size: fullWidthActionSize)
+                        if index > 0 {
+                            separatorFrames.append(CGRect(x: 0.0, y: actionOriginY - UIScreenPixel, width: alertWidth, height: UIScreenPixel))
+                        }
+                        actionOriginY += actionHeight
                     case .verticalReversed:
-                        itemFrame = CGRect(origin: CGPoint(x: actionOriginX, y: actionOriginY), size: fullWidthActionSize)
-                        actionOriginY -= fullWidthActionSize.height + actionSpacing
+                        itemFrame = CGRect(origin: CGPoint(x: 0.0, y: actionOriginY), size: fullWidthActionSize)
+                        if index > 0 {
+                            separatorFrames.append(CGRect(x: 0.0, y: actionOriginY + actionHeight - UIScreenPixel, width: alertWidth, height: UIScreenPixel))
+                        }
+                        actionOriginY -= actionHeight
                     }
                     itemView.applySize(size: itemFrame.size, transition: itemTransition)
                     itemTransition.setFrame(view: itemView, frame: itemFrame)
                     let actionId = AnyHashable(action.id)
+                    itemView.accessibilityPerform = { [weak self] in
+                        guard let self else {
+                            return
+                        }
+                        self.highlightedAction = actionId
+                        self.performHighlightedAction()
+                        self.highlightedAction = nil
+                    }
+                }
+                
+                if let cancelAction = separatedCancelAction, let item = self.actionItems[cancelAction.id], let itemView = item.view as? AlertActionComponent.View {
+                    let itemTransition = actionTransitions[cancelAction.id] ?? transition
+                    let itemFrame = CGRect(origin: .zero, size: fullWidthActionSize)
+                    itemView.applySize(size: itemFrame.size, transition: itemTransition)
+                    itemTransition.setFrame(view: itemView, frame: itemFrame)
+                    let actionId = AnyHashable(cancelAction.id)
                     itemView.accessibilityPerform = { [weak self] in
                         guard let self else {
                             return
@@ -565,8 +743,7 @@ private final class AlertScreenComponent: Component {
                         removeActionIds.append(id)
                         if let itemView = item.view {
                             if !transition.animation.isImmediate {
-                                itemView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.25, removeOnCompletion: false)
-                                itemView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { _ in
+                                itemView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { _ in
                                     itemView.removeFromSuperview()
                                 })
                             } else {
@@ -580,26 +757,70 @@ private final class AlertScreenComponent: Component {
                 }
             }
             
-            let alertSize = CGSize(width: alertWidth, height: alertHeight)
-            let bounds = CGRect(origin: .zero, size: availableSize)
-            
-            transition.setFrame(view: self.dimView, frame: bounds)
-            transition.setFrame(view: self.containerView, frame: bounds)
-            self.containerView.update(size: availableSize, isDark: environment.theme.overallDarkAppearance, transition: transition)
-            
-            var availableHeight = availableSize.height
-            availableHeight -= environment.statusBarHeight
-            if component.configuration.allowInputInset, environment.inputHeight > 0.0 {
-                availableHeight -= environment.inputHeight
+            while self.separatorLayers.count < separatorFrames.count {
+                let layer = SimpleLayer()
+                self.mainCardView.layer.addSublayer(layer)
+                self.separatorLayers.append(layer)
             }
-                        
-            let alertY = environment.statusBarHeight + floorToScreenPixels((availableHeight - alertSize.height) / 2.0)
-            // Beside iPhone Duo's side strip (`centeredAlertSideInsets`): the screen's center in portrait unless the alert
-            // reaches a corner block, the band's in landscape, as the sheets; with equal insets the full width's center.
-            let sideInsets = centeredAlertSideInsets(alertWidth: alertSize.width, alertMinY: alertY, alertMaxY: alertY + alertSize.height, containerSize: availableSize, safeInsets: environment.safeInsets, reservedCorners: environment.reservedCorners)
-            let alertX = sideInsets.left + floorToScreenPixels((availableSize.width - sideInsets.left - sideInsets.right - alertSize.width) / 2.0)
-            transition.setFrame(view: self.backgroundView, frame: CGRect(origin: CGPoint(x: alertX, y: alertY), size: alertSize))
-            self.backgroundView.update(size: alertSize, cornerRadius: 14.0, isDark: environment.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
+            while self.separatorLayers.count > separatorFrames.count {
+                self.separatorLayers.removeLast().removeFromSuperlayer()
+            }
+            let separatorColor = actionSheetTheme.itemHighlightedBackgroundColor.cgColor
+            for (index, frame) in separatorFrames.enumerated() {
+                let layer = self.separatorLayers[index]
+                layer.backgroundColor = separatorColor
+                transition.setFrame(layer: layer, frame: frame)
+            }
+            
+            let bounds = CGRect(origin: .zero, size: availableSize)
+            transition.setFrame(view: self.dimView, frame: bounds)
+            
+            let mainCardSize = CGSize(width: alertWidth, height: alertHeight)
+            let mainCardFrame = CGRect(origin: .zero, size: mainCardSize)
+            transition.setFrame(view: self.mainCardView, frame: mainCardFrame)
+            transition.setFrame(view: self.mainBlurView, frame: mainCardFrame)
+            transition.setFrame(view: self.mainTintView, frame: mainCardFrame)
+            transition.setFrame(view: self.mainContentView, frame: mainCardFrame)
+            
+            if isActionSheetMode {
+                let groupSpacing: CGFloat = 8.0
+                let cancelHeight: CGFloat = separatedCancelAction != nil ? actionHeight : 0.0
+                let totalHeight = alertHeight + (separatedCancelAction != nil ? (groupSpacing + cancelHeight) : 0.0)
+                if separatedCancelAction != nil {
+                    self.cancelCardView.isHidden = false
+                    let cancelCardFrame = CGRect(x: 0.0, y: alertHeight + groupSpacing, width: alertWidth, height: cancelHeight)
+                    let cancelLocalBounds = CGRect(origin: .zero, size: cancelCardFrame.size)
+                    transition.setFrame(view: self.cancelCardView, frame: cancelCardFrame)
+                    transition.setFrame(view: self.cancelBlurView, frame: cancelLocalBounds)
+                    transition.setFrame(view: self.cancelTintView, frame: cancelLocalBounds)
+                    transition.setFrame(view: self.cancelContentView, frame: cancelLocalBounds)
+                } else {
+                    self.cancelCardView.isHidden = true
+                }
+                
+                var bottomInset = max(10.0, environment.safeInsets.bottom)
+                if !environment.safeInsets.bottom.isZero {
+                    bottomInset = max(10.0, environment.safeInsets.bottom - 2.0)
+                }
+                if component.configuration.allowInputInset, environment.inputHeight > 0.0 {
+                    bottomInset = environment.inputHeight + 10.0
+                }
+                let sheetX = floorToScreenPixels((availableSize.width - alertWidth) / 2.0)
+                let sheetY = max(environment.statusBarHeight + 10.0, availableSize.height - bottomInset - totalHeight)
+                self.currentSheetTravelDistance = totalHeight + bottomInset
+                transition.setFrame(view: self.sheetContainerView, frame: CGRect(x: sheetX, y: sheetY, width: alertWidth, height: totalHeight))
+            } else {
+                self.cancelCardView.isHidden = true
+                var availableHeight = availableSize.height
+                availableHeight -= environment.statusBarHeight
+                if component.configuration.allowInputInset, environment.inputHeight > 0.0 {
+                    availableHeight -= environment.inputHeight
+                }
+                let alertY = environment.statusBarHeight + floorToScreenPixels((availableHeight - alertHeight) / 2.0)
+                let sideInsets = centeredAlertSideInsets(alertWidth: alertWidth, alertMinY: alertY, alertMaxY: alertY + alertHeight, containerSize: availableSize, safeInsets: environment.safeInsets, reservedCorners: environment.reservedCorners)
+                let alertX = sideInsets.left + floorToScreenPixels((availableSize.width - sideInsets.left - sideInsets.right - alertWidth) / 2.0)
+                transition.setFrame(view: self.sheetContainerView, frame: CGRect(x: alertX, y: alertY, width: alertWidth, height: alertHeight))
+            }
             
             return availableSize
         }

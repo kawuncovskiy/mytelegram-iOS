@@ -47,9 +47,9 @@ public final class AlertTableComponent: Component {
                     )
                 ),
                 environment: {},
-                containerSize: CGSize(width: availableSize.width + 20.0, height: availableSize.height)
+                containerSize: CGSize(width: availableSize.width, height: availableSize.height)
             )
-            let tableFrame = CGRect(origin: CGPoint(x: -10.0, y: 5.0), size: tableSize)
+            let tableFrame = CGRect(origin: CGPoint(x: 0.0, y: 5.0), size: tableSize)
             if let tableView = self.table.view {
                 if tableView.superview == nil {
                     self.addSubview(tableView)

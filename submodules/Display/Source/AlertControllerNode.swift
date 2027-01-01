@@ -129,7 +129,7 @@ final class AlertControllerNode: ASDisplayNode {
             self.existingAlertControllerNode = nil
         } else {
             self.centerDimView.backgroundColor = nil
-            self.centerDimView.image = generateStretchableFilledCircleImage(radius: 16.0, color: nil, backgroundColor: UIColor(white: 0.0, alpha: 0.5))
+            self.centerDimView.image = generateStretchableFilledCircleImage(radius: 14.0, color: nil, backgroundColor: UIColor(white: 0.0, alpha: 0.5))
             self.centerDimView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.3)
             
             self.topDimView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.3)

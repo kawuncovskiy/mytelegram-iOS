@@ -117,8 +117,8 @@ public final class AlertCheckComponent: Component {
                 hasShadow: false
             )
             
-            let textFont = Font.regular(15.0)
-            let boldTextFont = Font.semibold(15.0)
+            let textFont = Font.regular(14.0)
+            let boldTextFont = Font.semibold(14.0)
             let textColor = environment.theme.actionSheet.primaryTextColor
             let linkColor = environment.theme.actionSheet.controlAccentColor
             let markdownAttributes = MarkdownAttributes(
@@ -130,7 +130,6 @@ public final class AlertCheckComponent: Component {
                 }
             )
             
-            let inset: CGFloat = -6.0
             let buttonSize = self.button.update(
                 transition: transition,
                 component: AnyComponent(PlainButtonComponent(
@@ -176,14 +175,14 @@ public final class AlertCheckComponent: Component {
                 environment: {
                 },
                 containerSize: CGSize(
-                    width: component.alignment == .default ? availableSize.width - inset * 2.0 : availableSize.width + 20.0,
+                    width: availableSize.width,
                     height: 1000.0
                 )
             )
             let buttonOriginX: CGFloat
             switch component.alignment {
             case .default:
-                buttonOriginX = inset
+                buttonOriginX = 0.0
             case .center:
                 buttonOriginX = floorToScreenPixels((availableSize.width - buttonSize.width) / 2.0)
             }

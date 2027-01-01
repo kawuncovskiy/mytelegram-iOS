@@ -116,7 +116,7 @@ public final class AlertPeerComponent: Component {
             let avatarSize = CGSize(width: 40.0, height: 40.0)
             let verticalInset: CGFloat = 4.0
             let textSpacing: CGFloat = 12.0
-            let textLeft = -6.0 + avatarSize.width + textSpacing
+            let textLeft = avatarSize.width + textSpacing
             let textWidth = max(1.0, availableSize.width - textLeft)
 
             let avatarSizeValue = self.avatar.update(
@@ -134,7 +134,7 @@ public final class AlertPeerComponent: Component {
                 if avatarView.superview == nil {
                     self.addSubview(avatarView)
                 }
-                transition.setFrame(view: avatarView, frame: CGRect(origin: CGPoint(x: -6.0, y: verticalInset), size: avatarSizeValue))
+                transition.setFrame(view: avatarView, frame: CGRect(origin: CGPoint(x: 0.0, y: verticalInset), size: avatarSizeValue))
             }
 
             let titleSize = self.title.update(

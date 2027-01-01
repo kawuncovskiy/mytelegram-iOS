@@ -11,17 +11,18 @@ import Markdown
 import TextFormat
 import AccountContext
 
-private let titleFont = Font.bold(17.0)
-private let defaultTextFont = Font.regular(15.0)
-private let defaultBoldTextFont = Font.semibold(15.0)
-private let defaultItalicTextFont = Font.italic(15.0)
-private let defaultBoldItalicTextFont = Font.with(size: 15.0, weight: .semibold, traits: [.italic])
-private let defaultFixedTextFont = Font.monospace(15.0)
-private let smallTextFont = Font.regular(14.0)
-private let smallBoldTextFont = Font.semibold(14.0)
-private let smallItalicTextFont = Font.italic(14.0)
-private let smallBoldItalicTextFont = Font.with(size: 14.0, weight: .semibold, traits: [.italic])
-private let smallFixedTextFont = Font.monospace(14.0)
+private let titleFont = Font.semibold(17.0)
+private let actionSheetTitleFont = Font.semibold(13.0)
+private let defaultTextFont = Font.regular(13.0)
+private let defaultBoldTextFont = Font.semibold(13.0)
+private let defaultItalicTextFont = Font.italic(13.0)
+private let defaultBoldItalicTextFont = Font.with(size: 13.0, weight: .semibold, traits: [.italic])
+private let defaultFixedTextFont = Font.monospace(13.0)
+private let smallTextFont = Font.regular(13.0)
+private let smallBoldTextFont = Font.semibold(13.0)
+private let smallItalicTextFont = Font.italic(13.0)
+private let smallBoldItalicTextFont = Font.with(size: 13.0, weight: .semibold, traits: [.italic])
+private let smallFixedTextFont = Font.monospace(13.0)
 private let backgroundInset: CGFloat = 8.0
 
 public final class AlertTitleComponent: Component {
@@ -65,30 +66,25 @@ public final class AlertTitleComponent: Component {
             
             let environment = environment[AlertComponentEnvironment.self]
             
-            let inset: CGFloat = -6.0
-            let titleConstrainedSize = CGSize(width: availableSize.width - inset * 2.0, height: availableSize.height)
+            let resolvedFont = environment.isActionSheet ? actionSheetTitleFont : titleFont
+            let resolvedColor = environment.isActionSheet ? environment.theme.actionSheet.secondaryTextColor : environment.theme.actionSheet.primaryTextColor
+            let titleConstrainedSize = CGSize(width: availableSize.width, height: availableSize.height)
             let titleSize = self.title.update(
                 transition: transition,
                 component: AnyComponent(MultilineTextComponent(
                     text: .plain(NSAttributedString(
                         string: component.title,
-                        font: titleFont,
-                        textColor: environment.theme.actionSheet.primaryTextColor
+                        font: resolvedFont,
+                        textColor: resolvedColor
                     )),
-                    horizontalAlignment: component.alignment == .center ? .center : .natural,
+                    horizontalAlignment: .center,
                     maximumNumberOfLines: 0
                 )),
                 environment: {},
                 containerSize: titleConstrainedSize
             )
             
-            let titleOriginX: CGFloat
-            switch component.alignment {
-            case .default:
-                titleOriginX = inset
-            case .center:
-                titleOriginX = floorToScreenPixels((availableSize.width - titleSize.width) / 2.0)
-            }
+            let titleOriginX = floorToScreenPixels((availableSize.width - titleSize.width) / 2.0)
             // VoiceOver: the alert's title is its heading.
             self.isAccessibilityElement = true
             self.accessibilityLabel = component.title
@@ -236,9 +232,9 @@ public final class AlertTextComponent: Component {
             let textColor: UIColor
             switch component.color {
             case .primary:
-                textColor = environment.theme.actionSheet.primaryTextColor
+                textColor = environment.isActionSheet ? environment.theme.actionSheet.secondaryTextColor : environment.theme.actionSheet.primaryTextColor
             case .secondary:
-                textColor = environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.35)
+                textColor = environment.theme.actionSheet.secondaryTextColor
             case .destructive:
                 textColor = environment.theme.actionSheet.destructiveActionTextColor
             }
@@ -316,16 +312,7 @@ public final class AlertTextComponent: Component {
                 }
             }
             
-            var hasCenterAlignment = component.alignment == .center
-            switch component.style {
-            case .background:
-                hasCenterAlignment = true
-            default:
-                break
-            }
-            
-            let inset: CGFloat = -6.0
-            let textConstrainedSize = CGSize(width: availableSize.width - inset * 2.0, height: availableSize.height)
+            let textConstrainedSize = CGSize(width: availableSize.width, height: availableSize.height)
                         
             let textSize = self.text.update(
                 transition: transition,
@@ -336,7 +323,7 @@ public final class AlertTextComponent: Component {
                         animationRenderer: context?.animationRenderer,
                         placeholderColor: textColor.withMultipliedAlpha(0.1),
                         text: .plain(finalText),
-                        horizontalAlignment: hasCenterAlignment ? .center : .natural,
+                        horizontalAlignment: .center,
                         maximumNumberOfLines: 0,
                         lineSpacing: 0.2,
                         spoilerColor: textColor,
@@ -359,13 +346,10 @@ public final class AlertTextComponent: Component {
                 containerSize: textConstrainedSize
             )
             
-            var textOffset = CGPoint(x: inset, y: 0.0)
-            if hasCenterAlignment {
-                textOffset.x = floorToScreenPixels((availableSize.width - textSize.width) / 2.0)
-            }
+            var textOffset = CGPoint(x: floorToScreenPixels((availableSize.width - textSize.width) / 2.0), y: 0.0)
             var size = CGSize(width: availableSize.width, height: textSize.height)
             if case .background = component.style {
-                let backgroundSize = CGSize(width: availableSize.width + 20.0 + component.insets.left + component.insets.right, height: textSize.height + backgroundInset * 2.0)
+                let backgroundSize = CGSize(width: availableSize.width + component.insets.left + component.insets.right, height: textSize.height + backgroundInset * 2.0)
                 size = backgroundSize
                 textOffset = CGPoint(x: textOffset.x, y: backgroundInset + 1.0)
                 
@@ -374,14 +358,14 @@ public final class AlertTextComponent: Component {
                     component: AnyComponent(
                         FilledRoundedRectangleComponent(
                             color: textColor.withMultipliedAlpha(0.1),
-                            cornerRadius: .value(12.0),
-                            smoothCorners: true
+                            cornerRadius: .value(8.0),
+                            smoothCorners: false
                         )
                     ),
                     environment: {},
                     containerSize: backgroundSize
                 )
-                let backgroundFrame = CGRect(origin: CGPoint(x: -10.0 - component.insets.left, y: component.insets.top), size: backgroundSize)
+                let backgroundFrame = CGRect(origin: CGPoint(x: -component.insets.left, y: component.insets.top), size: backgroundSize)
                 if let backgroundView = self.background.view {
                     if backgroundView.superview == nil {
                         self.addSubview(backgroundView)

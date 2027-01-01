@@ -110,7 +110,7 @@ private final class AlertPremiumStarComponent: Component {
                     )
                 ),
                 environment: {},
-                containerSize: CGSize(width: availableSize.width + 60.0, height: 200.0)
+                containerSize: CGSize(width: availableSize.width + 36.0, height: 200.0)
             )
             if let view = self.icon.view {
                 if view.superview == nil {
@@ -122,7 +122,7 @@ private final class AlertPremiumStarComponent: Component {
             
             self.clippingView.clipsToBounds = true
             self.clippingView.layer.cornerRadius = 14.0
-            self.clippingView.frame = CGRect(origin: CGPoint(x: -30.0, y: -22.0), size: CGSize(width: starSize.width, height: starSize.height))
+            self.clippingView.frame = CGRect(origin: CGPoint(x: -18.0, y: -18.0), size: CGSize(width: starSize.width, height: starSize.height))
            
             return CGSize(width: availableSize.width, height: starHeight + 10.0)
         }

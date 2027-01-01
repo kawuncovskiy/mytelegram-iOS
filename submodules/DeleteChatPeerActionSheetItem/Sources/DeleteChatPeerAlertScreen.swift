@@ -37,7 +37,8 @@ public func deleteChatPeerAlertContent(context: AccountContext, peer: EnginePeer
                         peer: peer,
                         overrideImage: overrideImage
                     )
-                ))
+                )),
+                size: CGSize(width: 60.0, height: 60.0)
             )
         )
     ))

@@ -262,9 +262,9 @@ public final class AlertMultilineInputFieldComponent: Component {
             let environment = environment[AlertComponentEnvironment.self]
             
             let maxHeight = component.maxHeight.map { max(0.0, $0) }
-            let topInset: CGFloat = min(15.0, maxHeight ?? 15.0)
-            let horizontalInset: CGFloat = 4.0
-            var verticalInset: CGFloat = 11.0 - UIScreenPixel
+            let topInset: CGFloat = min(10.0, maxHeight ?? 10.0)
+            let horizontalInset: CGFloat = 8.0
+            var verticalInset: CGFloat = 8.0 - UIScreenPixel
             var textFieldAvailableHeight = availableSize.height
             if let maxHeight {
                 verticalInset = min(verticalInset, (maxHeight - topInset) * 0.5)
@@ -290,7 +290,7 @@ public final class AlertMultilineInputFieldComponent: Component {
                     theme: environment.theme,
                     strings: environment.strings,
                     externalState: self.textFieldExternalState,
-                    fontSize: 17.0,
+                    fontSize: 15.0,
                     textColor: environment.theme.actionSheet.primaryTextColor,
                     accentColor: environment.theme.actionSheet.controlAccentColor,
                     insets: UIEdgeInsets(top: 4.0, left: 0.0, bottom: 4.0, right: 0.0),
@@ -320,13 +320,12 @@ public final class AlertMultilineInputFieldComponent: Component {
                     }
                 )),
                 environment: {},
-                containerSize: CGSize(width: availableSize.width + horizontalInset * 2.0, height: textFieldAvailableHeight)
+                containerSize: CGSize(width: max(1.0, availableSize.width - horizontalInset * 2.0), height: textFieldAvailableHeight)
             )
             component.externalState.value = self.textFieldExternalState.text
             component.externalState.valuePromise.set(component.externalState.value)
             
-            let backgroundPadding: CGFloat = 14.0
-            var height = max(50.0, floor(textFieldSize.height + verticalInset * 2.0))
+            var height = max(38.0, floor(textFieldSize.height + verticalInset * 2.0))
             if let maxHeight {
                 height = min(height, maxHeight - topInset)
             }
@@ -335,12 +334,12 @@ public final class AlertMultilineInputFieldComponent: Component {
             let backgroundSize = self.background.update(
                 transition: transition,
                 component: AnyComponent(
-                    FilledRoundedRectangleComponent(color: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.1), cornerRadius: .value(10.0), smoothCorners: false)
+                    FilledRoundedRectangleComponent(color: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.08), cornerRadius: .value(8.0), smoothCorners: false)
                 ),
                 environment: {},
-                containerSize: CGSize(width: size.width + backgroundPadding * 2.0, height: size.height)
+                containerSize: size
             )
-            let backgroundFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((availableSize.width - backgroundSize.width) / 2.0), y: topInset ), size: backgroundSize)
+            let backgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: topInset), size: backgroundSize)
             if let backgroundView = self.background.view {
                 if backgroundView.superview == nil {
                     self.addSubview(backgroundView)
@@ -362,14 +361,14 @@ public final class AlertMultilineInputFieldComponent: Component {
                 component: AnyComponent(
                     MultilineTextComponent(text: .plain(NSAttributedString(
                         string: component.placeholder,
-                        font: Font.regular(17.0),
+                        font: Font.regular(15.0),
                         textColor: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.4)
                     )))
                 ),
                 environment: {},
-                containerSize: CGSize(width: size.width, height: 50.0)
+                containerSize: CGSize(width: max(1.0, size.width - horizontalInset * 2.0), height: 38.0)
             )
-            let placeholderFrame = CGRect(origin: CGPoint(x: 4.0, y: floorToScreenPixels(textFieldFrame.midY - placeholderSize.height / 2.0)), size: placeholderSize)
+            let placeholderFrame = CGRect(origin: CGPoint(x: horizontalInset, y: floorToScreenPixels(textFieldFrame.midY - placeholderSize.height / 2.0)), size: placeholderSize)
             if let placeholderView = self.placeholder.view {
                 if placeholderView.superview == nil {
                     placeholderView.isUserInteractionEnabled = false

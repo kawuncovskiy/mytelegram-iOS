@@ -7,21 +7,25 @@ import SwiftSignalKit
 import AccountContext
 import TelegramPresentationData
 import MultilineTextComponent
-import GlassBackgroundComponent
 import ActivityIndicatorComponent
 
-private let titleFont = Font.medium(17.0)
+private let titleFont = Font.regular(17.0)
 private let boldTitleFont = Font.semibold(17.0)
+private let actionSheetTitleFont = Font.regular(20.0)
+private let actionSheetBoldTitleFont = Font.medium(20.0)
 
 final class AlertActionComponent: Component {
     typealias EnvironmentType = AlertComponentEnvironment
     
     static let actionHeight: CGFloat = 44.0
+    static let actionSheetActionHeight: CGFloat = 57.0
     
     struct Theme: Equatable {
         enum Font {
             case regular
             case bold
+            case actionSheetRegular
+            case actionSheetBold
         }
         
         let background: UIColor
@@ -139,7 +143,18 @@ final class AlertActionComponent: Component {
             
             // The title is drawn in the button's colour rather than tinted as a layer: a layer tint would recolour emoji
             // too. The Premium icon attachment takes its range's foreground colour.
-            let attributedString = NSMutableAttributedString(string: component.title, font: component.theme.font == .bold ? boldTitleFont : titleFont, textColor: component.theme.foreground, paragraphAlignment: .center)
+            let resolvedFont: UIFont
+            switch component.theme.font {
+            case .regular:
+                resolvedFont = titleFont
+            case .bold:
+                resolvedFont = boldTitleFont
+            case .actionSheetRegular:
+                resolvedFont = actionSheetTitleFont
+            case .actionSheetBold:
+                resolvedFont = actionSheetBoldTitleFont
+            }
+            let attributedString = NSMutableAttributedString(string: component.title, font: resolvedFont, textColor: component.theme.foreground, paragraphAlignment: .center)
             if let range = attributedString.string.range(of: "$"), let icon = UIImage(bundleImageName: "Item List/PremiumIcon") {
                 attributedString.addAttribute(.attachment, value: icon, range: NSRange(range, in: attributedString.string))
                 attributedString.addAttribute(.foregroundColor, value: component.theme.foreground, range: NSRange(range, in: attributedString.string))
@@ -151,23 +166,24 @@ final class AlertActionComponent: Component {
             self.accessibilityLabel = component.title.replacingOccurrences(of: "$", with: "").trimmingCharacters(in: .whitespaces)
             self.accessibilityTraits = self.isEnabled ? .button : [.button, .notEnabled]
             
-            let titlePadding: CGFloat = 16.0
+            let alertEnvironment = environment[AlertComponentEnvironment.self]
+            let titlePadding: CGFloat = alertEnvironment.isActionSheet ? 16.0 : 8.0
             let titleSize = self.title.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
                     text: .plain(attributedString),
                     horizontalAlignment: .center,
-                    maximumNumberOfLines: 1
+                    maximumNumberOfLines: alertEnvironment.isActionSheet ? 1 : 2
                 )),
                 environment: {},
-                containerSize: CGSize(width: availableSize.width - titlePadding * 2.0, height: availableSize.height)
+                containerSize: CGSize(width: max(1.0, availableSize.width - titlePadding * 2.0), height: availableSize.height)
             )
             if let titleView = self.title.view {
                 if titleView.superview == nil {
                     self.addSubview(titleView)
                 }
                 titleView.bounds = CGRect(origin: .zero, size: titleSize)
-                transition.setAlpha(view: titleView, alpha: self.hasProgress ? 0.0 : 1.0)
+                transition.setAlpha(view: titleView, alpha: self.hasProgress ? 0.0 : (self.isEnabled ? 1.0 : 0.4))
             }
             
             if self.hasProgress {
@@ -197,16 +213,11 @@ final class AlertActionComponent: Component {
                 }
             }
             
-            let buttonAlpha: CGFloat
-            if self.isEnabled {
-                buttonAlpha = component.isHighlighted ? 0.35 : 1.0
-            } else {
-                buttonAlpha = 0.2
-            }
+            let highlightAlpha: CGFloat = (self.isEnabled && component.isHighlighted) ? 1.0 : 0.0
             
             transition.setBackgroundColor(view: self.backgroundView, color: component.theme.background)
-            transition.setAlpha(view: self.backgroundView, alpha: buttonAlpha)
-            self.backgroundView.layer.cornerRadius = 10.0
+            transition.setAlpha(view: self.backgroundView, alpha: highlightAlpha)
+            self.backgroundView.layer.cornerRadius = 0.0
             
             return CGSize(width: titleSize.width + titlePadding * 2.0, height: availableSize.height)
         }

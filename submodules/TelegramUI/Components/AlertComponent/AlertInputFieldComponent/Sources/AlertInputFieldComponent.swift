@@ -245,7 +245,7 @@ public final class AlertInputFieldComponent: Component {
             
             let environment = environment[AlertComponentEnvironment.self]
             
-            let topInset: CGFloat = 15.0
+            let topInset: CGFloat = 10.0
             
             if self.textField.superview == nil {
                 self.addSubview(self.textField)
@@ -269,23 +269,22 @@ public final class AlertInputFieldComponent: Component {
                 self.textField.text = resetText
             }
             
-            self.textField.font = Font.regular(17.0)
+            self.textField.font = Font.regular(15.0)
             self.textField.textColor = environment.theme.actionSheet.primaryTextColor
             self.textField.tintColor = environment.theme.actionSheet.controlAccentColor
-            self.textField.sideInset = 16.0
+            self.textField.sideInset = 10.0
             
-            let backgroundPadding: CGFloat = 14.0
-            let size = CGSize(width: availableSize.width, height: 50.0)
+            let size = CGSize(width: availableSize.width, height: 38.0)
             
             let backgroundSize = self.background.update(
                 transition: transition,
                 component: AnyComponent(
-                    FilledRoundedRectangleComponent(color: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.1), cornerRadius: .value(10.0), smoothCorners: false)
+                    FilledRoundedRectangleComponent(color: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.08), cornerRadius: .value(8.0), smoothCorners: false)
                 ),
                 environment: {},
-                containerSize: CGSize(width: size.width + backgroundPadding * 2.0, height: size.height)
+                containerSize: size
             )
-            let backgroundFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((availableSize.width - backgroundSize.width) / 2.0), y: topInset ), size: backgroundSize)
+            let backgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: topInset), size: backgroundSize)
             if let backgroundView = self.background.view {
                 if backgroundView.superview == nil {
                     self.addSubview(backgroundView)
@@ -293,8 +292,8 @@ public final class AlertInputFieldComponent: Component {
                 transition.setFrame(view: backgroundView, frame: backgroundFrame)
             }
             
-            let textFieldSize = CGSize(width: availableSize.width + (component.hasClearButton ? -24.0 : 24.0), height: 50.0)
-            let textFieldFrame = CGRect(origin: CGPoint(x: -12.0, y: topInset), size: textFieldSize)
+            let textFieldSize = CGSize(width: max(1.0, availableSize.width - (component.hasClearButton ? 30.0 : 0.0)), height: 38.0)
+            let textFieldFrame = CGRect(origin: CGPoint(x: 0.0, y: topInset), size: textFieldSize)
             
             var leadingInset: CGFloat = 0.0
             if let leadingIcon = component.leadingIcon {
@@ -320,7 +319,7 @@ public final class AlertInputFieldComponent: Component {
                         iconView.isUserInteractionEnabled = false
                         self.addSubview(iconView)
                     }
-                    leadingIconTransition.setFrame(view: iconView, frame: CGRect(origin: CGPoint(x: 4.0, y: floorToScreenPixels(textFieldFrame.midY - leadingIconSize.height / 2.0)), size: leadingIconSize))
+                    leadingIconTransition.setFrame(view: iconView, frame: CGRect(origin: CGPoint(x: 10.0, y: floorToScreenPixels(textFieldFrame.midY - leadingIconSize.height / 2.0)), size: leadingIconSize))
                 }
                 leadingInset = leadingIconSize.width + component.leadingIconSpacing
             } else if let leadingIconView = self.leadingIconView {
@@ -336,14 +335,14 @@ public final class AlertInputFieldComponent: Component {
                 component: AnyComponent(
                     MultilineTextComponent(text: .plain(NSAttributedString(
                         string: component.placeholder,
-                        font: Font.regular(17.0),
+                        font: Font.regular(15.0),
                         textColor: environment.theme.actionSheet.primaryTextColor.withMultipliedAlpha(0.4)
                     )))
                 ),
                 environment: {},
-                containerSize: CGSize(width: size.width - leadingInset, height: 50.0)
+                containerSize: CGSize(width: max(1.0, size.width - 20.0 - leadingInset), height: 38.0)
             )
-            let placeholderFrame = CGRect(origin: CGPoint(x: 4.0 + leadingInset, y: floorToScreenPixels(textFieldFrame.midY - placeholderSize.height / 2.0)), size: placeholderSize)
+            let placeholderFrame = CGRect(origin: CGPoint(x: 10.0 + leadingInset, y: floorToScreenPixels(textFieldFrame.midY - placeholderSize.height / 2.0)), size: placeholderSize)
             if let placeholderView = self.placeholder.view {
                 if placeholderView.superview == nil {
                     placeholderView.isUserInteractionEnabled = false
@@ -362,24 +361,24 @@ public final class AlertInputFieldComponent: Component {
                             tintColor: environment.theme.list.itemPrimaryTextColor.withMultipliedAlpha(0.4)
                         )),
                         effectAlignment: .center,
-                        minSize: CGSize(width: 44.0, height: 44.0),
+                        minSize: CGSize(width: 34.0, height: 34.0),
                         action: { [weak self] in
                             guard let self else {
                                 return
                             }
                             self.setText(text: "")
                         },
-                        animateAlpha: false,
-                        animateScale: true
+                        animateAlpha: true,
+                        animateScale: false
                     )),
                     environment: {},
-                    containerSize: CGSize(width: 44.0, height: 44.0)
+                    containerSize: CGSize(width: 34.0, height: 34.0)
                 )
                 if let clearButtonView = self.clearButton.view {
                     if clearButtonView.superview == nil {
                         self.addSubview(clearButtonView)
                     }
-                    transition.setFrame(view: clearButtonView, frame: CGRect(origin: CGPoint(x: availableSize.width - clearButtonSize.width + 11.0, y: topInset + floor((size.height - clearButtonSize.height) * 0.5)), size: clearButtonSize))
+                    transition.setFrame(view: clearButtonView, frame: CGRect(origin: CGPoint(x: availableSize.width - clearButtonSize.width, y: topInset + floor((size.height - clearButtonSize.height) * 0.5)), size: clearButtonSize))
                     clearButtonView.isHidden = self.currentText.isEmpty || !self.textField.isFirstResponder
                 }
             } else if let clearButtonView = self.clearButton.view, clearButtonView.superview != nil {
